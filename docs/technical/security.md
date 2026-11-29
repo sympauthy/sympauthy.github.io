@@ -63,6 +63,23 @@ The scrypt parameters are configurable under `advanced.hash`:
 > Raising `cost-parameter` hardens the server against brute-force but increases the CPU cost of every login. Tune it to
 > match the performance characteristics of your deployment.
 
+## Password rules
+
+A password a person [chooses](/functional/authentication#choosing-a-password), at sign-up or in a
+[password reset](#password-reset), is held to its length alone, following
+[NIST SP 800-63B](https://pages.nist.gov/800-63-4/sp800-63b.html) (rev. 4, §3.1.1.2):
+
+- **A minimum of 15 by default**: the length NIST asks of a password that is the only factor proving an account, set by
+  [`auth.by-password.min-length`](/technical/configuration/authorization#auth-by-password). A deployment requiring a
+  [second factor](/technical/configuration/authorization#mfa) of every account may lower it, NIST asking 8 then.
+- **No maximum by default**: the size of a request bounds a password. One set with `max-length` refuses a longer
+  password rather than cut it, so nobody is signed up with a password other than the one they typed.
+- **No composition rules**: no digit, capital or symbol is asked for.
+- **Not at sign-in**: a password already stored keeps signing in after the rules are tightened.
+
+A password is not checked against lists of breached or common passwords, which NIST also asks for, and its Unicode is
+not normalised before it is hashed: two spellings of the same accented letter are two different passwords.
+
 ## Token signing
 
 SympAuthy issues [tokens](/functional/tokens) as JSON Web Tokens (JWTs). Each token is cryptographically signed so

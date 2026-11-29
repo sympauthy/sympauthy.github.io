@@ -58,6 +58,22 @@ Password authentication is off unless a deployment turns it on with
 [`by-mail` environment](/technical/configuration/environments) is a shortcut for the common case: it enables password
 authentication and makes the email address the identifier.
 
+##### Choosing a password
+
+A password the user chooses — when they sign up, or when they [reset a forgotten
+one](#resetting-a-forgotten-password) — must be long enough: 15 characters at least, unless the deployment sets
+another minimum with [`auth.by-password.min-length`](/technical/configuration/authorization#auth-by-password). A
+deployment may also set a maximum with `max-length`; there is none otherwise. Length is the only rule. No digit,
+capital or symbol is asked for, as [NIST SP 800-63B](https://pages.nist.gov/800-63-4/sp800-63b.html) recommends: such
+rules lead people to `Password1!`, and buy less than a few more characters do. One set of rules holds for every
+application, since an account has one password wherever it signs in.
+
+Characters are counted as Unicode code points: 😀 counts once, while a letter followed by a separate combining accent
+counts twice. A password left empty, or made of nothing but spaces, is refused. The page choosing the password is told the rules, so it can show them before the user submits.
+
+The rules are checked only when a password is chosen, never when the user signs in. A deployment that raises its
+minimum locks nobody out: a password already set keeps working until its user replaces it.
+
 #### Third-party providers
 
 The user authenticates through an external service — such as Google — that SympAuthy trusts. This is often shown to
@@ -141,9 +157,9 @@ identifier claim — the common case — avoids the question entirely.
 ### Resetting a forgotten password
 
 A user who forgot their password can reset it from the sign-in page, without leaving the application that sent them
-there. They type the identifier they sign in with, then a code SympAuthy emails to their account, then a new password;
-the sign-in then carries on as if they had signed in with that password, and they are returned to the application
-signed in. The application sees nothing different from an ordinary sign-in.
+there. They type the identifier they sign in with, then a code SympAuthy emails to their account, then a
+[new password](#choosing-a-password); the sign-in then carries on as if they had signed in with that password, and they
+are returned to the application signed in. The application sees nothing different from an ordinary sign-in.
 
 A reset is the only way a password changes: a signed-in user cannot change a password they still know, and no
 administrator can set one.

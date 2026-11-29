@@ -89,7 +89,7 @@ are on the [Security Context](/technical/configuration/security-context) page.
 
 | Key                 | Type        | Description                                                                                                                                                                    | Required<br>Default |
 |---------------------|-------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
-| ```auto-detect```   | boolean     | Read every edge that publishes a location, sorted by name, before the ones `providers` lists; a listed edge still overrides the fields a detected one answered.                                                                               | NO<br>```false```   |
+| ```auto-detect```   | boolean     | Read every edge that publishes a location, sorted by name, before the ones `providers` lists; a listed edge still overrides the fields a detected one answered.                                                                               | YES<br>```false```  |
 | ```headers```       | object      | Header each location field is read from, overriding every edge for that field. See [advanced.security-context.geo.headers](#advanced-security-context-geo-headers).             | NO                  |
 | ```providers```     | string list | Edges whose location headers are read, applied in order; each overrides the fields the ones before it answered. Only an edge publishing a location may be named, and only once. | NO<br>```[]```      |
 
@@ -125,7 +125,7 @@ Every key is a header name, read as it stands.
 
 | Key           | Type     | Description                                                                                                                                                            | Required<br>Default |
 |---------------|----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
-| ```timeout``` | duration | Time a client's authorization webhook has to answer before the call is abandoned and the webhook treated as failed. Applies to every call, whichever client made it. | NO<br>```5s```      |
+| ```timeout``` | duration | Time a client's authorization webhook has to answer before the call is abandoned and the webhook treated as failed. Applies to every call, whichever client made it. | YES<br>```5s```     |
 
 The webhook itself — the URL called and the secret the request is signed with — is configured per client under
 [`clients.<id>.webhooks.authorization`](/technical/configuration/client#clients-id-webhooks-authorization), a different

@@ -120,6 +120,32 @@ the session named nowhere the server may send the end-user (an authorization fro
 redirect URI the client does not declare), or the session is an authorization that has already completed. Like every
 other field, it is also absent beside a `redirect_url`.
 
+#### Password Rules
+
+The steps where the end-user [chooses a password](/functional/authentication#choosing-a-password) — the
+[sign-up](#_2-sign-up-endpoint) and [the new password of a reset](#choose-the-new-password) — carry the rules it is
+held to, so the page can show them and check a password before it is sent:
+
+```json
+"password_rules": [
+  {
+    "code": "min_length",
+    "type": "integer",
+    "value": 15
+  }
+]
+```
+
+- `code`: What the rule is: `min_length`, the fewest characters a password holds, or `max_length`, the most. A length
+  counts Unicode code points. `min_length` is always present, `max_length` only when the deployment sets one
+- `type`: How `value` is written; `integer` is a whole number
+- `value`: The value the deployment configured
+
+The server sends no sentence: the page words each rule in the end-user's language, keyed on `code`. A code is never
+renamed, and a new one may appear in any release, so draw a rule whose `code` the page does not know yet by its `type`
+rather than fail. A password breaking a rule is still refused by the server with `flow.password.too_short` or
+`flow.password.too_long`, whatever the page checked.
+
 #### Invitation Token
 
 When [invitation](/functional/invitation)-based registration is enabled, the OAuth 2 authorize endpoint
@@ -185,7 +211,9 @@ specific to the client that initiated the authorize flow and to the current inte
 
 **Properties**:
 
-- `password`: Password sign-in configuration, or `null` when password sign-in is disabled
+- `password`: Password sign-in configuration, or `null` when password sign-in is disabled. It carries no
+  `password_rules`: a password is held to them only where it is [chosen](/functional/authentication#choosing-a-password),
+  so do not check a sign-in password against them
     - `identifier_claims`: Claims accepted as the login identifier (typically `email`). Each entry describes one claim:
         - `id`: Claim identifier
         - `required`: Whether the claim must be provided
@@ -295,6 +323,13 @@ collect, and the cross-link to sign-in — **or** a `redirect_url` when the user
         "type": "string",
         "group": null
       }
+    ],
+    "password_rules": [
+      {
+        "code": "min_length",
+        "type": "integer",
+        "value": 15
+      }
     ]
   },
   "sign_in_redirect_url": "/sign-in?state=...",
@@ -317,6 +352,7 @@ collect, and the cross-link to sign-in — **or** a `redirect_url` when the user
         - `name`: Localized display name
         - `type`: Data type (`string`, `number`, or `date`)
         - `group`: Group this claim belongs to (e.g. `identity`), or `null` if ungrouped
+    - `password_rules`: The rules the chosen password is held to — see [Password Rules](#password-rules)
 - `sign_in_redirect_url`: Link to the sign-in step, used to render the "Already have an account?" link. Present only
   when sign-in is allowed, and therefore **`null` during an [invitation](/functional/invitation) flow** (invitations do
   not allow signing into an existing account)
@@ -340,11 +376,28 @@ Creates a new user account with the provided password and identifier claims.
 
 The request accepts:
 
-- `password`: User's chosen password (required)
+- `password`: User's chosen password (required), held to the published `password_rules`
 - The identifier claims from `password.identifier_claims`, as dynamic properties
 
 Only identifier claims are saved on the created account. Any other claim present in the request is **discarded** —
 additional information is gathered later, at the [claims collection step](#_4-claims-endpoint).
+
+A request the server refuses is answered with a recoverable **400**, and the end-user stays on the step. A request
+breaking several refusals is answered with the first of them, in this order:
+
+| Code                                     | Refused because                                                                                   |
+|------------------------------------------|---------------------------------------------------------------------------------------------------|
+| `flow.claims.invalid`                    | one or more claim values are refused; `properties` holds the failure of each, by claim identifier |
+| `flow.sign_up.disabled`                  | the client's [audience](/functional/audience) allows neither signing up nor invitations           |
+| `flow.sign_up.invitation_required`       | the client's audience allows signing up only with an invitation, and none is bound to the flow    |
+| `flow.password.sign_up.missing_claim`    | an identifier claim has no value                                                                  |
+| `flow.password.sign_up.missing_password` | `password` is absent, empty or only whitespace                                                    |
+| `flow.password.too_short`                | `password` is shorter than its `min_length` rule                                                  |
+| `flow.password.too_long`                 | `password` is longer than its `max_length` rule                                                   |
+| `flow.password.sign_up.existing`         | another account already holds one of the identifier claim values                                  |
+
+The password is checked before the identifier is looked up, so a refused password says nothing about which accounts
+exist.
 
 **Response Format**:
 
@@ -356,7 +409,7 @@ additional information is gathered later, at the [claims collection step](#_4-cl
 
 **Workflow**:
 
-1. Validates the password and the required identifier claims
+1. Validates the identifier claims and the password, in the order above
 2. Creates the user account (saving only the identifier claims)
 3. If an [invitation](/functional/invitation) is bound to the flow state, its pre-assigned claims are applied to
    the new account and the invitation is marked as used
@@ -365,8 +418,8 @@ additional information is gathered later, at the [claims collection step](#_4-cl
 **Invitation behavior**:
 
 - When `sign-up-enabled: false` and `invitation-enabled: true` on the [audience](/functional/audience): sign-up
-  requires a bound invitation (from the `invitation_token` on the authorize endpoint). Returns **403 Forbidden**
-  if no invitation is bound.
+  requires a bound invitation (from the `invitation_token` on the authorize endpoint). Returns a recoverable **400**
+  `flow.sign_up.invitation_required` if no invitation is bound.
 - When `sign-up-enabled: true` and `invitation-enabled: true`: sign-up works normally. If an invitation is bound,
   its pre-assigned claims are applied.
 - The same behavior applies when a user signs up through a third-party provider (if no account exists and
@@ -1236,6 +1289,13 @@ An accepted code signs the end-user in, and the `redirect_url` leads to the `res
 ```json
 {
   "login": "user@example.com",
+  "password_rules": [
+    {
+      "code": "min_length",
+      "type": "integer",
+      "value": 15
+    }
+  ],
   "client": {
     "id": "my-app",
     "display_name": "My App"
@@ -1245,6 +1305,7 @@ An accepted code signs the end-user in, and the `redirect_url` leads to the `res
 ```
 
 - `login`: The identifier the end-user typed, for the page to offer a password manager beside the new password
+- `password_rules`: The rules the new password is held to — see [Password Rules](#password-rules)
 - `client`, `cancel_url`: see [Naming the Client](#naming-the-client) and [Leaving the Flow](#leaving-the-flow)
 - `redirect_url`: Set instead of every other field before a code has been accepted, and once a password has been
   chosen; follow it
@@ -1258,7 +1319,8 @@ An accepted code signs the end-user in, and the `redirect_url` leads to the `res
 ```
 
 - `password`: The new password. Absent or blank, it is refused with a recoverable **400**
-  `flow.password.reset.missing_password`
+  `flow.password.reset.missing_password`; breaking a rule of `password_rules`, with a recoverable **400**
+  `flow.password.too_short` or `flow.password.too_long`
 
 It answers with the `redirect_url` of the next step. The new password replaces the account's others, and the grants
 they opened are revoked, only once the whole flow completes.

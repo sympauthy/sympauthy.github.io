@@ -24,9 +24,11 @@ Every lifetime the server configures, here and on other pages, is gathered in [o
 
 ### ```auth.by-password```
 
-| Key           | Type    | Description                           | Required<br>Default |
-|---------------|---------|---------------------------------------|---------------------|
-| ```enabled``` | boolean | Enable password-based authentication. | NO<br>```false```   |
+| Key              | Type    | Description                                                                                                                                                                                                                                                                                      | Required<br>Default |
+|------------------|---------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
+| ```enabled```    | boolean | Enable password-based authentication.                                                                                                                                                                                                                                                            | YES<br>```false```  |
+| ```max-length``` | integer | The most characters a password a person [chooses](/functional/authentication#choosing-a-password) may hold, counted in Unicode code points. Must be 1 or more and no less than `min-length`, and must not be set while `enabled` is `false`. A chosen password has no maximum if this key is not present. | NO                  |
+| ```min-length``` | integer | The fewest characters a password a person [chooses](/functional/authentication#choosing-a-password) must hold, counted in Unicode code points. Must be 1 or more.                                                                                                                                  | YES<br>```15```     |
 
 ### ```auth.grant```
 
@@ -45,7 +47,7 @@ Every lifetime the server configures, here and on other pages, is gathered in [o
 | Key                      | Type     | Description                                                                                                                                                                                                                                                  | Required<br>Default |
 |--------------------------|----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
 | ```access-expiration```  | duration | Amount of time the end-user can be considered authenticated after the access token has been issued. Must be greater than zero.                                                                                                                                       | YES<br>```1h```     |
-| ```dpop-required```      | boolean  | When `true`, all token requests must include a [DPoP](/technical/security#dpop-demonstrating-proof-of-possession) proof. When `false`, DPoP is opt-in: clients may send a proof to receive a sender-constrained token, or omit it to receive a bearer token. | NO<br>```false```   |
+| ```dpop-required```      | boolean  | When `true`, all token requests must include a [DPoP](/technical/security#dpop-demonstrating-proof-of-possession) proof. When `false`, DPoP is opt-in: clients may send a proof to receive a sender-constrained token, or omit it to receive a bearer token. | YES<br>```false```  |
 | ```id-expiration```      | duration | Amount of time an ID token is valid after it has been issued. Must be greater than zero. | NO<br>```<access-expiration>``` |
 | ```refresh-enabled```    | boolean  | If set to ```true```, this app will issue refresh tokens that can be used to obtain a new access token without the end-user having to go through the authentication flow.                                                                                    | YES<br>```true```   |
 | ```refresh-expiration``` | duration | Amount of time the refresh token can be used to obtain an access token after it has been issued. Must be greater than zero. | NO<br>```30d```     |
