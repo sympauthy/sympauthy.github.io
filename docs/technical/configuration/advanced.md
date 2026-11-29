@@ -6,16 +6,17 @@ This page covers configuration that is not necessary for a regular operator but 
 
 This section holds configuration that will change the general behavior of the server.
 
-| Key                            | Type   | Description                                                                                                                     | Required<br>Default        |
-|--------------------------------|--------|---------------------------------------------------------------------------------------------------------------------------------|----------------------------|
-| ```hash```                     | object | Scrypt parameters used when hashing secrets. See [advanced.hash](#advanced-hash).                                               | YES                        |
-| ```invitation```               | object | [Invitation](/functional/invitation) token settings. See [advanced.invitation](#advanced-invitation).                           | YES                        |
-| ```jwt```                      | object |                                                                                                                                 | YES                        |
+| Key                            | Type   | Description                                                                                                                                                                                                                                                                                                                                         | Required<br>Default         |
+|--------------------------------|--------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------|
+| ```hash```                     | object | Scrypt parameters used when hashing secrets. See [advanced.hash](#advanced-hash).                                                                                                                                                                                                                                                                   | YES                         |
+| ```invitation```               | object | [Invitation](/functional/invitation) token settings. See [advanced.invitation](#advanced-invitation).                                                                                                                                                                                                                                               | YES                         |
+| ```jwt```                      | object |                                                                                                                                                                                                                                                                                                                                                     | YES                         |
 | ```keys-generation-strategy``` | string | How the instances of a deployment agree on the cryptographic keys they share. `auto-increment`, the only strategy published, negotiates through the database: an instance needing a key looks for an existing one, inserts a newly generated key if there is none, and every instance then settles on the row with the lowest auto-increment index. | YES<br>```auto-increment``` |
-| ```pagination```               | object | Bounds every paged endpoint applies to the `page` and `size` query parameters. See [advanced.pagination](#advanced-pagination). | YES                        |
-| ```security-context```         | object | What the server reads off a request about where it came from, how long a [place](/functional/grant#the-places-a-grant-is-used-from) a person signs in from is kept, and how many one grant holds. See [advanced.security-context](#advanced-security-context). | NO                         |
-| ```validation-code```          | object | See [advanced.validation-code](#advanced-validation-code).                                                                      | YES                        |
-| ```webhooks```                 | object | Timeout bounding every call to a client's authorization webhook. See [advanced.webhooks.authorization](#advanced-webhooks-authorization). | NO                         |
+| ```pagination```               | object | Bounds every paged endpoint applies to the `page` and `size` query parameters. See [advanced.pagination](#advanced-pagination).                                                                                                                                                                                                                     | YES                         |
+| ```queue```                    | object | How the server delivers the mail it sends. See [advanced.queue](#advanced-queue).                                                                                                                                                                                                                                                                   | NO                          |
+| ```security-context```         | object | What the server reads off a request about where it came from, how long a [place](/functional/grant#the-places-a-grant-is-used-from) a person signs in from is kept, and how many one grant holds. See [advanced.security-context](#advanced-security-context).                                                                                      | NO                          |
+| ```validation-code```          | object | See [advanced.validation-code](#advanced-validation-code).                                                                                                                                                                                                                                                                                          | YES                         |
+| ```webhooks```                 | object | Timeout bounding every call to a client's authorization webhook. See [advanced.webhooks.authorization](#advanced-webhooks-authorization).                                                                                                                                                                                                           | NO                          |
 
 ### ```advanced.hash```
 
@@ -72,18 +73,39 @@ Without a maximum, `?size=100000` is a request to serialize a whole collection i
 endpoints that page in memory will do it. Where the ceiling belongs depends on how large the collections a deployment
 holds, which is why it is configuration rather than a fixed value.
 
+### ```advanced.queue```
+
+The mail the server sends goes through a queue rather than the request that asked for it. An item is attempted as soon
+as the change it reports is saved, by the instance that saved it, and retried until it goes through or until its next
+attempt would fall after its expiry, which each mail sets for itself — a validation code's mail, for instance, expires
+with the code. Every instance of a deployment takes part, so an item an instance left when it stopped is picked up by
+another.
+
+| Key                  | Type     | Description                                                                                                                                                                            | Required<br>Default |
+|----------------------|----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
+| ```batch-size```     | int      | Most items one instance attempts at once against one destination, whether just queued or found by a poll. Must be greater than zero.                                                   | YES<br>```50```     |
+| ```poll-interval```  | duration | How often each instance looks for items that are due: a retry whose time has come, or an item another instance left. Must be greater than zero and no longer than `retry.first-delay`. | YES<br>```5s```     |
+| ```retry```          | object   | How long a failed attempt waits before the next. See [advanced.queue.retry](#advanced-queue-retry).                                                                                    | NO                  |
+| ```shutdown-grace``` | duration | How long an instance shutting down lets the attempts under way finish before handing the items it still holds back to the other instances. Must be greater than zero.                  | YES<br>```5s```     |
+
+### ```advanced.queue.retry```
+
+| Key               | Type     | Description                                                                                                                                                                                    | Required<br>Default |
+|-------------------|----------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
+| ```first-delay``` | duration | How long the first retry waits after a failed attempt; each retry after it waits twice as long as the one before, up to `max-delay`. Must be greater than zero and no longer than `max-delay`. | YES<br>```10s```    |
+| ```max-delay```   | duration | Longest wait between two attempts. Must be greater than zero.                                                                                                                                  | YES<br>```2m```     |
+
 ### ```advanced.security-context```
 
-What the server reads off a request about where it came from, how long a place a person signs in from is
-kept, and how many one grant holds. The trust model behind these keys, the edges that may be named and what each of them publishes
+What the server reads off a request about where it came from, and how long a place a person signs in from is
+kept. The trust model behind these keys, the edges that may be named and what each of them publishes
 are on the [Security Context](/technical/configuration/security-context) page.
 
-| Key                          | Type     | Description                                                                                                                               | Required<br>Default |
-|------------------------------|----------|-------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
-| ```geo```                    | object   | Where that address is. See [advanced.security-context.geo](#advanced-security-context-geo).                                                | NO                  |
-| ```ip```                     | object   | Where the address comes from. See [advanced.security-context.ip](#advanced-security-context-ip).                                           | NO                  |
-| ```max-places-per-grant```   | int      | How many distinct places one [grant](/functional/grant) holds; past it, the least recently seen makes room for the new one. Must be greater than zero. | NO<br>```10```      |
-| ```retention```              | duration | How long a place a person signs in from is kept, measured from the last time they were seen there rather than the first. Must be greater than zero. | NO<br>```180d```    |
+| Key                        | Type     | Description                                                                                                                                         | Required<br>Default |
+|----------------------------|----------|-----------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
+| ```geo```                  | object   | Where that address is. See [advanced.security-context.geo](#advanced-security-context-geo).                                                         | NO                  |
+| ```ip```                   | object   | Where the address comes from. See [advanced.security-context.ip](#advanced-security-context-ip).                                                    | NO                  |
+| ```known-user-retention``` | duration | How long a place a person signs in from is kept, measured from the last time they were seen there rather than the first. Must be greater than zero. | YES<br>```180d```   |
 
 ### ```advanced.security-context.geo```
 
@@ -115,11 +137,11 @@ Every key is a header name, read as it stands.
 
 ### ```advanced.validation-code```
 
-| Key                | Type     | Description                                                                                      | Required<br>Default |
-|--------------------|----------|--------------------------------------------------------------------------------------------------|---------------------|
+| Key                | Type     | Description                                                                                                                                                                     | Required<br>Default |
+|--------------------|----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
 | ```expiration```   | duration | Duration, after the validation code has been generated, where the server will accept it. Applies to claim validation and password reset codes alike. Must be greater than zero. | YES<br>```10m```    |
-| ```length```       | int      | Number of digit expected in validation code generate by this authorization server, for claim validation and password reset alike. | YES<br>```6```      |
-| ```resend-delay``` | duration | Duration the end-user has to wait before being able to request a new validation code to be sent. For a password reset, it also holds a new request for another identifier. | YES<br>```1m```     |
+| ```length```       | int      | Number of digit expected in validation code generate by this authorization server, for claim validation and password reset alike.                                               | YES<br>```6```      |
+| ```resend-delay``` | duration | Duration the end-user has to wait before being able to request a new validation code to be sent. For a password reset, it also holds a new request for another identifier.      | NO<br>```1m```      |
 
 ### ```advanced.webhooks.authorization```
 
@@ -136,13 +158,13 @@ key. This one only bounds how long the server waits for it.
 The sweeps run every fifteen minutes, each on a schedule of its own: the one expiring
 [interactive flow](/functional/interactive_flow) sessions and the records attached to them, the one collecting
 the accounts an abandoned sign-up left half-created, the one removing a place people sign in from once
-nobody has been seen there for [`retention`](#advanced-security-context), and the one deleting expired tokens
+nobody has been seen there for [`known-user-retention`](#advanced-security-context), and the one deleting expired tokens
 and authorization codes, the tokens of a revoked [grant](/functional/grant), and then every grant that no token
 and no authorization code names any longer, with the places kept on it.
 
 How much a run takes is fixed in the server rather than configured, and nothing is lost by it: whatever a run
 leaves behind, the next one takes. The only key touching the sweeps is the retention above, which says when a
-place becomes expired, not how it is removed; `max-places-per-grant` acts when a place is seen, not on a schedule.
+place becomes expired, not how it is removed.
 
 In a deployment of several instances, a sweep is run by one instance rather than by every one of them: an
 instance takes a lease on the sweep before running it, and the instances that do not hold it skip that round.

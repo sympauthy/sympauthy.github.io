@@ -55,24 +55,38 @@ was entered under.
 
 Password authentication is off unless a deployment turns it on with
 [`auth.by-password.enabled`](/technical/configuration/authorization#auth-by-password). The
-[`by-mail` environment](/technical/configuration/environments) is a shortcut for the common case: it enables password
-authentication and makes the email address the identifier.
+[`mail` environment](/technical/configuration/environments) is a shortcut for the common case: it enables password
+authentication, makes the email address the identifier, and turns on email validation, account merging and mail
+sending, so it needs an SMTP server.
 
 ##### Choosing a password
 
 A password the user chooses — when they sign up, or when they [reset a forgotten
-one](#resetting-a-forgotten-password) — must be long enough: 15 characters at least, unless the deployment sets
-another minimum with [`auth.by-password.min-length`](/technical/configuration/authorization#auth-by-password). A
-deployment may also set a maximum with `max-length`; there is none otherwise. Length is the only rule. No digit,
-capital or symbol is asked for, as [NIST SP 800-63B](https://pages.nist.gov/800-63-4/sp800-63b.html) recommends: such
-rules lead people to `Password1!`, and buy less than a few more characters do. One set of rules holds for every
-application, since an account has one password wherever it signs in.
+one](#resetting-a-forgotten-password) — must be long enough: 15 characters at least as the `default` environment ships
+it, or the minimum the deployment sets with
+[`auth.by-password.min-length`](/technical/configuration/authorization#auth-by-password). A deployment may also set a
+maximum with [`auth.by-password.max-length`](/technical/configuration/authorization#auth-by-password); there is none
+otherwise. One set of rules holds for every application, since an account has one password wherever it signs in.
 
-Characters are counted as Unicode code points: 😀 counts once, while a letter followed by a separate combining accent
-counts twice. A password left empty, or made of nothing but spaces, is refused. The page choosing the password is told the rules, so it can show them before the user submits.
+Length is the only rule. No digit, capital or symbol is asked for, as
+[NIST SP 800-63B](https://pages.nist.gov/800-63-4/sp800-63b.html) recommends: such rules lead people to `Password1!`,
+and add less strength than a few more characters would. SympAuthy departs from NIST twice: it does not check a password
+against lists of breached or common passwords, which NIST also asks for, and it refuses a password that is empty or
+made only of whitespace, whatever its length, since sign-in refuses one and the account could never be signed in to.
+[Password rules](/technical/security#password-rules) says what each choice costs.
+
+Length is counted per Unicode code point, which is usually one per character the user sees, though an accent typed as
+a separate mark, and many emoji, count more than once. Spaces count like any other character, and nothing is trimmed.
+A password is compared exactly as typed: an accented letter typed differently on another device is a different
+password.
+
+The flow's sign-up and new-password pages receive the rules from the
+[Flow API](/technical/api/flow#password-rules), so they can show them before the user submits; a password that breaks
+one is refused with a message giving the limit.
 
 The rules are checked only when a password is chosen, never when the user signs in. A deployment that raises its
-minimum locks nobody out: a password already set keeps working until its user replaces it.
+minimum locks nobody out: a password already set keeps working until its user replaces it. Nothing makes existing
+users choose a new one, since a password changes only through a [reset](#resetting-a-forgotten-password).
 
 #### Third-party providers
 

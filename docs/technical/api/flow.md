@@ -79,8 +79,32 @@ Endpoints return one of two response patterns:
     - When `redirect_url` is **absent**: User must complete an action on the current step
 
 The `GET` steps that render sign-in and sign-up return either the step's config **or** a `redirect_url`. When
-`redirect_url` is present every config field is `null`, so check `redirect_url` first and only read the config fields
-when it is absent.
+`redirect_url` is present every config field is absent, so check `redirect_url` first and only read the config fields
+when it is absent. Throughout this API, a field with no value is left out of the response rather than sent as `null`.
+
+#### Error Format
+
+A request a step refuses for a reason the end-user can correct — a wrong password, a refused claim value — is answered
+with a **4xx** and the body below. The session survives: show the message on the same step and let the end-user try
+again.
+
+```json
+{
+  "status": 400,
+  "error_code": "flow.password.too_short",
+  "description": "Your password must be at least 15 characters long. Please choose a longer one."
+}
+```
+
+- `status`: The HTTP status
+- `error_code`: Stable, machine-readable code; each step lists the codes it refuses with
+- `description`: A message for the end-user, which the page may show as it stands
+- `details`: A technical message, for troubleshooting. Absent unless the `print-details-in-error` feature is enabled
+- `properties`: Present on an error refusing several values at once — `flow.claims.invalid` — as a list with one entry
+  per refused value: its `path`, the claim identifier, and its own `error_code`, `description` and `details`
+
+A failure the end-user cannot correct fails the session instead, and the end-user is sent to the
+[error page](#_9-error-endpoint) — see [Error Handling](#error-handling).
 
 #### Naming the Client
 
@@ -124,7 +148,8 @@ other field, it is also absent beside a `redirect_url`.
 
 The steps where the end-user [chooses a password](/functional/authentication#choosing-a-password) — the
 [sign-up](#_2-sign-up-endpoint) and [the new password of a reset](#choose-the-new-password) — carry the rules it is
-held to, so the page can show them and check a password before it is sent:
+held to, so the page can show them and check a password before it is sent. Sign-up carries them as
+`password.password_rules`, and the reset's new-password step as `password_rules` at the top level:
 
 ```json
 "password_rules": [
@@ -136,15 +161,20 @@ held to, so the page can show them and check a password before it is sent:
 ]
 ```
 
-- `code`: What the rule is: `min_length`, the fewest characters a password holds, or `max_length`, the most. A length
-  counts Unicode code points. `min_length` is always present, `max_length` only when the deployment sets one
-- `type`: How `value` is written; `integer` is a whole number
+- `code`: What the rule is: `min_length`, the fewest characters a password holds, or `max_length`, the most.
+  `min_length` is always present, `max_length` only when the deployment sets one
+- `type`: How `value` is written. `integer`, a whole number, is the only type today; others may be added
 - `value`: The value the deployment configured
 
-The server sends no sentence: the page words each rule in the end-user's language, keyed on `code`. A code is never
-renamed, and a new one may appear in any release, so draw a rule whose `code` the page does not know yet by its `type`
-rather than fail. A password breaking a rule is still refused by the server with `flow.password.too_short` or
-`flow.password.too_long`, whatever the page checked.
+A length counts Unicode code points, not the UTF-16 units most languages count: 😀 is one character to the server but
+two to JavaScript's `password.length`, so count with `[...password].length` instead. A password is compared exactly as
+sent, without Unicode normalisation.
+
+`password_rules` carries no sentence: the page words each rule in the end-user's language, keyed on `code`. A rule's
+`code` is never renamed, and new ones may appear in any release, so skip a rule whose `code` the page does not know
+rather than fail — the server still enforces it. A password breaking a rule is refused whatever the page checked, with
+a recoverable **400** whose `description` the page may show as it stands: `flow.password.too_short` or
+`flow.password.too_long` today, and a code of its own for a rule added later.
 
 #### Invitation Token
 
@@ -186,8 +216,7 @@ specific to the client that initiated the authorize flow and to the current inte
         "id": "email",
         "required": true,
         "name": "Email",
-        "type": "string",
-        "group": null
+        "type": "string"
       }
     ]
   },
@@ -204,14 +233,13 @@ specific to the client that initiated the authorize flow and to the current inte
     "id": "my-app",
     "display_name": "My App"
   },
-  "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=...",
-  "redirect_url": null
+  "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
 }
 ```
 
 **Properties**:
 
-- `password`: Password sign-in configuration, or `null` when password sign-in is disabled. It carries no
+- `password`: Password sign-in configuration, absent when password sign-in is disabled. It carries no
   `password_rules`: a password is held to them only where it is [chosen](/functional/authentication#choosing-a-password),
   so do not check a sign-in password against them
     - `identifier_claims`: Claims accepted as the login identifier (typically `email`). Each entry describes one claim:
@@ -219,23 +247,23 @@ specific to the client that initiated the authorize flow and to the current inte
         - `required`: Whether the claim must be provided
         - `name`: Localized display name
         - `type`: Data type (`string`, `number`, or `date`)
-        - `group`: Group this claim belongs to (e.g. `identity`), or `null` if ungrouped
-- `providers`: Third-party identity providers to offer, or `null`/empty when none are configured
+        - `group`: Group this claim belongs to (e.g. `identity`), absent if ungrouped
+- `providers`: Third-party identity providers to offer, absent or empty when none are configured
     - `id`: Provider identifier
     - `name`: Localized display name
     - `authorize_url`: URL that starts the provider's OAuth flow (already includes `state`)
 - `sign_up_redirect_url`: Link to the sign-up step, used to render the "Create an account" link. Present only when
-  sign-up is allowed for this interactive flow session (in a normal, non-invitation sign-in: when open registration is enabled), and
-  `null` otherwise
+  sign-up is allowed for this interactive flow session (in a normal, non-invitation sign-in: when open registration is
+  enabled), and absent otherwise
 - `reset_password_redirect_url`: Link to the flow's [`reset-password`](/technical/configuration/authorization#flows-id)
   page, used to render the "Forgot your password?" link — see [Password Reset Endpoints](#_10-password-reset-endpoints).
-  `null` when the flow names no reset pages, when mail is not enabled, when password sign-in is disabled, and in a
+  Absent when the flow names no reset pages, when mail is not enabled, when password sign-in is disabled, and in a
   [re-authentication](#re-authentication)
 - `client`: The client the session was started for — see [Naming the Client](#naming-the-client)
 - `cancel_url`: The link leaving the flow — see [Leaving the Flow](#leaving-the-flow)
 - `redirect_url`: Set when the user should **not** be on the sign-in step — e.g. an
   [invitation](/functional/invitation) flow (→ sign-up page) or an already-authenticated user with nothing left to
-  prove (→ next step). When set, every other field is `null`; follow it instead of rendering the form. A session that
+  prove (→ next step). When set, every other field is absent; follow it instead of rendering the form. A session that
   already has a user is **not** redirected when the step is a [re-authentication](#re-authentication): the config is
   returned and the form must be rendered
 
@@ -279,11 +307,11 @@ such as a [provider link](/technical/api/client#provider-linking), commits. Do n
 that the sign-in step means nobody is signed in; build it from the `GET` response, which differs in a
 re-authentication:
 
-- **Only the session user's own methods are returned.** `password` is `null` unless that account has a password, and
+- **Only the session user's own methods are returned.** `password` is absent unless that account has a password, and
   `providers` lists only the providers **already linked** to it — not every provider the server offers.
-- **`sign_up_redirect_url` is always `null`.** Registering is not an option under a re-authentication gate, so render
+- **`sign_up_redirect_url` is always absent.** Registering is not an option under a re-authentication gate, so render
   no "Create an account" link.
-- **`reset_password_redirect_url` is always `null`.** The account is already known, so render no "Forgot your
+- **`reset_password_redirect_url` is always absent.** The account is already known, so render no "Forgot your
   password?" link.
 - **`POST` refuses a different account.** Credentials that are valid for another user are rejected with a
   **recoverable** error rather than switching the session to that user. Handle it like a wrong password: show the
@@ -320,8 +348,7 @@ collect, and the cross-link to sign-in — **or** a `redirect_url` when the user
         "id": "email",
         "required": true,
         "name": "Email",
-        "type": "string",
-        "group": null
+        "type": "string"
       }
     ],
     "password_rules": [
@@ -337,29 +364,28 @@ collect, and the cross-link to sign-in — **or** a `redirect_url` when the user
     "id": "my-app",
     "display_name": "My App"
   },
-  "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=...",
-  "redirect_url": null
+  "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
 }
 ```
 
 **Properties**:
 
-- `password`: Password sign-up configuration, or `null` when password sign-up is disabled
+- `password`: Password sign-up configuration, absent when password sign-up is disabled
     - `identifier_claims`: Claims that uniquely identify the account and are collected on the sign-up form. Each entry
       describes one claim:
         - `id`: Claim identifier
         - `required`: Whether the claim must be provided
         - `name`: Localized display name
         - `type`: Data type (`string`, `number`, or `date`)
-        - `group`: Group this claim belongs to (e.g. `identity`), or `null` if ungrouped
+        - `group`: Group this claim belongs to (e.g. `identity`), absent if ungrouped
     - `password_rules`: The rules the chosen password is held to — see [Password Rules](#password-rules)
 - `sign_in_redirect_url`: Link to the sign-in step, used to render the "Already have an account?" link. Present only
-  when sign-in is allowed, and therefore **`null` during an [invitation](/functional/invitation) flow** (invitations do
+  when sign-in is allowed, and therefore **absent during an [invitation](/functional/invitation) flow** (invitations do
   not allow signing into an existing account)
 - `client`: The client the session was started for — see [Naming the Client](#naming-the-client)
 - `cancel_url`: The link leaving the flow — see [Leaving the Flow](#leaving-the-flow)
 - `redirect_url`: Set when the user should **not** be on the sign-up step — e.g. sign-up is disabled for the audience
-  (→ sign-in page) or an already-authenticated user (→ next step). When set, every other field is `null`
+  (→ sign-in page) or an already-authenticated user (→ next step). When set, every other field is absent
 
 #### POST Request
 
@@ -380,10 +406,11 @@ The request accepts:
 - The identifier claims from `password.identifier_claims`, as dynamic properties
 
 Only identifier claims are saved on the created account. Any other claim present in the request is **discarded** —
-additional information is gathered later, at the [claims collection step](#_4-claims-endpoint).
+additional information is gathered later, at the [claims collection step](#_4-claims-endpoint) — but its value is
+still checked: one its claim refuses fails the request with `flow.claims.invalid`. Send only the identifier claims.
 
-A request the server refuses is answered with a recoverable **400**, and the end-user stays on the step. A request
-breaking several refusals is answered with the first of them, in this order:
+Each refusal below is answered with a recoverable **400** in the [error format](#error-format), and the end-user stays
+on the step. A request refused for several reasons is answered with the first of them, in this order:
 
 | Code                                     | Refused because                                                                                   |
 |------------------------------------------|---------------------------------------------------------------------------------------------------|
@@ -391,13 +418,15 @@ breaking several refusals is answered with the first of them, in this order:
 | `flow.sign_up.disabled`                  | the client's [audience](/functional/audience) allows neither signing up nor invitations           |
 | `flow.sign_up.invitation_required`       | the client's audience allows signing up only with an invitation, and none is bound to the flow    |
 | `flow.password.sign_up.missing_claim`    | an identifier claim has no value                                                                  |
-| `flow.password.sign_up.missing_password` | `password` is absent, empty or only whitespace                                                    |
+| `flow.password.sign_up.missing_password` | `password` is absent, empty or made only of whitespace                                            |
 | `flow.password.too_short`                | `password` is shorter than its `min_length` rule                                                  |
 | `flow.password.too_long`                 | `password` is longer than its `max_length` rule                                                   |
 | `flow.password.sign_up.existing`         | another account already holds one of the identifier claim values                                  |
 
 The password is checked before the identifier is looked up, so a refused password says nothing about which accounts
-exist.
+exist. A body that is not JSON is refused with `body.malformed`, and one too large with a **413** `body.too_large`.
+While password sign-up is disabled — the `GET` carries no `password` — a `POST` is not a refusal the end-user can
+correct: it fails the session with `flow.password.sign_up.disabled`, and the end-user reaches the error page.
 
 **Response Format**:
 
@@ -412,7 +441,7 @@ exist.
 1. Validates the identifier claims and the password, in the order above
 2. Creates the user account (saving only the identifier claims)
 3. If an [invitation](/functional/invitation) is bound to the flow state, its pre-assigned claims are applied to
-   the new account and the invitation is marked as used
+   the new account; the invitation is marked as used once the flow completes
 4. Returns redirect to the next step (typically claims collection or validation)
 
 **Invitation behavior**:
@@ -422,8 +451,9 @@ exist.
   `flow.sign_up.invitation_required` if no invitation is bound.
 - When `sign-up-enabled: true` and `invitation-enabled: true`: sign-up works normally. If an invitation is bound,
   its pre-assigned claims are applied.
-- The same behavior applies when a user signs up through a third-party provider (if no account exists and
-  `sign-up-enabled` is `false`, an invitation must be bound).
+- The same audience setting applies when a user signs up through a third-party provider (if no account exists and
+  `sign-up-enabled` is `false`, an invitation must be bound), but the refusal is not one the end-user can correct: the
+  session fails and the end-user reaches the error page with `flow.sign_up.invitation_required`.
 
 ---
 
@@ -503,7 +533,6 @@ When claims need to be collected:
       "type": "phone_number",
       "group": "identity",
       "collected": false,
-      "value": null,
       "suggested_value": "+1234567890"
     },
     {
@@ -511,10 +540,8 @@ When claims need to be collected:
       "required": false,
       "name": "Date of Birth",
       "type": "date",
-      "group": null,
       "collected": true,
-      "value": "1990-01-15",
-      "suggested_value": null
+      "value": "1990-01-15"
     }
   ],
   "client": {
@@ -539,10 +566,10 @@ When no claims need collection (auto-skip):
 - `required`: Whether this claim must be provided
 - `name`: Localized display name (depends on `Accept-Language` header)
 - `type`: Data type (e.g. `string`, `date`, `phone_number`, `timezone`)
-- `group`: Group this claim belongs to (e.g. `identity`, `address`), or `null` if ungrouped
+- `group`: Group this claim belongs to (e.g. `identity`, `address`), absent if ungrouped
 - `collected`: Whether the user has already been presented with this claim during a previous flow step
-- `value`: Current value provided by the user (`null` if not yet collected or user declined)
-- `suggested_value`: Value from a third-party provider, suggested as a default
+- `value`: Current value provided by the user, absent if not yet collected or the user declined
+- `suggested_value`: Value from a third-party provider, suggested as a default; absent when there is none
 
 Beside `claims`, `client` names the client asking for them — see [Naming the Client](#naming-the-client) — and
 `cancel_url` lets the end-user leave — see [Leaving the Flow](#leaving-the-flow).
@@ -1059,7 +1086,7 @@ Nothing to confirm — follow the redirect:
 
 - `action`: Machine-readable code of the action the end-user is asked to approve; turn it into localized copy in your
   UI. Possible values: `enroll_mfa` (a [MFA enrollment](/technical/api/client#start-mfa-enrollment)) and `link_provider`
-  (a [provider link](/technical/api/client#provider-linking)). `null` when a `redirect_url` is returned.
+  (a [provider link](/technical/api/client#provider-linking)). Absent when a `redirect_url` is returned.
 - `requires_reauthentication`: Whether the end-user will be asked to **re-authenticate** (prove they own the account)
   after approving — so the UI can warn them up front. `true` for a provider link (which mints a durable login credential
   and so requires proof of account ownership first), `false` for MFA enrollment. Always `false` and irrelevant when a
@@ -1068,9 +1095,9 @@ Nothing to confirm — follow the redirect:
   [Naming the Client](#naming-the-client). Absent when an **administrator** initiated it — the UI should then render a
   generic initiator such as "an administrator" — or when a `redirect_url` is returned.
 - `cancel_url`: The link that denies the action and leaves the flow — see [Leaving the Flow](#leaving-the-flow).
-  `null` when a `redirect_url` is returned.
+  Absent when a `redirect_url` is returned.
 - `redirect_url`: URL to redirect the end-user to instead of rendering the confirmation step. When present, all other
-  fields are `null` (except `requires_reauthentication`, which is `false`).
+  fields are absent (except `requires_reauthentication`, which is `false`).
 
 #### POST Request
 
@@ -1190,8 +1217,7 @@ reset step reached in a flow that offers no reset fails the flow with `flow.pass
       "id": "email",
       "required": true,
       "name": "Email",
-      "type": "string",
-      "group": null
+      "type": "string"
     }
   ],
   "client": {
@@ -1318,9 +1344,9 @@ An accepted code signs the end-user in, and the `redirect_url` leads to the `res
 }
 ```
 
-- `password`: The new password. Absent or blank, it is refused with a recoverable **400**
-  `flow.password.reset.missing_password`; breaking a rule of `password_rules`, with a recoverable **400**
-  `flow.password.too_short` or `flow.password.too_long`
+- `password`: The new password. Absent, empty or made only of whitespace, it is refused with a recoverable **400**
+  `flow.password.reset.missing_password`; breaking a rule of [`password_rules`](#password-rules), with a recoverable
+  **400** `flow.password.too_short` or `flow.password.too_long`
 
 It answers with the `redirect_url` of the next step. The new password replaces the account's others, and the grants
 they opened are revoked, only once the whole flow completes.
@@ -1474,7 +1500,7 @@ ends at the client's return page:
    → Returns: {"redirect_url": "/api/v1/flow/sign-in?state=def456"}
    ↓
 3. GET /api/v1/flow/sign-in?state=def456
-   → Returns: {"password": {...}, "providers": [...], "sign_up_redirect_url": null}
+   → Returns: {"password": {...}, "providers": [...]}
      (re-authentication: only this account's own methods, and no "Create an account" link)
    ↓
 4. POST /api/v1/flow/sign-in   [Authorization: State def456]
@@ -1508,7 +1534,7 @@ The Flow API implements two types of error handling:
 
 - User can modify their request and retry
 - Example: Invalid password, validation code incorrect
-- Display error message to user and allow retry
+- Display the error's `description` to the user and allow retry — see [Error Format](#error-format)
 
 **Unrecoverable Errors** (HTTP 303 redirect):
 
