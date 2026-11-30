@@ -25,9 +25,9 @@ new SympauthyContainer()
     .withEnvironments("default", "admin"); // replaces the set; here: baseline + Admin API/UI
 ```
 
-Common profiles: `default` (baseline), `by-mail` (email/password auth), `admin` (Admin API + UI and
-a pre-provisioned admin client), and well-known providers such as `google`. Include `default`
-whenever you replace the set — it supplies the baseline configuration.
+Common profiles: `default` (baseline), `mail` (email/password auth, which needs an SMTP server),
+`admin` (Admin API + UI and a pre-provisioned admin client), and well-known providers such as
+`google`. Include `default` whenever you replace the set — it supplies the baseline configuration.
 
 ## Config files
 

@@ -73,16 +73,13 @@ backend, and neither does a grant no person signed in for:
 
 A person's places are the places of the grants they hold, and nothing else: signing out and back in from
 the same device is a new grant, with a new place. A place is deleted with its grant, or earlier once nobody
-has been seen there for [`retention`](/technical/configuration/advanced#advanced-security-context),
+has been seen there for [`known-user-retention`](/technical/configuration/advanced#advanced-security-context),
 measured from the last sighting rather than the first; deleting a place leaves the grant as it is, and
-nothing a client sends is refused for it. A grant holds at most
-[`max-places-per-grant`](/technical/configuration/advanced#advanced-security-context) distinct places, and
-the least recently seen makes room for a new one, the place the grant opened with included. No API serves a
-grant's places, and no client is shown them.
+nothing a client sends is refused for it. No API serves a grant's places, and no client is shown them.
 
 Nothing unidentified is kept. What is observed before the server knows who is asking belongs to the
 [interactive flow](/functional/interactive_flow) session that observed it and is collected with that
-session, at a bound of its own that `max-places-per-grant` does not touch. So a failed sign-in, an abandoned flow and an
+session, at a bound of its own. So a failed sign-in, an abandoned flow and an
 [action started on the person's behalf](/functional/interactive_flow#an-action-started-on-the-user-s-behalf),
 which opens no grant, leave nothing behind.
 

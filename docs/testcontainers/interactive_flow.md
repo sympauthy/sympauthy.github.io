@@ -64,7 +64,7 @@ Register only the pages a flow reaches — each callback is an independent funct
 | Callback | Purpose |
 | ------------------------------------------- | ------------------------------------------------------------------ |
 | `withSignInHandler(SignInHandler)`          | supply credentials for an existing user |
-| `withSignUpHandler(SignUpHandler)`          | supply sign-up fields (password + [identifier claims](/functional/claims#identifier-claims)) for a new user |
+| `withSignUpHandler(SignUpHandler)`          | supply sign-up fields (password + [identifier claims](/functional/claims#identifier-claims)) for a new user. The password must meet the container's [password rules](/functional/authentication#choosing-a-password) — 15 characters at least unless you set `auth.by-password.min-length` — or the server refuses it with `flow.password.too_short` and the run throws a `FlowException` |
 | `withClaimsHandler(ClaimsHandler)`          | supply values when the collect-claims page is reached |
 | `withStepListener(StepListener)`            | react to each step the run records, as it records it (read its `type()` and `data()`) — does not influence it |
 

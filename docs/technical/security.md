@@ -63,6 +63,37 @@ The scrypt parameters are configurable under `advanced.hash`:
 > Raising `cost-parameter` hardens the server against brute-force but increases the CPU cost of every login. Tune it to
 > match the performance characteristics of your deployment.
 
+## Password rules
+
+A password a person [chooses](/functional/authentication#choosing-a-password), at sign-up or in a
+[password reset](#password-reset), is held to a length, following
+[NIST SP 800-63B](https://pages.nist.gov/800-63-4/sp800-63b.html) (rev. 4, §3.1.1.2):
+
+- **A minimum of 15 by default**: the length NIST asks of a password that is the only factor proving an account, set by
+  [`auth.by-password.min-length`](/technical/configuration/authorization#auth-by-password). SympAuthy accepts any
+  minimum of 1 or more; NIST allows 8 when every account must present a second factor, that is with
+  [`mfa.required`](/technical/configuration/authorization#mfa) `true`.
+- **No maximum by default**: a password is then bounded only by the size of the request carrying it, Micronaut's
+  `micronaut.server.max-request-size` (10 MB unless set), past which the request is answered **413**
+  `body.too_large`. A maximum set with `max-length` refuses a longer password rather than cut it, so nobody is signed
+  up with a password other than the one they typed; NIST asks that one, if any, be at least 64. It holds where a
+  password is chosen only: a sign-in password is hashed whatever its length, up to the request size.
+- **No composition rules**: no digit, capital or symbol is asked for.
+- **Not checked at sign-in**: a password already set keeps working after the rules are tightened, until its user
+  replaces it.
+
+SympAuthy departs from NIST in three places:
+
+- A password is not checked against lists of breached or common passwords, which NIST also asks for, and nothing in
+  SympAuthy stands in for that check. Requiring a second factor is what limits the harm of a leaked password.
+- A password made only of whitespace is refused, whatever its length, though NIST asks a verifier to accept spaces:
+  sign-in refuses one, so the account could never be signed in to.
+- A password is compared exactly as sent, without Unicode normalisation: a user whose password holds an accented letter
+  may be refused when another device or keyboard types that letter differently.
+
+An application choosing a password through the [Flow API](/technical/api/flow#password-rules) is given the rules as
+`password_rules`, and a password breaking one is refused with `flow.password.too_short` or `flow.password.too_long`.
+
 ## Token signing
 
 SympAuthy issues [tokens](/functional/tokens) as JSON Web Tokens (JWTs). Each token is cryptographically signed so
@@ -104,7 +135,7 @@ them must be greater than zero: given zero or less, the server starts unready an
 | Grant                     | Everything issued under a [grant](/functional/grant), from when it is opened       | None                       | [`auth.grant.expiration`](/technical/configuration/authorization#auth-grant)                                         |
 | Validation code           | How long an email validation or password reset code is accepted, from when it is sent | 10 minutes              | [`advanced.validation-code.expiration`](/technical/configuration/advanced#advanced-validation-code)                  |
 | Invitation                | How long an [invitation](/functional/invitation) can be accepted                   | 7 days, capped at 30 days  | [`advanced.invitation.default-expiration` and `max-expiration`](/technical/configuration/advanced#advanced-invitation) |
-| Known place of sign-in    | How long a place a person signs in from is remembered, from when they were last seen there; it goes earlier with its [grant](/functional/grant) | 180 days           | [`advanced.security-context.retention`](/technical/configuration/advanced#advanced-security-context)                 |
+| Known place of sign-in    | How long a place a person signs in from is remembered, from when they were last seen there; it goes earlier with its [grant](/functional/grant) | 180 days           | [`advanced.security-context.known-user-retention`](/technical/configuration/advanced#advanced-security-context)      |
 
 The defaults above are the ones the [`default` environment](/technical/configuration/environments) sets. A deployment
 that does not activate it, or that overrides `auth.token.refresh-expiration` with no value, issues refresh tokens that

@@ -32,6 +32,13 @@ docker run ghcr.io/sympauthy/sympauthy-nightly:latest '-micronaut.server.port=90
 
 :::
 
+## Reading the reference tables
+
+The **Required<br>Default** column of each table says whether the server needs a value for the key, and the value the
+[`default` environment](/technical/configuration/environments) gives it. A key marked **YES** with a default needs no
+line in your file while `default` is active; a deployment that does not activate `default` writes it itself. A required
+key inside a section marked **NO** is filled by `default` the same way, so the section can still be left out.
+
 ## Micronaut
 
 Since SympAuthy is constructed using the [Micronaut framework](https://micronaut.io/), it shares the configuration keys

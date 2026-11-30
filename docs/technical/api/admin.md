@@ -18,7 +18,7 @@ pre-configures everything needed to use the Admin API:
 To activate the admin environment, include `admin` in the `MICRONAUT_ENVIRONMENTS` variable:
 
 ```
-MICRONAUT_ENVIRONMENTS=default,by-mail,admin
+MICRONAUT_ENVIRONMENTS=default,mail,admin
 ```
 
 The default admin client is a [public client](/functional/client#confidential-and-public-clients) that
