@@ -126,32 +126,45 @@ Authenticating and registering are two of the three things a provider does. The 
 that already exists: a user who signed up with an email and a password can link their Google account and afterwards use
 either one. The link is made through an
 [interactive flow](/functional/interactive_flow#linking-a-third-party-provider) that an application or an administrator
-starts on the user's behalf.
+starts on the user's behalf, or that a sign-in with the provider starts when
+[account merging](#account-merging) finds the account it belongs to.
 
 Because a link mints a **durable credential** for that account — from then on, whoever can authenticate with the
 provider reaches the account — the flow first makes the user
 [prove they still own it](/functional/interactive_flow#proving-you-still-own-the-account). That is why linking asks a
 user to sign in again even though they already are.
 
-Unlike merging below, linking is explicit: the user is shown what is about to happen and approves it, and the link is
-refused if the provider identity already belongs to another account.
+Linking is explicit: the user is told which provider is about to be attached and approves it, and the link is refused
+if the provider identity already belongs to another account.
 
 ##### Account merging
 
 A user may authenticate with multiple methods over time — for example, first with email and password, then later with
 Google — while using the same email address for both.
 
-When account merging is enabled, SympAuthy recognises that these are the same person and merges the two into a single
-account. The user ends up with one account regardless of the method they used to sign in.
+When account merging is enabled, a sign-in with a provider that asserts the identifier claim values of an existing
+account — its email address — leads to that account rather than to a new one, once the user has proved it is theirs.
+Instead of being signed in, they are shown the sign-in page of that account, naming the provider about to be attached:
+it offers only the account's own methods, its password and the providers already linked to it, with no way to register
+or to reset a password, and asks for its second factor if one is enrolled. Once signed in, they go through the provider
+a second time and it is [linked](#linking-a-provider-to-an-existing-account) to the account; the sign-in then carries on
+as that account, and from then on either method reaches it. Signing in is the approval: a user who does not want the
+provider attached leaves the flow instead. On the second trip the provider must return the identity they first signed
+in with, and another account at that provider is refused until they come back with the right one.
 
-Merging matches **every** configured identifier claim, not any one of them: the account merged into is the one holding
+The proof is the point. Without it, a provider that does not verify the addresses it asserts, or somebody who
+registered an address belonging to someone else, would reach that person's account. Since an account is reached and
+none is created, this works even where registration is closed.
+
+Merging matches **every** configured identifier claim, not any one of them: the account asked for is the one holding
 the same value for all of them. With `identifier-claims: [email, phone_number]`, a provider asserting a known address
-but a different number merges with nothing — the address on its own does not name an account. Matching all of them is
-deliberate rather than an oversight: merging has to answer *one* account instead of a choice between several, because a
-wrong answer attaches a stranger's provider identity to somebody's account.
+but a different number is refused, as if merging were off — the address on its own does not name an account, and it
+already belongs to one. Matching all of them is deliberate rather than an oversight: merging has to answer *one*
+account instead of a choice between several.
 
-This behavior is controlled by the `auth.user-merging-enabled` configuration key. Refer to the
-[configuration](/technical/configuration/authorization#auth) section for details.
+When account merging is disabled, a provider sign-in asserting a value an existing account already holds is refused:
+the user has an account and signs in with it. This behavior is controlled by the `auth.user-merging-enabled`
+configuration key. Refer to the [configuration](/technical/configuration/authorization#auth) section for details.
 
 ##### A provider that asserts only some identifier claims
 
@@ -167,6 +180,11 @@ provider can then do with that partial set differ:
 A deployment that configures more than one identifier claim alongside a provider that cannot assert them all therefore
 has no working sign-up through that provider; users who already have an account can still link it. Listing a single
 identifier claim — the common case — avoids the question entirely.
+
+With [account merging](#account-merging) enabled, the server checks what it can of this when it starts, since a provider
+sign-in must assert every identifier claim to find the account it belongs to: a provider configured with no way to
+return one — an OAuth 2 provider with no [`user-info.paths`](/technical/configuration/provider#user-info-keys) entry
+for it, or an OpenID Connect provider not asking for the scope that returns it — stops the server from starting.
 
 ### Resetting a forgotten password
 

@@ -560,6 +560,12 @@ When a user authenticates through a third-party provider (such as Google or Disc
 client towards that provider. The user authenticates directly on the provider's login page — their credentials are never
 shared with SympAuthy or with the client application.
 
+With [account merging](/functional/authentication#account-merging) enabled, a provider sign-in asserting an existing
+account's identifier claims is not trusted to reach that account: the user must sign in to it with one of its own
+methods before the provider is linked. A flow is not tied to the browser that started it, though: someone who sends a
+person the link of a flow they started, and gets them to sign in on it, can then link their own provider identity to
+that person's account.
+
 See [Authentication](/functional/authentication#third-party-providers) for a description of the provider flow.
 
 ## Brand images

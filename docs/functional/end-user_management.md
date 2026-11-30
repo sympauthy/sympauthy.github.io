@@ -58,9 +58,8 @@ The link is made through an [interactive flow](interactive_flow#linking-a-third-
 by an application from an account-settings screen ([Client API](/technical/api/client#provider-linking)) or by an
 administrator ([Admin API](/technical/api/admin#start-provider-link)). The user approves the action and proves they
 still own the account before the provider is attached to it. Linking never creates a second account, and it is refused
-outright if that provider identity already belongs to somebody else.
-
-This is deliberate and explicit, unlike the automatic merging described below.
+outright if that provider identity already belongs to somebody else. Where [account merging](#account-merging) is
+enabled, signing in with a provider that asserts the account's email address starts the same link.
 
 ## Forgotten password
 
@@ -73,8 +72,11 @@ reached — see [Resetting a forgotten password](/functional/authentication#rese
 A user may sign in using different methods over time — for example, once with an email and password, and later using
 their Google account — while using the same email address for both.
 
-When account merging is enabled, SympAuthy recognises that these sign-ins come from the same person and merges them
-into a single account. The user ends up with one account regardless of which method they used to sign in.
+When account merging is enabled, signing in with the provider leads to the account the address already belongs to rather
+than to a new one: the user first signs in to that account with one of its own methods, then the provider is
+[linked](#adding-a-sign-in-method-later) to it, and from then on either method reaches the one account. A user who does
+not want the provider attached leaves the flow. When it is disabled, the provider sign-in is refused, since the address
+already belongs to an account.
 
 This behavior is controlled by the `auth.user-merging-enabled` configuration key, off unless a deployment turns it on.
 For more details, see the [Authentication](authentication#account-merging) page.
