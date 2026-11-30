@@ -120,6 +120,8 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 | `ui_locales` Request Parameter | Supported  | [OpenID Connect Core - section 3.1.2.1](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) |
 | Request Object (`request`, `request_uri`) | Not Supported | [OpenID Connect Core - section 6](https://openid.net/specs/openid-connect-core-1_0.html#JWTRequests) |
 | `response_mode`             | Not Supported | [OAuth 2.0 Multiple Response Type Encoding Practices](https://openid.net/specs/oauth-v2-multiple-response-types-1_0.html#ResponseModes) |
+| RP-Initiated Logout         | Partial       | [OpenID Connect RP-Initiated Logout 1.0](https://openid.net/specs/openid-connect-rpinitiated-1_0.html) |
+| Front-Channel and Back-Channel Logout | Not Supported | [Front-Channel Logout 1.0](https://openid.net/specs/openid-connect-frontchannel-1_0.html), [Back-Channel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0.html) |
 | Dynamic Client Registration | Not Supported | [RFC 7591](https://datatracker.ietf.org/doc/html/rfc7591)                                  |
 | Grant Management            | Not Supported | [Grant Management for OAuth 2.0](https://openid.net/specs/oauth-v2-grant-management.html)  |
 
@@ -142,6 +144,12 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 > reaches the flow's error page rather than being redirected back to the client. The discovery document says so up
 > front — `request_parameter_supported` and `request_uri_parameter_supported` are both `false`, and
 > `require_request_uri_registration` is `false`. A client sends `claims` in the query string instead.
+
+> RP-Initiated Logout is **partially** supported: `id_token_hint` and `post_logout_redirect_uri`, optional in the
+> specification, are both required, since SympAuthy shows no logout page of its own to fall back on, and the end-user
+> is never asked to confirm. A logout revokes the [grant](/functional/grant) the ID token names as `sid`, and nothing
+> else. The discovery document states `frontchannel_logout_supported: false`. See
+> [Signing out of a client](/technical/security#logout).
 
 > A `response_mode` in the authorization request is **ignored**: the authorization response is always sent in the query
 > string of `redirect_uri`, and `response_modes_supported` advertises `query` alone.
@@ -193,6 +201,7 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 |-------------------------------|-----------|------------------------------------|-----------------------------------------------------------------------------------------------------------|
 | OpenID Provider Configuration | Supported | `.well-known/openid-configuration` | [OpenID Connect Discovery 1.0](https://openid.net/specs/openid-connect-discovery-1_0.html#ProviderConfig) |
 | UserInfo Endpoint             | Supported | `/api/openid/userinfo`             | [OpenID Connect Core 1.0 - section 5.3](https://openid.net/specs/openid-connect-core-1_0.html#UserInfo)   |
+| End Session Endpoint          | Supported | `/api/openid/logout`               | [OpenID Connect RP-Initiated Logout 1.0](https://openid.net/specs/openid-connect-rpinitiated-1_0.html)    |
 
 ## Legend
 
