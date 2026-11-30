@@ -117,6 +117,7 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 | OpenID Connect Discovery    | Supported     | [OpenID Connect Discovery 1.0](https://openid.net/specs/openid-connect-discovery-1_0.html) |
 | ID Token                    | Supported     | [OpenID Connect Core 1.0](https://openid.net/specs/openid-connect-core-1_0.html)           |
 | `claims` Request Parameter  | Partial       | [OpenID Connect Core - section 5.5](https://openid.net/specs/openid-connect-core-1_0.html#ClaimsParameter) |
+| `ui_locales` Request Parameter | Supported  | [OpenID Connect Core - section 3.1.2.1](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) |
 | Request Object (`request`, `request_uri`) | Not Supported | [OpenID Connect Core - section 6](https://openid.net/specs/openid-connect-core-1_0.html#JWTRequests) |
 | `response_mode`             | Not Supported | [OAuth 2.0 Multiple Response Type Encoding Practices](https://openid.net/specs/oauth-v2-multiple-response-types-1_0.html#ResponseModes) |
 | Dynamic Client Registration | Not Supported | [RFC 7591](https://datatracker.ietf.org/doc/html/rfc7591)                                  |
@@ -129,6 +130,12 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 > only ever adds, and never overrides access control, the audience or publication. The `essential`, `value` and
 > `values` members of section 5.5.1 are ignored, as are `claims_locales` and the language tags of section 5.2. See
 > [asking for a claim in the request](/functional/claims#asking-for-a-claim-in-the-request).
+
+> `ui_locales` is handed to the sign-in pages, which show the flow in the first of its languages they translate. Each
+> well-formed tag is kept as the client wrote it and in its order; a malformed tag, or `*`, is dropped, and never fails
+> the request. The discovery document advertises no `ui_locales_supported`, since the languages are the pages' to
+> translate, not the server's. A custom UI reads them from the
+> [session context](/technical/api/flow#session-context).
 
 > The JWT request objects of section 6 are **refused**, not ignored: an authorization request carrying `request` or
 > `request_uri` fails with `authorize.request.unsupported` or `authorize.request_uri.unsupported`, and the end-user

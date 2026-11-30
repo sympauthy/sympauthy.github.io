@@ -77,7 +77,11 @@ the claims handler the `List<Claim>` the page asks for. `SignInFlowResource`, `S
 [`cancel_url`](/technical/api/flow#leaving-the-flow), the URL that leaves the flow from that step, or
 `null` where the server offers no way out of it. It is there to assert on: a sign-in, sign-up or
 TOTP handler returns a value and cannot decline, so the only step the driver leaves is a confirm step
-declined with `ConfirmDecision.CANCEL`.
+declined with `ConfirmDecision.CANCEL`. The same four expose `client()`: the client the session was
+started for — its `id()` and `displayName()`, the latter `null` when the client has no `display-name` —
+or `null` when an administrator started it. The server no longer names the client on each step, so the
+driver reads it from the session's context (`GET /api/v1/flow/context`), once per run, the first time
+a step needs it; a run whose context the server refuses throws a `FlowException`.
 
 `run()` returns an `AuthorizationResult`: the authorization `code()`, the `state()` echoed back on
 the client redirect, the PKCE `codeVerifier()` the run sent, and `exchange()` to trade the code for
@@ -93,7 +97,8 @@ records none — plus `CANCEL` when the run declined a confirm step and `COMPLET
 the callback. For
 lower-level access, `new FlowApiClient(sympauthy.getBaseUrl(), httpClient)` wraps the endpoints the
 mock frontend's pages call, and `getUrl(url)` fetches any other; it has no call for leaving a flow,
-which is a browser following the step's `cancelUrl()`.
+which is a browser following the step's `cancelUrl()`. `getContext(state)` reads the session's context:
+the `client` it was started for and the `ui_locales` the authorization request sent.
 
 ## Authorization request parameters
 

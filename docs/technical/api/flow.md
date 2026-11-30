@@ -106,25 +106,45 @@ again.
 A failure the end-user cannot correct fails the session instead, and the end-user is sent to the
 [error page](#_9-error-endpoint) — see [Error Handling](#error-handling).
 
-#### Naming the Client
+#### Session Context
 
-Every `GET` step carries `client` when a client started the session, so the page can tell the end-user which
-application is asking — on the claims step above all, where it asks for their phone number or address:
+What frames every page of a flow — the application asking, the language to show it in — is not repeated on each
+step. A page reads it once, before drawing any step, from `GET /api/v1/flow/context?state=...`:
 
 ```json
-"client": {
-  "id": "my-app",
-  "display_name": "My App"
+{
+  "client": {
+    "id": "my-app",
+    "display_name": "My App"
+  },
+  "ui_locales": ["fr-CA", "fr", "en"]
 }
 ```
 
-- `id`: The client's identifier
-- `display_name`: The [`display-name`](/technical/configuration/client) the configuration gives the client, one name
-  for every language. Absent when it gives none, or no longer declares the client: show `id` instead
+- `client`: The client the session was started for, so the page can tell the end-user which application is asking —
+  on the claims step above all, where it asks for their phone number or address. Absent on a session no client
+  started, such as an MFA enrollment an administrator asked for: name a generic initiator such as "an administrator"
+  instead
+    - `id`: The client's identifier
+    - `display_name`: The [`display-name`](/technical/configuration/client) the configuration gives the client, one
+      name for every language. Absent when it gives none, or no longer declares the client: show `id` instead
+- `ui_locales`: The languages the end-user prefers the flow in, most preferred first: the well-formed tags of the
+  `ui_locales` the [authorization request](/technical/oauth2_compatibility#features) sent, as the client wrote them
+  and in its order. Absent when it sent none, and on a session no authorization request started, such as a provider
+  link — see [Choosing the Language](#choosing-the-language)
 
-`client` is absent on a session no client started, such as an MFA enrollment an administrator asked for, and beside a
-`redirect_url`, like every other field. The [error page](#_9-error-endpoint) carries it too, so it can offer a way back
-to the client, unless its `state` resolves to no session.
+The context answers whatever the session has become — running, completed, cancelled, expired or failed — so the
+[error page](#_9-error-endpoint) reads it as much as any step does, and a `state` resolving to no session is answered
+with `{}` rather than refused. It advances nothing and never answers a `redirect_url`. A request with no `state` is
+refused with **401** `unauthorized`.
+
+#### Choosing the Language
+
+The server picks no language from `ui_locales`. It writes its own text — an error's `description`, a claim's `name` —
+in the language each request names in `Accept-Language`. Show the page in the first language of `ui_locales` you
+translate, falling back on the browser's, and send that language as `Accept-Language` on every Flow API call, so the
+page and the server's text on it are in one language. A page sending no `Accept-Language` of its own is answered in
+the browser's.
 
 #### Leaving the Flow
 
@@ -197,7 +217,7 @@ work seamlessly — no further token handling is needed by the flow UI.
 **Authentication**: GET requires `?state=` query parameter; POST requires `Authorization: State <jwt>` header
 
 **Purpose**: Renders the sign-in step and authenticates existing users with login and password credentials. The same
-endpoint also serves the **re-authentication** step of a flow whose session already has a user — see
+endpoint also serves the **re-authentication** step, which makes the end-user prove one account the flow names — see
 [Re-authentication](#re-authentication) below.
 
 #### GET Request
@@ -229,10 +249,6 @@ specific to the client that initiated the authorize flow and to the current inte
   ],
   "sign_up_redirect_url": "/sign-up?state=...",
   "reset_password_redirect_url": "/reset-password?state=...",
-  "client": {
-    "id": "my-app",
-    "display_name": "My App"
-  },
   "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
 }
 ```
@@ -259,13 +275,16 @@ specific to the client that initiated the authorize flow and to the current inte
   page, used to render the "Forgot your password?" link — see [Password Reset Endpoints](#_10-password-reset-endpoints).
   Absent when the flow names no reset pages, when mail is not enabled, when password sign-in is disabled, and in a
   [re-authentication](#re-authentication)
-- `client`: The client the session was started for — see [Naming the Client](#naming-the-client)
+- `link_provider`: The provider the flow will link to the account once the end-user has signed in to it, present only
+  in a [re-authentication](#re-authentication) with a provider link still ahead — see below
+    - `id`: Provider identifier
+    - `name`: Display name of the provider, as configured
 - `cancel_url`: The link leaving the flow — see [Leaving the Flow](#leaving-the-flow)
 - `redirect_url`: Set when the user should **not** be on the sign-in step — e.g. an
   [invitation](/functional/invitation) flow (→ sign-up page) or an already-authenticated user with nothing left to
-  prove (→ next step). When set, every other field is absent; follow it instead of rendering the form. A session that
-  already has a user is **not** redirected when the step is a [re-authentication](#re-authentication): the config is
-  returned and the form must be rendered
+  prove (→ next step). When set, every other field is absent; follow it instead of rendering the form. A
+  [re-authentication](#re-authentication) is never redirected, whether or not the session has a user yet: the config
+  is returned and the form must be rendered
 
 #### POST Request
 
@@ -301,27 +320,43 @@ Validates user credentials and establishes an authenticated session.
 
 #### Re-authentication
 
-This endpoint is not only reached by users who are not signed in. It also renders the **re-authentication** step —
-the gate that makes an already-identified end-user prove they still own their account before a consequential action,
-such as a [provider link](/technical/api/client#provider-linking), commits. Do not build the screen on the assumption
-that the sign-in step means nobody is signed in; build it from the `GET` response, which differs in a
-re-authentication:
+This endpoint does not only sign in whoever comes. It also renders the **re-authentication** step — the gate that
+makes the end-user prove they own one account the flow names before a provider is linked to it. It is reached two ways:
 
-- **Only the session user's own methods are returned.** `password` is absent unless that account has a password, and
-  `providers` lists only the providers **already linked** to it — not every provider the server offers.
+- **A link a client or an administrator started** — [Client API](/technical/api/client#provider-linking),
+  [Admin API](/technical/api/admin#start-provider-link) — after the [confirm step](#_8-confirm-endpoint). The end-user
+  is already signed in to the account.
+- **A provider sign-in that found an existing account**, where
+  [`auth.user-merging-enabled`](/technical/configuration/authorization#auth) is `true` and the identity the provider
+  returned carries the values that account holds for every identifier claim. The provider's
+  [callback](#callback-endpoint) redirects here instead of signing anyone in or up, and nobody is signed in until the
+  account is proven. There is no confirm step: signing in is the approval, and `cancel_url` the refusal.
+
+Do not build the screen from what the end-user did before reaching it; build it from the `GET` response, which differs
+in a re-authentication:
+
+- **Only the named account's own methods are returned.** `password` is absent unless that account has a password, and
+  `providers` lists only the providers **already linked** to it — not every provider the server offers, and not the
+  one about to be linked.
+- **`link_provider` names the provider about to be linked**, while the link is still ahead. Say on the screen that
+  signing in attaches it to the account: on a sign-in that found an existing account, nothing else tells the end-user
+  why they are asked for a password after choosing the provider.
 - **`sign_up_redirect_url` is always absent.** Registering is not an option under a re-authentication gate, so render
   no "Create an account" link.
 - **`reset_password_redirect_url` is always absent.** The account is already known, so render no "Forgot your
   password?" link.
 - **`POST` refuses a different account.** Credentials that are valid for another user are rejected with a
-  **recoverable** error rather than switching the session to that user. Handle it like a wrong password: show the
-  message on the same screen and let the end-user retry as the account the flow is about.
+  **recoverable** **400** `flow.reauthentication.wrong_account` rather than switching the session to that user, and the
+  [provider endpoints](#_3-providers-endpoints) refuse a provider identity not linked to it with
+  `flow.reauthentication.provider_not_linked`. Handle it like a wrong password: show the message on the same screen and
+  let the end-user retry as the account the flow is about.
 - **An enrolled second factor is challenged again.** When the account has an MFA method enrolled, the `redirect_url`
   returned by a successful `POST` leads to the [MFA challenge](#_6-mfa-endpoints), so the proof is at least as strong
   as an ordinary sign-in to that account.
 
-The [Confirm Endpoint](#_8-confirm-endpoint) announces the gate up front through `requires_reauthentication`, so a UI
-rendering the confirmation step can warn the end-user that a sign-in follows.
+On a link a client or an administrator started, the [Confirm Endpoint](#_8-confirm-endpoint) announces the gate up
+front through `requires_reauthentication`, so a UI rendering the confirmation step can warn the end-user that a
+sign-in follows.
 
 ---
 
@@ -360,10 +395,6 @@ collect, and the cross-link to sign-in — **or** a `redirect_url` when the user
     ]
   },
   "sign_in_redirect_url": "/sign-in?state=...",
-  "client": {
-    "id": "my-app",
-    "display_name": "My App"
-  },
   "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
 }
 ```
@@ -382,7 +413,6 @@ collect, and the cross-link to sign-in — **or** a `redirect_url` when the user
 - `sign_in_redirect_url`: Link to the sign-in step, used to render the "Already have an account?" link. Present only
   when sign-in is allowed, and therefore **absent during an [invitation](/functional/invitation) flow** (invitations do
   not allow signing into an existing account)
-- `client`: The client the session was started for — see [Naming the Client](#naming-the-client)
 - `cancel_url`: The link leaving the flow — see [Leaving the Flow](#leaving-the-flow)
 - `redirect_url`: Set when the user should **not** be on the sign-up step — e.g. sign-up is disabled for the audience
   (→ sign-in page) or an already-authenticated user (→ next step). When set, every other field is absent
@@ -477,6 +507,12 @@ correct: it fails the session with `flow.password.sign_up.disabled`, and the end
 
 - `providerId`: Identifier of the OAuth provider (from configuration)
 
+**Errors**: a **400** in the [error format](#error-format) with
+
+- `flow.reauthentication.provider_not_linked` — the end-user is [re-authenticating](#re-authentication), and
+  `providerId` is not linked to the account they must prove
+- `flow.link_provider.wrong_provider` — the flow links a provider, and `providerId` is not the one it links
+
 #### Callback Endpoint
 
 **Path**: `/api/v1/flow/providers/{providerId}/callback`
@@ -499,6 +535,21 @@ correct: it fails the session with `flow.password.sign_up.disabled`, and the end
 3. **Callback**: Provider redirects back with authorization code
 4. **Token Exchange**: Server exchanges code for user information
 5. **Redirect**: User redirected to next step in the flow
+
+Where [`auth.user-merging-enabled`](/technical/configuration/authorization#auth) is `true` and the identity carries the
+values an existing account holds for every identifier claim, the next step is the [sign-in
+step](#re-authentication) for that account, with `link_provider` naming this provider: nobody is signed in or up yet.
+Once the end-user has proved the account, they are sent through this provider again, and the identity it returns is
+linked to the account.
+
+**Errors**: a **400** in the [error format](#error-format) with
+
+- `flow.reauthentication.provider_not_linked` — the end-user is [re-authenticating](#re-authentication), and the
+  identity the provider returned is not linked to the account they must prove
+- `flow.link_provider.wrong_subject` — the flow links the identity the end-user first signed in with, and the provider
+  returned another account; going through the provider again with the first one carries on
+- `user.create_with_provider.subject_taken` — the identity was linked to another account meanwhile; signing in with the
+  provider again reaches that account
 
 ---
 
@@ -544,10 +595,6 @@ When claims need to be collected:
       "value": "1990-01-15"
     }
   ],
-  "client": {
-    "id": "my-app",
-    "display_name": "My App"
-  },
   "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
 }
 ```
@@ -571,8 +618,8 @@ When no claims need collection (auto-skip):
 - `value`: Current value provided by the user, absent if not yet collected or the user declined
 - `suggested_value`: Value from a third-party provider, suggested as a default; absent when there is none
 
-Beside `claims`, `client` names the client asking for them — see [Naming the Client](#naming-the-client) — and
-`cancel_url` lets the end-user leave — see [Leaving the Flow](#leaving-the-flow).
+Beside `claims`, `cancel_url` lets the end-user leave — see [Leaving the Flow](#leaving-the-flow). Name the client
+asking for them from the [session context](#session-context).
 
 **Behavior**:
 
@@ -655,10 +702,6 @@ When validation is needed:
     ],
     "resend_date": "2026-02-14T10:43:30"
   },
-  "client": {
-    "id": "my-app",
-    "display_name": "My App"
-  },
   "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
 }
 ```
@@ -679,8 +722,7 @@ When no validation needed (auto-skip):
   `email` claim, and `phone_number_claim` that they receive messages at the value of their `phone_number` claim
 - `resend_date`: ISO 8601 timestamp when the code can be resent. UTC, written with no zone offset
 
-Beside `code`, `client` names the client the session was started for — see [Naming the Client](#naming-the-client) —
-and `cancel_url` lets the end-user leave — see [Leaving the Flow](#leaving-the-flow).
+Beside `code`, `cancel_url` lets the end-user leave — see [Leaving the Flow](#leaving-the-flow).
 
 **Behavior**:
 
@@ -830,10 +872,6 @@ When method selection is needed:
     }
   ],
   "skip_redirect_url": "/api/v1/flow/mfa/skip?state=...",
-  "client": {
-    "id": "my-app",
-    "display_name": "My App"
-  },
   "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
 }
 ```
@@ -845,7 +883,6 @@ When method selection is needed:
   method's `method` — `totp` is the only one today — and the `redirect_url` of its enrollment or challenge step
 - `skip_redirect_url`: URL to skip MFA (only present when `mfa.required` is `false` **and** the user has not enrolled in
   any MFA method)
-- `client`: The client the session was started for, beside `methods` — see [Naming the Client](#naming-the-client)
 - `cancel_url`: The link leaving the flow, beside `methods` — see [Leaving the Flow](#leaving-the-flow)
 
 #### TOTP Enrollment
@@ -867,10 +904,6 @@ Returns the enrollment data needed to register the TOTP secret with an authentic
 {
   "otpauth_uri": "otpauth://totp/SympAuthy:user@example.com?secret=JBSWY3DPEHPK3PXP&issuer=SympAuthy",
   "secret": "JBSWY3DPEHPK3PXP",
-  "client": {
-    "id": "my-app",
-    "display_name": "My App"
-  },
   "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
 }
 ```
@@ -880,7 +913,6 @@ Returns the enrollment data needed to register the TOTP secret with an authentic
 - `otpauth_uri`: A URI following the `otpauth://` scheme that can be rendered as a QR code. Scanning this QR code with
   an authenticator app registers the secret automatically.
 - `secret`: The base32-encoded TOTP secret, displayed for users who prefer to enter it manually.
-- `client`: The client the session was started for — see [Naming the Client](#naming-the-client).
 - `cancel_url`: The link leaving the flow — see [Leaving the Flow](#leaving-the-flow).
 
 ##### POST Request
@@ -929,17 +961,12 @@ Returns what the challenge screen shows beside the code input: the client asking
 
 ```json
 {
-  "client": {
-    "id": "my-app",
-    "display_name": "My App"
-  },
   "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
 }
 ```
 
 **Properties**:
 
-- `client`: The client the session was started for — see [Naming the Client](#naming-the-client).
 - `cancel_url`: The link leaving the flow — see [Leaving the Flow](#leaving-the-flow).
 
 ##### POST Request
@@ -1054,9 +1081,10 @@ The end-user **approves** by calling `POST`, or **denies** by following the step
 
 **Authentication**: Requires `?state=` query parameter
 
-**Purpose**: Returns everything the custom UI needs to render the confirmation step — the action being approved and who
-requested it — or a `redirect_url` to continue the flow when there is nothing to confirm (the confirmation was already
-given, or the session carries no confirmation step).
+**Purpose**: Returns the action the custom UI asks the end-user to approve, or a `redirect_url` to continue the flow
+when there is nothing to confirm (the confirmation was already given, or the session carries no confirmation step).
+Who requested it — the client, or an administrator when there is none — is read from the
+[session context](#session-context).
 
 **Response Format**:
 
@@ -1066,10 +1094,6 @@ Confirmation required:
 {
   "action": "link_provider",
   "requires_reauthentication": true,
-  "client": {
-    "id": "my-app",
-    "display_name": "My App"
-  },
   "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
 }
 ```
@@ -1091,9 +1115,6 @@ Nothing to confirm — follow the redirect:
   after approving — so the UI can warn them up front. `true` for a provider link (which mints a durable login credential
   and so requires proof of account ownership first), `false` for MFA enrollment. Always `false` and irrelevant when a
   `redirect_url` is returned.
-- `client`: The client that initiated the action on the end-user's behalf — see
-  [Naming the Client](#naming-the-client). Absent when an **administrator** initiated it — the UI should then render a
-  generic initiator such as "an administrator" — or when a `redirect_url` is returned.
 - `cancel_url`: The link that denies the action and leaves the flow — see [Leaving the Flow](#leaving-the-flow).
   Absent when a `redirect_url` is returned.
 - `redirect_url`: URL to redirect the end-user to instead of rendering the confirmation step. When present, all other
@@ -1157,10 +1178,6 @@ when the flow fails or expires and when an authorization request is refused; the
 {
   "error_code": "auth.interactive_flow_session.validate.expired",
   "description": "For security reasons, this had to be completed within a limited time, and that time has passed. Please go back to your application and start again.",
-  "client": {
-    "id": "my-app",
-    "display_name": "My App"
-  },
   "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
 }
 ```
@@ -1172,7 +1189,6 @@ when the flow fails or expires and when an authorization request is refused; the
   the end-user follows `cancel_url`
 - `description`: Message explaining the failure to the end-user, in the language the request asks for
 - `details`: Technical message, for troubleshooting. Absent unless the `print-details-in-error` feature is enabled
-- `client`: The client the session was started for — see [Naming the Client](#naming-the-client)
 - `cancel_url`: The link sending the end-user back to whoever started the session — see
   [Leaving the Flow](#leaving-the-flow). Render it: for a failed flow, it is the only way back
 - `redirect_url`: Set instead of every other field when the session has not failed; follow it
@@ -1183,7 +1199,7 @@ when the flow fails or expires and when an authorization request is refused; the
 - **An authorization that has already completed**: `auth.interactive_flow_session.already_completed`, with no
   `cancel_url` — see [Error Handling](#error-handling).
 - **A `state` that resolves to no session** — signed by another server, or for a session since collected: the code it
-  was refused with, and neither `client` nor `cancel_url`.
+  was refused with, and no `cancel_url`.
 - **Any other session**: only `redirect_url`, to the step it stands on.
 
 ---
@@ -1220,17 +1236,13 @@ reset step reached in a flow that offers no reset fails the flow with `flow.pass
       "type": "string"
     }
   ],
-  "client": {
-    "id": "my-app",
-    "display_name": "My App"
-  },
   "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
 }
 ```
 
 - `identifier_claims`: The claims whose value the end-user may type, described as on the
   [sign-in step](#get-request)
-- `client`, `cancel_url`: see [Naming the Client](#naming-the-client) and [Leaving the Flow](#leaving-the-flow)
+- `cancel_url`: see [Leaving the Flow](#leaving-the-flow)
 - `redirect_url`: Set instead of every other field once the end-user is signed in; follow it
 
 `POST` asks for a code:
@@ -1259,10 +1271,6 @@ sends nothing.
 {
   "login": "user@example.com",
   "resend_date": "2026-02-14T10:43:30",
-  "client": {
-    "id": "my-app",
-    "display_name": "My App"
-  },
   "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
 }
 ```
@@ -1271,7 +1279,7 @@ sends nothing.
 - `resend_date`: When a new code can be asked for. UTC, written with no zone offset. Absent when
   `advanced.validation-code.resend-delay` is not configured: a new code can then be asked for once the last one has
   expired
-- `client`, `cancel_url`: see [Naming the Client](#naming-the-client) and [Leaving the Flow](#leaving-the-flow)
+- `cancel_url`: see [Leaving the Flow](#leaving-the-flow)
 - `redirect_url`: Set instead of every other field once a code has been accepted, or when no reset was asked for;
   follow it
 
@@ -1322,17 +1330,13 @@ An accepted code signs the end-user in, and the `redirect_url` leads to the `res
       "value": 15
     }
   ],
-  "client": {
-    "id": "my-app",
-    "display_name": "My App"
-  },
   "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
 }
 ```
 
 - `login`: The identifier the end-user typed, for the page to offer a password manager beside the new password
 - `password_rules`: The rules the new password is held to — see [Password Rules](#password-rules)
-- `client`, `cancel_url`: see [Naming the Client](#naming-the-client) and [Leaving the Flow](#leaving-the-flow)
+- `cancel_url`: see [Leaving the Flow](#leaving-the-flow)
 - `redirect_url`: Set instead of every other field before a code has been accepted, and once a password has been
   chosen; follow it
 
@@ -1493,7 +1497,7 @@ ends at the client's return page:
 
 ```
 1. GET /api/v1/flow/confirm?state=def456
-   → Returns: {"action": "link_provider", "requires_reauthentication": true, "client": {"id": "my-app", "display_name": "My App"}}
+   → Returns: {"action": "link_provider", "requires_reauthentication": true}
      (render the action, and warn that a sign-in follows)
    ↓
 2. POST /api/v1/flow/confirm   [Authorization: State def456]
@@ -1560,6 +1564,8 @@ The Flow API implements two types of error handling:
 4. **Handle dynamic claims**: Claims are configuration-driven; don't hardcode which claims to collect
 5. **Respect resend limits**: Honor the `resend_date` to prevent spam and improve deliverability
 6. **Pre-fill values**: Use `value` and `suggested_value` from responses to improve user experience
-7. **Localization**: Send appropriate `Accept-Language` header for localized claim names and messages
+7. **Localization**: Read the [session context](#session-context) before drawing the first page, and send the
+   language you [chose from its `ui_locales`](#choosing-the-language) as `Accept-Language` on every call, for claim
+   names and messages in that language
 8. **Offer a way out**: Render every step's `cancel_url` as a link, the error page's included, so the end-user can
    [leave the flow](#leaving-the-flow) from any page

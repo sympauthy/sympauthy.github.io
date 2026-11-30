@@ -530,7 +530,7 @@ Requires the `admin:config:read` scope.
     - `kind`: Whose the claim's value is, as configured with [`kind`](/technical/configuration/claim#claims-id-kind). Possible values: `"personal"` (the person's, collected from them and written by a client only within its own audience) | `"application"` (an application's, which a backend answers for and the person is never asked to type). Null for a claim this server generates, which is nobody's to write
     - `enabled`: Whether this claim is in use. A disabled claim is collected, written, read and published nowhere — it is still listed here, and the values already collected for it are kept and served again if it is re-enabled
     - `required`: Whether the end-user must provide this claim to complete an authorization flow
-    - `identifier`: Whether this claim is configured as an [identifier claim](/technical/configuration/authorization#auth), used for password login and cross-provider account merging
+    - `identifier`: Whether this claim is configured as an [identifier claim](/technical/configuration/authorization#auth), used for password login and, where [account merging](/functional/authentication#account-merging) is enabled, to find the account a provider sign-in belongs to
     - `allowed_values`: Array of accepted values. Absent when the claim accepts any value
     - A claim's [`max-size`](/technical/configuration/claim#claims-id) is not published
     - `group`: Grouping identifier. Possible values: `"identity"` | `"address"`. Absent when the claim belongs to no group

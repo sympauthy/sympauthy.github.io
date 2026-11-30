@@ -56,8 +56,10 @@ until it reaches the end of the flow.
 Those pointers come from the flow's purposes: each purpose contributes the steps it needs, and a step can pull further
 ones in behind it. A gate always runs before the thing it protects — [proving ownership of the
 account](#proving-you-still-own-the-account) comes before a provider is linked, and if that account has a second factor
-enrolled, the challenge for it is added too. So the number of screens ahead of the user is not settled when the flow
-starts, and the application that started the flow does not get to say what they are.
+enrolled, the challenge for it is added too. A sign-in can gain both: one with a provider that turns out to belong to an
+existing account is [followed by a proof and a link](#linking-a-third-party-provider). So the number of screens ahead of
+the user is not settled when the flow starts, and the application that started the flow does not get to say what they
+are.
 
 Some steps can be skipped automatically. For instance, if the user signed in via a third-party provider that already
 supplied their email address, there is nothing to collect — the server skips straight past the claim collection screen.
@@ -177,11 +179,11 @@ skipped, unlike the optional enrollment offered during a sign-in.
 
 ## Proving you still own the account
 
-Some actions are too consequential to run on the strength of "this browser signed in a while ago". Before them, the
-server inserts a **re-authentication** step: the user signs in again, on the screen they already know, to prove they
-still control the account.
+Some actions are too consequential to run on the strength of "this browser signed in a while ago", or of a provider
+asserting an email address. Before them, the server inserts a **re-authentication** step: the user signs in, on the
+screen they already know, to prove they control the account.
 
-It looks like a sign-in, but it confirms rather than establishes — the account is fixed before the step runs, and the
+It looks like a sign-in, but it confirms rather than establishes — the account is named before the step runs, and the
 step cannot change it:
 
 - **Only that account's own methods are offered** — its password if it has one, and the providers already linked to it.
@@ -194,8 +196,9 @@ step cannot change it:
 - **A second factor is asked for again** when the account has one enrolled, so the proof is at least as strong as an
   ordinary sign-in to that account.
 
-Users are asked for this while they are already signed in, which is surprising unless it is explained: an interface
-should say that the action ahead is one only the account holder should be able to take.
+Users are asked for this while they are already signed in, or just after signing in with a provider, which is
+surprising unless it is explained: an interface should say that the action ahead is one only the account holder should
+be able to take.
 
 ## Linking a third-party provider
 
@@ -210,6 +213,13 @@ it mints a durable credential: from that point on, anyone who can authenticate w
 When an application or an administrator started the link, the [confirmation](#an-action-started-on-the-user-s-behalf)
 comes first as well — so a single visit can run confirmation, then sign-in, then a second factor, then the provider,
 before returning the user to the application.
+
+A link also starts on its own, in the middle of a sign-in, where
+[account merging](/functional/authentication#account-merging) is enabled and the user signs in with a provider whose
+identifier claims belong to an existing account. There is no confirmation then: the sign-in step names the provider
+about to be linked, signing in to the account is the approval, and leaving the flow the refusal. The user goes through
+the provider a second time, and it must return the identity they first signed in with — another account at that
+provider is refused, and they can try again with the right one. The sign-in then carries on as that account.
 
 Linking can fail, and when it does it fails outright. If the provider identity the user authorized — or an
 [identifier claim](/functional/claims) it carries, such as an email address — already belongs to a different account,
