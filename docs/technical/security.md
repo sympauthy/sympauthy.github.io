@@ -204,6 +204,33 @@ end-user signs in again. Everything such a grant stands for — the `aud` of its
 consent they rest on — belongs to an audience the client has left. See
 [removing a client](/technical/configuration/client#removing-a-client).
 
+## Signing out of a client {#logout}
+
+SympAuthy implements [OpenID Connect RP-Initiated Logout 1.0](https://openid.net/specs/openid-connect-rpinitiated-1_0.html)
+at `/api/openid/logout`, published as `end_session_endpoint` in the discovery document. A client signing a person out
+sends their browser there, by `GET` with the parameters in the query or by a form `POST`, which keeps the ID token out
+of the URL:
+
+| Parameter                  | Required | What it does                                                                                                                                                              |
+|----------------------------|----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id_token_hint`            | Yes      | An ID token this server issued to the client. The grant it was issued under, which it names as `sid`, is revoked. An expired one is accepted.                             |
+| `post_logout_redirect_uri` | Yes      | Where the browser is sent once the grant is revoked: one of the client's [`allowed-post-logout-redirect-uris`](/technical/configuration/client), matched as a redirect URI is. |
+| `state`                    | No       | Returned unchanged as `state` on `post_logout_redirect_uri`. At most 512 characters.                                                                                      |
+| `client_id`                | No       | Must be the client the ID token was issued to when sent.                                                                                                                  |
+
+The browser is answered **303** to `post_logout_redirect_uri`, also when the grant was already revoked or has lapsed.
+A request refused is answered **400** `invalid_request` in the OAuth 2 error body, never redirected, and revokes
+nothing: a missing ID token, one this server did not sign or issued to a client no longer configured, a `client_id`
+naming another client, a URL the client does not list, a `state` too long. An ID token issued before SympAuthy
+claimed `sid` names no grant and is refused too; the next one the client is issued, at a refresh or a sign-in,
+carries it. `logout_hint` and `ui_locales` are accepted and not read.
+
+A logout is a [revocation](#token-revocation) of that one grant, listed with `revoked_by` set to `logout`. SympAuthy
+keeps no session of its own between authorizations, so there is nothing else to end: the person's other grants, on
+this client or another, stay live. They are never asked to confirm, since whoever holds an ID token of the grant may
+sign them out of it, and no page of SympAuthy's is shown — the specification's own logout page, and front-channel and
+back-channel logout, are not served.
+
 ## Token introspection
 
 SympAuthy implements

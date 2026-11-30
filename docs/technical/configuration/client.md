@@ -17,10 +17,11 @@ authorization server.
 | ```allowed-scopes```                   | array of string | List of scopes the client is allowed to request. Any scope outside this list will be filtered out by this authorization server and will not be granted. <br>If not set or empty, **all scopes** are **allowed**.                                                    | NO                   |
 | ```audience```                         | string          | The [audience](/functional/audience) this client belongs to. Determines the consent grouping boundary and the `aud` claim in access tokens. Can be inherited from a [client template](#templates-clients-id).                                                       | **YES**              |
 | ```default-scopes```                   | array of string | List of scopes that will be requested if the ```scope``` parameter is left when calling the authorize endpoint.                                                                                                                                                     | NO                   |
-| ```uris```                             | map of string   | Named URIs for this client, usable as `${client.uris.<key>}` templates in `allowed-redirect-uris`, `return-uri` and `allowed-return-uris`. Useful for defining base URLs once and referencing them in several URLs.                                                 | NO                   |
+| ```uris```                             | map of string   | Named URIs for this client, usable as `${client.uris.<key>}` templates in `allowed-redirect-uris`, `return-uri`, `allowed-return-uris` and `allowed-post-logout-redirect-uris`. Useful for defining base URLs once and referencing them in several URLs.                                                 | NO                   |
 | ```allowed-redirect-uris```            | array of string | A list of URIs where the client is allowed to ask the redirection of the end-user at the end of the OAuth2 authorize grant flow. See [this section](#clients-id-allowed-redirect-uris) for more details. Serves authorizations only: it is never read for the URL a flow the client starts returns the end-user to, which `return-uri` and `allowed-return-uris` declare.                                                            | Conditional          |
 | ```return-uri```                       | string          | The URL a flow the client starts for one of its end-users outside an authorization — an [MFA enrollment](/technical/api/client#start-mfa-enrollment) or a [provider link](/technical/api/client#provider-linking), whether the client or an administrator starts it — returns the end-user to, however it ends, when the request starting it names no `return_uri`. Without it, every such request must name a `return_uri` listed in `allowed-return-uris`. Must be absolute; accepts the same [`${...}` placeholders](#template-support) as redirect URIs. Never receives an authorization code. | NO                   |
 | ```allowed-return-uris```              | array of string | The other URLs a request starting such a flow may name as its `return_uri`, compared with the same [exact string matching](#exact-string-matching) as redirect URIs. Must be absolute; accepts the same [`${...}` placeholders](#template-support). Kept apart from `allowed-redirect-uris`: neither list is read for the other. | NO                   |
+| ```allowed-post-logout-redirect-uris``` | array of string | The URLs a [logout](/technical/security#logout) may send the end-user back to once they are signed out, as its `post_logout_redirect_uri`, compared with the same [exact string matching](#exact-string-matching) as redirect URIs. Accepts the same [`${...}` placeholders](#template-support). Kept apart from `allowed-redirect-uris` and `allowed-return-uris`: no list is read for another. Refused when `authorization_code` is not allowed, since such a client is never issued an ID token. | NO<br>```[]``` |
 | ```webhooks```                         | object          | Webhooks this client delegates decisions to. See [this section](#clients-id-webhooks-authorization) for details.                                                                                                                                                    | NO                   |
 
 ### ```clients.<id>.allowed-grant-types```
@@ -39,8 +40,8 @@ Supported values:
 **Constraints:**
 
 - `refresh_token` cannot be used without `authorization_code`. The server rejects this combination at startup.
-- When `authorization_code` is **not** in the allowed grant types, the authorize endpoint rejects the client and
-  `allowed-redirect-uris` must not be configured.
+- When `authorization_code` is **not** in the allowed grant types, the authorize endpoint rejects the client, and
+  neither `allowed-redirect-uris` nor `allowed-post-logout-redirect-uris` may be configured.
 - When `refresh_token` is **not** in the allowed grant types, no refresh token is issued in the authorization code flow
   response.
 
@@ -147,6 +148,7 @@ clients, and a name they all carried would tell none of them apart.
 | ```allowed-redirect-uris``` | array of string | Default list of allowed redirect URIs.                                | NO                  |
 | ```return-uri```            | string          | Default `return-uri`. A client's own value replaces it.               | NO                  |
 | ```allowed-return-uris```   | array of string | Default `allowed-return-uris`. A client's own list replaces it whole. | NO                  |
+| ```allowed-post-logout-redirect-uris``` | array of string | Default `allowed-post-logout-redirect-uris`. A client's own list replaces it whole; a client not allowed `authorization_code` takes none. | NO |
 | ```allowed-scopes```        | array of string | Default list of allowed scopes.                                       | NO                  |
 | ```default-scopes```        | array of string | Default list of scopes requested when `scope` parameter is omitted.   | NO                  |
 | ```webhooks```              | object          | Default [webhooks](#clients-id-webhooks-authorization) for clients using this template.             | NO                  |

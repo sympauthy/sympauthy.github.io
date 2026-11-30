@@ -68,6 +68,8 @@ A grant is revoked, never one token of it. Each of these signs the end-user out 
   audience;
 - the client's own call to the **[revocation endpoint](/technical/security#token-revocation)** — whichever token it presents,
   an access token as surely as a refresh token;
+- the end-user **[signing out](/technical/security#logout)** of the client, which sends them to the logout endpoint
+  with an ID token of the grant — that grant alone, the end-user's others staying signed in;
 - the end-user's **[consent](/functional/consent#revoking-consent)** being revoked, which reaches every grant that
   end-user holds for the audience, [act-as grants](#act-as-grants) aside;
 - the **authorization code being presented a second time**, which
@@ -142,8 +144,10 @@ page.
 
 ## What a grant is not
 
-- **It is not shown to the client.** [Grant Management](/technical/oauth2_compatibility#features), which would let a
-  client query and revoke a grant by identifier, is not served.
+- **It is not shown to the client.** An ID token names its grant's identifier as `sid`, for a
+  [logout](/technical/security#logout) to find it, and nothing more: [Grant
+  Management](/technical/oauth2_compatibility#features), which would let a client query and revoke a grant by
+  identifier, is not served.
 - **It is not an audit trail.** An administrator [reads](/technical/api/admin#grant-management) who revoked a grant
   and when only until it is [collected](#where-a-grant-stands), within fifteen minutes, and the record goes with it. A
   grant whose code is still stored waits for that code, which is collected once

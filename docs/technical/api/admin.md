@@ -368,6 +368,9 @@ The scopes, grant types, flow and webhook of a client are on [Get Client Details
   "allowed_return_uris": [
     "https://my-app.com/onboarding"
   ],
+  "allowed_post_logout_redirect_uris": [
+    "https://my-app.com/signed-out"
+  ],
   "authorization_webhook": {
     "url": "https://my-app.com/sympauthy/authorize",
     "on_failure": "deny_all"
@@ -404,6 +407,8 @@ The scopes, grant types, flow and webhook of a client are on [Get Client Details
   none
 - `allowed_return_uris`: The other URLs a request starting such a flow may name as its `return_uri`. Empty when the
   configuration lists none
+- `allowed_post_logout_redirect_uris`: The URLs a [logout](/technical/security#logout) may send the end-user back to.
+  Empty when the configuration lists none, and every logout of the client is then refused
 - `authorization_webhook`: The [authorization webhook](/technical/authorization_webhook) the client delegates scope
   decisions to, as its `url` and its `on_failure` behaviour — `deny_all` or `fallback_to_rules`. Absent when none is
   configured
@@ -1943,7 +1948,7 @@ within fifteen minutes — once no authorization code names it.
 | `grant_type` | `enum` — `authorization_code`, `client_credentials`, `urn:ietf:params:oauth:grant-type:token-exchange` | — | — |
 | `id` | `uuid` | — | — |
 | `revoked_at` | `date_time` | Yes | — |
-| `revoked_by` | `enum` — `client`, `admin`, `consent_revoked`, `authorization_code_replayed`, `password_reset` | — | — |
+| `revoked_by` | `enum` — `client`, `admin`, `consent_revoked`, `authorization_code_replayed`, `password_reset`, `logout` | — | — |
 | `scope` | `enum` — the scopes this deployment enables | — | — |
 | `status` | `enum` — `live`, `revoked`, `expired`, `lapsed` | — | — |
 | `user` | `uuid` — the account the grant was opened for | — | — |
@@ -2017,8 +2022,9 @@ it. The [capability document](/technical/api/collections#capabilities) shows eac
       none
     - `revoked_at`, `revoked_by`: When the grant was revoked, and what revoked it — `client` through the
       [revocation endpoint](/technical/security#token-revocation), `admin`, `consent_revoked`,
-      `authorization_code_replayed`, or `password_reset` when the password it was opened with was replaced by a
-      [reset](/functional/authentication#resetting-a-forgotten-password). Absent unless `status` is `revoked`
+      `authorization_code_replayed`, `password_reset` when the password it was opened with was replaced by a
+      [reset](/functional/authentication#resetting-a-forgotten-password), or `logout` when the end-user
+      [signed out](/technical/security#logout) of its client. Absent unless `status` is `revoked`
     - `actor_grant_id`: On a grant obtained through a [token exchange](/functional/delegation), the grant of the token
       the acting client presented
     - `granted_scopes`: The [grantable scopes](/functional/scope#grantable-scope) granted to the end-user

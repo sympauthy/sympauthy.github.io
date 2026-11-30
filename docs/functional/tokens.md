@@ -132,6 +132,9 @@ A claim whose
 names `id-token` reaches it too, but only for an authorization that
 [asked for it by name](/functional/claims#asking-for-a-claim-in-the-request).
 
+Every ID token also carries `sid`, the identifier of the [grant](/functional/grant) it was issued under. A client sends
+the ID token back to [sign the user out](/technical/security#logout), and `sid` is what names the grant to revoke.
+
 ### Expiration
 
 ID tokens have the same lifespan as access tokens by default. A deployment may give them one of their own with

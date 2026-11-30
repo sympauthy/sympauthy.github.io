@@ -10,6 +10,7 @@ Standard OAuth 2.1 and OpenID Connect endpoints for authorization and authentica
 - **Token Endpoint**: `/api/oauth2/token` - Issues access tokens, refresh tokens, and ID tokens
 - **UserInfo Endpoint**: `/api/openid/userinfo` - Returns user profile claims
 - **Introspection Endpoint**: `/api/oauth2/introspect` - Validates tokens and returns metadata
+- **End Session Endpoint**: `/api/openid/logout` - [Signs the end-user out](/technical/security#logout) of a client
 - **Discovery Endpoint**: `/.well-known/openid-configuration` - OpenID Connect metadata
 
 This API supports the Authorization Code Grant and Refresh Token flows, with Client Secret Basic and Client Secret Post

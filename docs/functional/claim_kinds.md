@@ -61,7 +61,7 @@ or shared: the value is the application's, and the deployment chose which applic
 
 ### A generated claim
 
-`sub`, `updated_at` and `auth_time` are computed by this server rather than collected, belong to every
+`sub`, `updated_at`, `auth_time` and `sid` are computed by this server rather than collected, belong to every
 audience, and are written by nobody — so they are of neither kind, and a deployment configures nothing
 about them. A file declaring a key under one of those names is refused at startup.
 
