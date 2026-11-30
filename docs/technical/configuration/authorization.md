@@ -59,7 +59,7 @@ auth:
 | ```dpop-required```      | boolean  | When `true`, all token requests must include a [DPoP](/technical/security#dpop-demonstrating-proof-of-possession) proof. When `false`, DPoP is opt-in: clients may send a proof to receive a sender-constrained token, or omit it to receive a bearer token. | YES<br>```false```  |
 | ```id-expiration```      | duration | Amount of time an ID token is valid after it has been issued. Must be greater than zero. | NO<br>```<access-expiration>``` |
 | ```refresh-enabled```    | boolean  | If set to ```true```, this app will issue refresh tokens that can be used to obtain a new access token without the end-user having to go through the authentication flow.                                                                                    | YES<br>```true```   |
-| ```refresh-expiration``` | duration | Amount of time the refresh token can be used to obtain an access token after it has been issued. Must be greater than zero. | NO<br>```30d```     |
+| ```refresh-expiration``` | duration | Amount of time the refresh token can be used to obtain an access token after it has been issued. Must be greater than zero. Refused when a deployment's own file writes it while `refresh-enabled` is `false`; the `30d` the `default` environment ships is not. | NO<br>```30d```     |
 
 ## ```features```
 

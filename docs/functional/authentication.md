@@ -75,10 +75,13 @@ against lists of breached or common passwords, which NIST also asks for, and it 
 made only of whitespace, whatever its length, since sign-in refuses one and the account could never be signed in to.
 [Password rules](/technical/security#password-rules) says what each choice costs.
 
-Length is counted per Unicode code point, which is usually one per character the user sees, though an accent typed as
-a separate mark, and many emoji, count more than once. Spaces count like any other character, and nothing is trimmed.
-A password is compared exactly as typed: an accented letter typed differently on another device is a different
-password.
+An accented letter can be typed two ways — as one character, or as a letter followed by an accent — and two devices
+may not type it the same. SympAuthy puts every password into one form, Unicode NFC, before it checks or stores it, as
+NIST asks, so the same text typed on another device is the same password. A password holding a character too recent
+for the server to know, or more than 30 accents or marks stacked on one letter, is refused where it is chosen.
+
+Length is counted per Unicode code point of that form, which is usually one per character the user sees, though many
+emoji count more than once. Spaces count like any other character, and nothing is trimmed.
 
 The flow's sign-up and new-password pages receive the rules from the
 [Flow API](/technical/api/flow#password-rules), so they can show them before the user submits; a password that breaks

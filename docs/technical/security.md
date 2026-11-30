@@ -81,18 +81,23 @@ A password a person [chooses](/functional/authentication#choosing-a-password), a
 - **No composition rules**: no digit, capital or symbol is asked for.
 - **Not checked at sign-in**: a password already set keeps working after the rules are tightened, until its user
   replaces it.
+- **Put into Unicode NFC** before it is checked, hashed or compared, at sign-in too, as §3.1.1.2 asks, so an accented
+  letter typed as one character on one device and as a letter and a mark on another is one password. NFKC is not used,
+  since it would merge characters a person may have chosen as distinct. A password holding a code point the server's
+  Unicode version leaves unassigned, or more than 30 combining marks in a row — the stream-safe limit of
+  [UAX #15](https://www.unicode.org/reports/tr15/), past which normalising costs time growing with the square of the
+  run — is refused where it is chosen, and matches nothing at sign-in.
 
-SympAuthy departs from NIST in three places:
+SympAuthy departs from NIST in two places:
 
 - A password is not checked against lists of breached or common passwords, which NIST also asks for, and nothing in
   SympAuthy stands in for that check. Requiring a second factor is what limits the harm of a leaked password.
 - A password made only of whitespace is refused, whatever its length, though NIST asks a verifier to accept spaces:
   sign-in refuses one, so the account could never be signed in to.
-- A password is compared exactly as sent, without Unicode normalisation: a user whose password holds an accented letter
-  may be refused when another device or keyboard types that letter differently.
 
 An application choosing a password through the [Flow API](/technical/api/flow#password-rules) is given the rules as
-`password_rules`, and a password breaking one is refused with `flow.password.too_short` or `flow.password.too_long`.
+`password_rules`, and a password breaking one is refused with `flow.password.too_short` or `flow.password.too_long`;
+one NFC refuses, with `flow.password.unassigned_code_point` or `flow.password.too_many_combining_marks`.
 
 ## Token signing
 
@@ -508,6 +513,9 @@ Validation codes include several abuse-prevention measures:
 | `advanced.validation-code.length`       | Number of digits in each code.                      | `6`     |
 | `advanced.validation-code.expiration`   | How long the code remains valid after being issued. | `10m`   |
 | `advanced.validation-code.resend-delay` | Minimum delay before a new code can be requested.   | `1m`    |
+
+A code is held to the value it was sent to: once the claim holds another value, the code is refused, so a code mailed to
+one address never validates another. A new value is sent a code of its own, no sooner than the resend delay allows.
 
 ## Password reset
 
