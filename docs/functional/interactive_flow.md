@@ -133,7 +133,9 @@ Some pieces of information must be verified before they can be trusted. A common
 sends a one-time code to that address, and the user must enter it to prove they have access to it.
 
 If the configuration requires this kind of verification, the user is shown a screen where they can enter the code they
-received. They can also request a new code if they did not receive the first one.
+received. They can also request a new code if they did not receive the first one. A code proves the address it was
+sent to and no other: a user who changes their email address before entering it is sent a code for the new one, and
+the old code no longer works.
 
 If no verification is required (for instance because the email was already confirmed by a trusted third-party provider),
 this step is skipped.

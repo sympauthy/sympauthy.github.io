@@ -187,14 +187,17 @@ held to, so the page can show them and check a password before it is sent. Sign-
 - `value`: The value the deployment configured
 
 A length counts Unicode code points, not the UTF-16 units most languages count: 😀 is one character to the server but
-two to JavaScript's `password.length`, so count with `[...password].length` instead. A password is compared exactly as
-sent, without Unicode normalisation.
+two to JavaScript's `password.length`. The server counts the password once put into Unicode NFC, the form it checks,
+hashes and compares, so count with `[...password.normalize("NFC")].length` instead.
 
 `password_rules` carries no sentence: the page words each rule in the end-user's language, keyed on `code`. A rule's
 `code` is never renamed, and new ones may appear in any release, so skip a rule whose `code` the page does not know
 rather than fail — the server still enforces it. A password breaking a rule is refused whatever the page checked, with
 a recoverable **400** whose `description` the page may show as it stands: `flow.password.too_short` or
-`flow.password.too_long` today, and a code of its own for a rule added later.
+`flow.password.too_long` today, and a code of its own for a rule added later. Before any rule, a password NFC cannot
+take is refused the same way: `flow.password.unassigned_code_point` for a code point the server's Unicode version
+leaves unassigned, such as a very recent emoji, and `flow.password.too_many_combining_marks` for more than 30 combining
+marks in a row. Neither has a rule in `password_rules`.
 
 #### Invitation Token
 
@@ -449,6 +452,8 @@ on the step. A request refused for several reasons is answered with the first of
 | `flow.sign_up.invitation_required`       | the client's audience allows signing up only with an invitation, and none is bound to the flow    |
 | `flow.password.sign_up.missing_claim`    | an identifier claim has no value                                                                  |
 | `flow.password.sign_up.missing_password` | `password` is absent, empty or made only of whitespace                                            |
+| `flow.password.unassigned_code_point`    | `password` holds a code point the server's Unicode version leaves unassigned                      |
+| `flow.password.too_many_combining_marks` | `password` holds more than 30 combining marks in a row                                            |
 | `flow.password.too_short`                | `password` is shorter than its `min_length` rule                                                  |
 | `flow.password.too_long`                 | `password` is longer than its `max_length` rule                                                   |
 | `flow.password.sign_up.existing`         | another account already holds one of the identifier claim values                                  |
@@ -726,8 +731,11 @@ Beside `code`, `cancel_url` lets the end-user leave — see [Leaving the Flow](#
 
 **Behavior**:
 
-- First call: Sends validation code to user
+- First call: Sends validation code to user, at the value the claim holds
 - Subsequent calls: Returns existing code info without resending (anti-spam)
+- A value written since the last code, such as an email address the end-user changed: a code is sent to it at once if
+  the last one has reached its `resend_date` or expired; otherwise the last code is returned, and
+  [resending](#resend-validation-code) sends one to the new value
 - If `redirect_url` is present: No validation needed, skip this step
 
 #### Validate Code
@@ -763,6 +771,12 @@ Beside `code`, `cancel_url` lets the end-user leave — see [Leaving the Flow](#
 1. Validates the provided code matches what was sent
 2. Marks the associated claim(s) as validated
 3. Returns redirect to next step
+
+**Errors**: a recoverable **400** in the [error format](#error-format) with
+
+- `flow.claim_validation.invalid_code` — `code` matches no code sent through `media` in this flow, or one sent to a
+  value the claim no longer holds
+- `flow.claim_validation.expired_code` — `code` matches a code that has expired
 
 #### Resend Validation Code
 
@@ -815,7 +829,7 @@ When resend was blocked (anti-spam):
 **Workflow**:
 
 1. Check if enough time has passed since last send (based on `resend_date`)
-2. If allowed: Send new code and return new code information
+2. If allowed: Send new code, to the value the claim holds now, and return new code information
 3. If blocked: Return `resent: false` to prevent spam
 
 **Supported Media Types**: `email`, `sms`. The values are case-sensitive: any other `media` — including an
@@ -1349,8 +1363,9 @@ An accepted code signs the end-user in, and the `redirect_url` leads to the `res
 ```
 
 - `password`: The new password. Absent, empty or made only of whitespace, it is refused with a recoverable **400**
-  `flow.password.reset.missing_password`; breaking a rule of [`password_rules`](#password-rules), with a recoverable
-  **400** `flow.password.too_short` or `flow.password.too_long`
+  `flow.password.reset.missing_password`; holding what NFC cannot take, with a recoverable **400**
+  `flow.password.unassigned_code_point` or `flow.password.too_many_combining_marks`; breaking a rule of
+  [`password_rules`](#password-rules), with a recoverable **400** `flow.password.too_short` or `flow.password.too_long`
 
 It answers with the `redirect_url` of the next step. The new password replaces the account's others, and the grants
 they opened are revoked, only once the whole flow completes.
