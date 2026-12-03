@@ -79,9 +79,10 @@ the claims handler the `List<Claim>` the page asks for. `SignInFlowResource`, `S
 TOTP handler returns a value and cannot decline, so the only step the driver leaves is a confirm step
 declined with `ConfirmDecision.CANCEL`. The same four expose `client()`: the client the session was
 started for — its `id()` and `displayName()`, the latter `null` when the client has no `display-name` —
-or `null` when an administrator started it. The server no longer names the client on each step, so the
-driver reads it from the session's context (`GET /api/v1/flow/context`), once per run, the first time
-a step needs it; a run whose context the server refuses throws a `FlowException`.
+or `null` when the session's context names none, as when an administrator started it. The server no
+longer names the client on each step, so the driver reads it from the session's context
+(`GET /api/v1/flow/context`), once per run, the first time a step needs it; a run whose context the server
+refuses throws a `FlowException`.
 
 `run()` returns an `AuthorizationResult`: the authorization `code()`, the `state()` echoed back on
 the client redirect, the PKCE `codeVerifier()` the run sent, and `exchange()` to trade the code for
