@@ -25,7 +25,7 @@ Each [audience](/functional/audience) has two flags that control how users can r
 |--------------------|----------------------|----------|
 | `true` | `false` | **Open registration** — anyone can sign up (default) |
 | `true` | `true` | **Open registration + invitations** — anyone can sign up; invitations can pre-assign claims |
-| `false` | `false` | **No self-registration** — accounts can only be created through the Admin API |
+| `false` | `false` | **No self-registration** — nobody can sign up; creating accounts through the Admin API is planned, and not yet implemented |
 | `false` | `true` | **Invitation-only** — registration is closed, but invited users can self-register |
 
 The last row is the primary use case: closed registration with invitation-only sign-up.
@@ -59,8 +59,10 @@ Admin / Client                          Invited user
    [Client API](/technical/api/client)) creates an invitation for a specific audience. The API returns a token.
 2. The creator shares the token with the intended user — by email, chat, or any other channel. SympAuthy does not
    send the invitation itself.
-3. The user visits the authorize endpoint with the `invitation_token` query parameter. SympAuthy validates the token
-   and binds the invitation to the authorization flow.
+3. The user opens a link to the application, which starts a sign-in through SympAuthy carrying the token as the
+   `invitation_token` parameter of its authorization request (see
+   [Invitation Token](/technical/api/flow#invitation-token)). SympAuthy validates the token and binds the invitation
+   to the authorization flow.
 4. The user completes the sign-up form (password or third-party provider). Because the invitation is bound to the
    flow, sign-up is allowed even when open registration is disabled.
 5. On successful registration, the invitation is marked as **used** and cannot be redeemed again.
@@ -70,9 +72,11 @@ create multiple invitations.
 
 ## Claims pre-assignment
 
-An invitation can carry **custom [claims](/functional/claims)** that are automatically set on the user's account
-upon registration. Only custom claims are accepted — OpenID Connect claims (email, name, etc.) must come from the
-user themselves.
+An invitation can carry **[claims](/functional/claims)** that are automatically set on the user's account upon
+registration. Any enabled claim of the invitation's audience can be pre-assigned, an
+[identifier claim](/functional/claims#identifier-claims) such as `email` included. A client application creating an
+invitation is limited to the claims its [access rules](/technical/configuration/claim#claims-id-acl) let it write,
+which never include an identifier claim.
 
 Pre-assigned claims are useful for granting permissions indirectly. Since invitations do not carry
 [scopes](/functional/scope) directly, operators use
@@ -83,6 +87,47 @@ assignments in the invitation itself.
 
 This keeps scope management in one place — the scope granting rules — rather than splitting it between rules and
 invitations.
+
+### Locking a pre-assigned value
+
+Whoever creates an invitation may also **lock** a claim it pre-assigns, claim by claim: `locked_claims` on the
+[Admin API](/technical/api/admin#create-invitation) or the [Client API](/technical/api/client#create-invitation),
+`locked-claims` in the [configuration](/technical/configuration/invitation). The account is created holding a locked
+value exactly as the invitation writes it, upper- and lower-case included, and the person signing up cannot replace it.
+
+The choice is made per claim because an invitation carries values of two kinds: an address the person is invited
+at, which they must not change, and a name the inviter happened to know, which they may want to correct. A claim
+pre-assigned without a lock is also written to the account when it is created, over anything the person typed for
+it at sign-up, and they can change it afterwards on the
+[claims step](/functional/interactive_flow#collecting-additional-information-optional) where that step asks for it.
+
+#### What the person signing up sees
+
+- A locked identifier claim appears on the password sign-up form, and any other locked claim on the claims step where
+  that step asks for it. The flow tells its pages which claims are locked and to which value, so they can show the
+  value filled in and not editable; whatever a page shows, another value submitted for the claim is
+  [refused](/technical/api/flow#post-request-1).
+- A sign-up through a third-party provider takes the locked value over whatever the provider asserts for the claim.
+- A locked claim the flow never asks for is written as it would be without a lock.
+- Where another account already holds a locked identifier value, the sign-up fails and the person is told to sign in
+  to that account or to ask for a new invitation. The invitation stays pending: its creator revokes it and issues
+  another.
+
+The lock holds only during the sign-up the invitation starts; afterwards the value can be changed like any other. A
+person whose third-party sign-in matches an account that already exists, where
+[user merging](/technical/configuration/authorization#auth) is on, is asked to
+[prove that account](/functional/interactive_flow#proving-you-still-own-the-account) instead, and the invitation's
+claims and locks do not apply. A claim the deployment has since disabled or restricted to another
+[audience](/functional/audience#audience-scoped-resources), or a value the claim no longer accepts, is not written,
+and wherever the flow asks for that claim it is asked as if nothing locked it.
+
+#### What a lock does not prove
+
+A lock fixes the value; it does not prove the person controls it. Where the deployment
+[validates](/functional/interactive_flow#verifying-the-user-s-contact-details-optional) the claim, the flow sends a
+code to the locked address as it would to a typed one. Where it does not —
+[email validation](/technical/configuration/authorization#features) is off unless turned on — whoever holds the
+invitation signs up under that address. The lock never marks a value verified.
 
 ## Bootstrap invitations
 
@@ -96,8 +141,8 @@ The primary use case is bootstrapping the first administrator. When the `admin`
 `invitation-enabled: true` by default. A bootstrap invitation in the configuration allows the first admin to
 self-register without any manual database intervention.
 
-On startup, SympAuthy checks whether any user holds an active (non-revoked) consent for a client in the invitation's
-audience. If none does, the invitation is created and its token is logged to stdout. If at least one active consent
+On startup, SympAuthy checks whether any user holds an active (non-revoked) [consent](/functional/consent) for a
+[client](/functional/client) in the invitation's audience. If none does, the invitation is created and its token is logged to stdout. If at least one active consent
 exists, the bootstrap invitation is skipped — it is no longer needed. Each restart generates a new token and revokes
 any previous pending bootstrap invitation.
 
@@ -117,7 +162,7 @@ any previous pending bootstrap invitation.
 
 - **[Audiences](/functional/audience)** — each invitation is bound to an audience. The `sign-up-enabled` and
   `invitation-enabled` flags on the audience control registration behavior.
-- **[Claims](/functional/claims)** — invitations can pre-assign custom claims to the user's account.
+- **[Claims](/functional/claims)** — invitations can pre-assign claims to the user's account, and lock them.
 - **[Scope granting rules](/functional/user_authorization#scope-granting-rules)** — pre-assigned claims can be
   evaluated by rules to grant scopes indirectly.
 - **[Consent](/functional/consent)** — bootstrap invitations use the presence of consents to decide whether the

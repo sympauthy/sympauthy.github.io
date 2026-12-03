@@ -9,13 +9,14 @@ See [Invitation](/functional/invitation) for an overview of the concept.
 
 ## ```invitations.<id>```
 
-| Key                | Type   | Description                                                                                                          | Required<br>Default |
-|--------------------|--------|----------------------------------------------------------------------------------------------------------------------|---------------------|
-| ```<id>```         | string | Unique identifier of the invitation.                                                                                 | **YES**             |
-| ```audience```     | string | Audience the invitation is bound to. Must match an [audience](/technical/configuration/audience) identifier.          | **YES**             |
-| ```claims```       | object | Claim values to pre-set on the user's account upon registration. Each key must match an enabled claim.               | NO                  |
-| ```note```         | string | Admin note attached to the invitation. Defaults to `Bootstrap invitation '<id>'`.                                    | NO                  |
-| ```url-template``` | string | URL template with a `{token}` placeholder. Used to generate a clickable URL in the startup log.                      | NO                  |
+| Key                 | Type            | Description                                                                                                                                                                                                                               | Required<br>Default |
+|---------------------|-----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
+| ```<id>```          | string          | Unique identifier of the invitation.                                                                                                                                                                                                      | **YES**             |
+| ```audience```      | string          | Audience the invitation is bound to. Must match an [audience](/technical/configuration/audience) identifier.                                                                                                                              | **YES**             |
+| ```claims```        | object          | Claim values to pre-set on the user's account upon registration. Each key must match an enabled claim the invitation's audience has.                                                                                                      | NO                  |
+| ```locked-claims``` | list of strings | Claims of `claims` the invitation [locks](/functional/invitation#locking-a-pre-assigned-value). Each entry must name a key of `claims` holding a value that is not blank, matched like those keys: case-insensitively, `_` and `-` alike. | NO<br>`[]`          |
+| ```note```          | string          | Admin note attached to the invitation. Defaults to `Bootstrap invitation '<id>'`.                                                                                                                                                         | NO                  |
+| ```url-template```  | string          | URL template with a `{token}` placeholder. Used to generate a clickable URL in the startup log.                                                                                                                                           | NO                  |
 
 ### ```invitations.<id>```
 
@@ -34,7 +35,8 @@ This makes it easy to share a direct registration link. When not set, the raw to
 ### ```invitations.<id>.claims```
 
 Claims to pre-assign to the user's account upon registration. Each key must match the identifier of an **enabled**
-[claim](/technical/configuration/claim); an unknown or disabled key fails configuration validation at startup. Keys
+[claim](/technical/configuration/claim) the invitation's audience has; an unknown or disabled key, or one restricted
+to another [audience](/technical/configuration/claim#claims-id), fails configuration validation at startup. Keys
 are matched case-insensitively, treating `_` and `-` as equivalent (so `is_admin` matches `is-admin`).
 
 In practice these are custom claims, because OpenID Connect claims (`email`, `name`, …) are disabled by default. If
@@ -59,18 +61,35 @@ bootstrap invitations for this audience are revoked. The operator should use the
 
 ## Example
 
-Bootstrap the first administrator:
+Bootstrap the first person of a `backoffice` audience declared with `sign-up-enabled: false` and
+`invitation-enabled: true`:
 
 ```yaml
 invitations:
-  first-admin:
-    audience: admin
-    url-template: "https://admin.example.com/register?invitation_token={token}"
+  first-backoffice-admin:
+    audience: backoffice
+    url-template: "https://backoffice.example.com/register?invitation_token={token}"
     claims:
       role: admin
-    note: Initial admin invitation
+    note: Initial backoffice invitation
 ```
 
-With the `admin` [environment](/technical/configuration/environments) active, the admin audience has
-`sign-up-enabled: false` and `invitation-enabled: true` by default. This bootstrap invitation allows the first
-admin to self-register. Once a user has consented to any admin client, subsequent restarts skip the invitation.
+This bootstrap invitation allows the first person to self-register. Once a user has consented to any `backoffice`
+client, subsequent restarts skip the invitation.
+
+The `admin` [environment](/technical/configuration/environments) ships its own `first-admin` invitation for the
+`admin` audience, pre-assigning `is_sympauthy_admin: "true"`, the claim that grants the administration scopes. Give
+an invitation of yours another identifier, so that the two are not mixed.
+
+Invite a person at an address they sign up under and cannot change. `email` must be enabled and listed in
+[`auth.identifier-claims`](/technical/configuration/authorization#auth); the `mail` environment does both, and
+validates the address:
+
+```yaml
+invitations:
+  jane:
+    audience: backoffice
+    claims:
+      email: jane@enterprise.com
+    locked-claims: [ email ]
+```
