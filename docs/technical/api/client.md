@@ -918,16 +918,17 @@ invitation token is returned only in this response — it cannot be retrieved la
   A value carrying a zone or an offset (`...Z`, `...+02:00`) is **refused, not converted**, and a value that is not
   in the future is refused too. Defaults to `now + default-expiration`. Capped at `now + max-expiration`. See
   [advanced configuration](/technical/configuration/advanced#advanced-invitation) for these values.
-- `claims` (optional): Custom [claim](/functional/claims) values to pre-set on the user's account upon
-  registration. Only custom claims are accepted — OpenID Connect claims must come from the user. Each claim's
-  [`writable-by-client`](/technical/configuration/claim#claims-id-acl) door must open with no consent behind it:
+- `claims` (optional): [Claim](/functional/claims) values to pre-set on the user's account upon registration. Each
+  claim's [`writable-by-client`](/technical/configuration/claim#claims-id-acl) door must open with no consent behind it:
   the account does not exist yet, so nobody has consented to anything, and a door opened only by
   `SCOPE_IS_CONSENTED` refuses the claim.
 - `locked_claims` (optional): Identifiers of the claims of `claims` to
   [lock](/functional/invitation#locking-a-pre-assigned-value): the person redeeming the invitation is shown the value
-  of each and cannot sign up with another. Each must be a key of `claims` holding a value that is not blank. When
-  absent, the invitation locks none. A client locks only a claim it may pre-assign, which never includes an
-  [identifier claim](/functional/claims#identifier-claims): an invitation locking `email` is created through the
+  of each and cannot sign up with another — on the claims step, where that step asks for it. Each must be a key of
+  `claims` holding a value that is not blank. A claim named twice is locked once. When absent, the invitation locks
+  none. A client locks only a claim it may pre-assign, which never includes an
+  [identifier claim](/functional/claims#identifier-claims): `claims` naming one is refused with
+  `invitation.claim_not_writable`, and an invitation locking `email` is created through the
   [Admin API](/technical/api/admin#create-invitation) or the [configuration](/technical/configuration/invitation).
 - `note` (optional): Note attached to the invitation.
 
@@ -956,7 +957,7 @@ invitation token is returned only in this response — it cannot be retrieved la
 - `token`: The invitation token. **Returned only at creation** — subsequent reads show `token_prefix` instead.
   The client application is responsible for building the authorize URL with the `invitation_token` parameter.
 - `status`: Invitation status (`pending`)
-- `claims`: Pre-assigned custom claims. Absent when none were set
+- `claims`: Pre-assigned claims. Absent when none were set
 - `locked_claims`: Identifiers of the claims of `claims` the invitation locks. Absent when it locks none
 - `note`: Note. Absent when none was set
 - `created_at`: When the invitation was created
@@ -1047,9 +1048,8 @@ so there is nothing to filter on.
     - `invitation_id`: Unique identifier of the invitation
     - `token_prefix`: First 8 characters of the token, for identification purposes
     - `status`: Invitation status. Possible values: `"pending"` | `"consumed"` | `"revoked"` | `"expired"`
-    - `claims`: Pre-assigned custom claims. Absent when none were set
+    - `claims`: Pre-assigned claims. Absent when none were set
     - `locked_claims`: Identifiers of the claims of `claims` the invitation locks. Absent when it locks none
-- `locked_claims`: Identifiers of the claims of `claims` the invitation locks. Absent when it locks none
     - `note`: Note. Absent when none was set
     - `created_at`: When the invitation was created
     - `expires_at`: When the invitation expires
@@ -1129,7 +1129,7 @@ invitation was not created by this client.
 - `invitation_id`: Unique identifier of the invitation
 - `token_prefix`: First 8 characters of the token
 - `status`: Invitation status (`pending`, `consumed`, `revoked`, `expired`)
-- `claims`: Pre-assigned custom claims. Absent when none were set
+- `claims`: Pre-assigned claims. Absent when none were set
 - `locked_claims`: Identifiers of the claims of `claims` the invitation locks. Absent when it locks none
 - `note`: Note. Absent when none was set
 - `created_at`: When the invitation was created
