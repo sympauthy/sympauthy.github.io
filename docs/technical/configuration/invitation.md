@@ -9,13 +9,14 @@ See [Invitation](/functional/invitation) for an overview of the concept.
 
 ## ```invitations.<id>```
 
-| Key                | Type   | Description                                                                                                          | Required<br>Default |
-|--------------------|--------|----------------------------------------------------------------------------------------------------------------------|---------------------|
-| ```<id>```         | string | Unique identifier of the invitation.                                                                                 | **YES**             |
-| ```audience```     | string | Audience the invitation is bound to. Must match an [audience](/technical/configuration/audience) identifier.          | **YES**             |
-| ```claims```       | object | Claim values to pre-set on the user's account upon registration. Each key must match an enabled claim.               | NO                  |
-| ```note```         | string | Admin note attached to the invitation. Defaults to `Bootstrap invitation '<id>'`.                                    | NO                  |
-| ```url-template``` | string | URL template with a `{token}` placeholder. Used to generate a clickable URL in the startup log.                      | NO                  |
+| Key                 | Type            | Description                                                                                                                                                                                                                                                                                                      | Required<br>Default |
+|---------------------|-----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
+| ```<id>```          | string          | Unique identifier of the invitation.                                                                                                                                                                                                                                                                             | **YES**             |
+| ```audience```      | string          | Audience the invitation is bound to. Must match an [audience](/technical/configuration/audience) identifier.                                                                                                                                                                                                     | **YES**             |
+| ```claims```        | object          | Claim values to pre-set on the user's account upon registration. Each key must match an enabled claim.                                                                                                                                                                                                           | NO                  |
+| ```locked-claims``` | list of strings | Claims of `claims` to [lock](/functional/invitation#locking-a-pre-assigned-value): the person redeeming the invitation is shown their value and cannot sign up with another. Each entry must name a key of `claims` holding a value that is not blank, matched to those keys the way they are matched to claims. | NO<br>`[]`          |
+| ```note```          | string          | Admin note attached to the invitation. Defaults to `Bootstrap invitation '<id>'`.                                                                                                                                                                                                                                | NO                  |
+| ```url-template```  | string          | URL template with a `{token}` placeholder. Used to generate a clickable URL in the startup log.                                                                                                                                                                                                                  | NO                  |
 
 ### ```invitations.<id>```
 
@@ -74,3 +75,14 @@ invitations:
 With the `admin` [environment](/technical/configuration/environments) active, the admin audience has
 `sign-up-enabled: false` and `invitation-enabled: true` by default. This bootstrap invitation allows the first
 admin to self-register. Once a user has consented to any admin client, subsequent restarts skip the invitation.
+
+Invite the first administrator at an address they sign up under and cannot change:
+
+```yaml
+invitations:
+  first-admin:
+    audience: admin
+    claims:
+      email: admin@example.com
+    locked-claims: [ email ]
+```

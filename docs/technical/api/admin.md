@@ -2238,6 +2238,7 @@ response — it cannot be retrieved later.
     "custom_department": "Engineering",
     "role": "admin"
   },
+  "locked_claims": ["custom_department"],
   "note": "Onboarding Jane from the Engineering team"
 }
 ```
@@ -2254,6 +2255,10 @@ response — it cannot be retrieved later.
   registration. Only custom claims are accepted — OpenID Connect claims must come from the user. Unlike the
   [Client API](/technical/api/client#create-invitation), admin invitations skip the claim
   [ACL](/technical/configuration/claim#claims-id-acl) check — any enabled custom claim can be pre-assigned.
+- `locked_claims` (optional): Identifiers of the claims of `claims` to
+  [lock](/functional/invitation#locking-a-pre-assigned-value): the person redeeming the invitation is shown the value
+  of each and cannot sign up with another. Each must be a key of `claims` holding a value that is not blank. When
+  absent, the invitation locks none.
 - `note` (optional): Admin-only note attached to the invitation.
 
 **Response Format**:
@@ -2270,6 +2275,7 @@ response — it cannot be retrieved later.
     "custom_department": "Engineering",
     "role": "admin"
   },
+  "locked_claims": ["custom_department"],
   "note": "Onboarding Jane from the Engineering team",
   "created_at": "2026-03-28T10:00:00",
   "expires_at": "2026-04-04T10:00:00"
@@ -2284,6 +2290,7 @@ response — it cannot be retrieved later.
 - `audience_id`: Audience identifier the invitation is bound to
 - `status`: Invitation status (`pending`)
 - `claims`: Pre-assigned custom claims. Absent when none were set
+- `locked_claims`: Identifiers of the claims of `claims` the invitation locks. Absent when it locks none
 - `note`: Admin note. Absent when none was set
 - `created_at`: When the invitation was created
 - `expires_at`: When the invitation expires
@@ -2295,6 +2302,7 @@ response — it cannot be retrieved later.
 | `invitation.claim_of_another_audience` | Claim `{claim}` is restricted to another audience than `{audience}`. |
 | `invitation.expires_at.malformed` | The `expires_at` property expects a date and time in ISO-8601 with no zone and was sent `{value}`. |
 | `invitation.expires_at.past` | The `expires_at` property names `{expiresAt}`, which is not in the future. |
+| `invitation.locked_claim_not_assigned` | Claim `{claim}` is in `locked_claims` but the invitation does not pre-assign it a value under `claims`. |
 | `invitation.unknown_audience` | Audience `{audience}` does not exist. |
 | `invitation.unknown_claim` | Claim `{claim}` does not exist or is not enabled. |
 
@@ -2356,6 +2364,7 @@ admits `is_null` — `revoked_at.is_null=false` lists the invitations that were 
         "custom_department": "Engineering",
         "role": "admin"
       },
+      "locked_claims": ["custom_department"],
       "note": "Onboarding Jane from the Engineering team",
       "created_by": "admin",
       "created_at": "2026-03-28T10:00:00",
@@ -2377,6 +2386,8 @@ admits `is_null` — `revoked_at.is_null=false` lists the invitations that were 
     - `audience_id`: Audience identifier
     - `status`: Invitation status. Possible values: `"pending"` | `"consumed"` | `"revoked"` | `"expired"`
     - `claims`: Pre-assigned custom claims
+    - `locked_claims`: Identifiers of the claims of `claims` the invitation locks, absent when it locks none —
+      including one declared in [configuration](/technical/configuration/invitation)
     - `note`: Admin note
     - `created_by`: Who created the invitation — `admin`, `client`, or `bootstrap`
     - `created_at`: When the invitation was created
@@ -2423,6 +2434,7 @@ the `user_id` and `consumed_at` fields.
     "custom_department": "Engineering",
     "role": "admin"
   },
+  "locked_claims": ["custom_department"],
   "note": "Onboarding Jane from the Engineering team",
   "created_by": "admin",
   "created_at": "2026-03-28T10:00:00",
@@ -2442,6 +2454,7 @@ the `user_id` and `consumed_at` fields.
     "custom_department": "Engineering",
     "role": "admin"
   },
+  "locked_claims": ["custom_department"],
   "note": "Onboarding Jane from the Engineering team",
   "created_by": "admin",
   "created_at": "2026-03-28T10:00:00",
@@ -2464,6 +2477,7 @@ the `user_id` and `consumed_at` fields.
 - `audience_id`: Audience identifier
 - `status`: Invitation status (`pending`, `consumed`, `revoked`, `expired`)
 - `claims`: Pre-assigned custom claims
+- `locked_claims`: Identifiers of the claims of `claims` the invitation locks
 - `note`: Admin note
 - `created_by`: Who created the invitation — `admin`, `client`, or `bootstrap`
 - `created_at`: When the invitation was created
@@ -2472,7 +2486,7 @@ the `user_id` and `consumed_at` fields.
 - `consumed_at`: When the invitation was redeemed (only present when `status` is `consumed`)
 - `revoked_at`: When the invitation was revoked (only present when `status` is `revoked`)
 
-`claims`, `note`, `user_id`, `consumed_at` and `revoked_at` are omitted from the response when they hold no value.
+`claims`, `locked_claims`, `note`, `user_id`, `consumed_at` and `revoked_at` are omitted from the response when they hold no value.
 
 **Use Cases**:
 
@@ -2514,6 +2528,7 @@ the meantime is refused with `invitation.cannot_revoke` naming the status it is 
     "custom_department": "Engineering",
     "role": "admin"
   },
+  "locked_claims": ["custom_department"],
   "note": "Onboarding Jane from the Engineering team",
   "created_by": "admin",
   "created_at": "2026-03-28T10:00:00",

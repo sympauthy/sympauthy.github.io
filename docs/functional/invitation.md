@@ -84,6 +84,25 @@ assignments in the invitation itself.
 This keeps scope management in one place — the scope granting rules — rather than splitting it between rules and
 invitations.
 
+### Locking a pre-assigned value
+
+Whoever creates an invitation may also **lock** a claim it pre-assigns, claim by claim. The person redeeming the
+invitation is shown a locked value filled in and cannot change it: they sign up under it, a sign-up submitting
+another value for it is refused, and the account holds the value as the invitation spells it. A claim pre-assigned
+without a lock is written to the account as before, whatever the person typed for it.
+
+The choice is made per claim because an invitation carries values of two kinds: an address the person is invited
+at, which they must not change, and a name the inviter happened to know, which they may want to correct.
+
+A lock reaches only the account the invitation's sign-up creates. A person who signs in to an account that already
+exists is not held to it. A value the claim no longer accepts, or a claim the invitation's audience no longer has, is
+not written to the account, and is not locked either.
+
+A lock fixes the value; it proves nothing about who controls it. That only the holder of `jane@enterprise.com` can
+complete a sign-up locked to that address is the claim's
+[validation](/functional/interactive_flow#verifying-the-user-s-contact-details-optional), which the flow asks for as
+it would for a typed value wherever the deployment validates the claim. The lock never marks a value verified.
+
 ## Bootstrap invitations
 
 Invitations can be declared directly in [configuration](/technical/configuration/invitation) for bootstrapping
