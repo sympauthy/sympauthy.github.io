@@ -77,7 +77,7 @@ no value for also admits `is_null`, whatever its type.
 | Type                              | Admits                                     |
 |-----------------------------------|--------------------------------------------|
 | `boolean`                         | `eq` `ne`                                  |
-| `enum`, `uuid`, `timezone`        | `eq` `ne` `in`                             |
+| `enum`, `uuid`, `timezone`, `locale` | `eq` `ne` `in`                          |
 | `number`, `date`, `date_time`     | `eq` `ne` `lt` `lte` `gt` `gte` `in`       |
 | `string`, `email`, `phone_number` | `eq` `ne` `contains` `starts_with`         |
 

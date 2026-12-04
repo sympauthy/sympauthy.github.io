@@ -16,6 +16,8 @@ A deployment answers these questions about every claim it declares:
   direction — [claim access control](/functional/claim_access).
 - **What can the value be?** A date, an email address, a whole number, a JSON document — that is
   [what a claim can hold](#what-a-claim-can-hold) below, and it decides which values are accepted.
+- **How is it presented to the person?** Under a heading of the sign-in pages, which is its
+  [group](#claim-groups) below.
 - **Where does the value travel?** The tokens and endpoints that carry it, which is
   [where a claim is exposed](#where-a-claim-is-exposed) below.
 
@@ -77,13 +79,14 @@ come with their type; a claim of your own declares one in its [`type`](/technica
 | `date`         | a calendar date written `YYYY-MM-DD`, such as `1990-01-15`                            | a string             | No                         |
 | `email`        | an email address, checked only for one `@` between two non-empty parts                | a string             | Yes                        |
 | `json`         | a JSON object, such as `{"theme": "dark"}` — see [below](#a-document-as-a-claim)      | an object            | No                         |
+| `locale`       | a language, as a [BCP 47](https://www.rfc-editor.org/info/bcp47) tag whose language is a two- or three-letter code, such as `fr` or `en-US`. It is stored in the form the standard makes canonical: `en-us` as `en-US`, and `iw` as `he` | a string | No |
 | `number`       | a whole number from −9,223,372,036,854,775,808 to 9,223,372,036,854,775,807; `42.0` is read as `42` | a number | Yes                     |
 | `phone-number` | a phone number in E.164 form: `+` and up to 15 digits, such as `+15551234567`         | a string             | Yes                        |
 | `string`       | any text                                                                              | a string             | Yes                        |
 | `timezone`     | an [IANA time zone](https://www.iana.org/time-zones) name such as `Europe/Paris`, or an offset such as `+01:00` | a string | No              |
 
-Spaces around a text value are removed before it is checked, and a blank one clears the claim. A date or a time
-zone is shared by everyone who has it, so only the types a person is known by can be an
+Spaces around a text value are removed before it is checked, and a blank one clears the claim. A date, a time
+zone or a language is shared by everyone who has it, so only the types a person is known by can be an
 [identifier claim](#identifier-claims): naming any other in
 [`auth.identifier-claims`](/technical/configuration/authorization#auth) stops the server from starting.
 
@@ -97,6 +100,32 @@ the person's own application with their token, or an [invitation](/functional/in
 an [application claim](/functional/claim_kinds#an-application-claim). Each write replaces the whole document,
 capped by [`max-size`](/technical/configuration/claim#claims-id), 8 KiB by default, and a document
 [in a token](/functional/tokens#id-token) travels with every request that token authorizes.
+
+## Claim groups
+
+When the sign-in pages ask a person for several claims, they show them under headings — their name together, their
+contact details together. A claim's **group** is the heading it goes under, set by its
+[`group`](/technical/configuration/claim#claims-id) key. A claim in no group is shown on its own.
+
+The pages name and order the standard groups themselves, and the claims of the OpenID Connect specification ship in
+them:
+
+| Group      | Shipped claims                                              |
+|------------|-------------------------------------------------------------|
+| `identity` | `name`, `given_name`, `family_name`, `middle_name`          |
+| `about`    | `nickname`, `preferred_username`, `gender`, `birthdate`     |
+| `contact`  | `email`, `phone_number`                                     |
+| `links`    | `profile`, `picture`, `website`                             |
+| `address`  | `street_address`, `locality`, `region`, `postal_code`, `country` |
+| `locale`   | `zoneinfo`, `locale`                                        |
+
+A deployment declares a group of its own by naming it in a claim's `group`, such as `employment_details`: every claim
+naming it is in that group, and the pages show the group's identifier as its heading.
+
+A group changes how the pages present a claim and, with one exception, nothing a client receives. The claims of
+`address` are published together, as the `address` object
+[OpenID Connect defines](https://openid.net/specs/openid-connect-core-1_0.html#AddressClaim), with a `formatted` line
+assembled from them, rather than each under its own name. Put only the address components that object defines in it.
 
 ## Where a claim is exposed
 

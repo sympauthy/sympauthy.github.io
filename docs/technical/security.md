@@ -58,7 +58,7 @@ The scrypt parameters are configurable under `advanced.hash`:
 | `block-size`                | Block size, affecting memory usage.                                                                    | `8`     |
 | `parallelization-parameter` | Degree of parallelism.                                                                                 | `1`     |
 | `key-length`                | Number of bytes produced as output.                                                                    | `32`    |
-| `salt-length`               | Number of random bytes used as salt.                                                                   | `256`   |
+| `salt-length`               | Length of the random salt, in bits: a multiple of 8, greater than zero.                                | `256`   |
 
 > Raising `cost-parameter` hardens the server against brute-force but increases the CPU cost of every login. Tune it to
 > match the performance characteristics of your deployment.
