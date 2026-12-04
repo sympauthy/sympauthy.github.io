@@ -72,8 +72,8 @@ create multiple invitations.
 
 ## Claims pre-assignment
 
-An invitation can carry **[claims](/functional/claims)** that are automatically set on the user's account upon
-registration. Any enabled claim of the invitation's audience can be pre-assigned, an
+An invitation can carry **[claims](/functional/claims)** whose values the user's account receives upon registration,
+written onto it or [proposed](#proposing-a-pre-assigned-value) to the person first. Any enabled claim of the invitation's audience can be pre-assigned, an
 [identifier claim](/functional/claims#identifier-claims) such as `email` included. A client application creating an
 invitation is limited to the claims its [access rules](/technical/configuration/claim#claims-id-acl) let it write,
 which never include an identifier claim.
@@ -88,6 +88,28 @@ assignments in the invitation itself.
 This keeps scope management in one place — the scope granting rules — rather than splitting it between rules and
 invitations.
 
+### Proposing a pre-assigned value
+
+A value the person [consents](/functional/consent) to share is theirs to confirm. Where the flow asks for a claim on a
+scope the person consents to — its [`collected-in-flow`](/technical/configuration/claim#claims-id-acl) door opens on
+`SCOPE_IS_CONSENTED` — a value the invitation pre-assigns to it without [locking](#locking-a-pre-assigned-value) it is
+**proposed** rather than written: the
+[claims step](/functional/interactive_flow#collecting-additional-information-optional) shows it filled in and editable,
+and the account holds what the person submits there — the value kept, another one, or none.
+
+- The flow holds the claims step until the person has answered every proposal, even when nothing it asks for is
+  required.
+- Where a third-party provider the person signed up with asserts a value for the claim, the step suggests the
+  provider's, and the invitation's is neither shown nor written.
+- A claim the flow does not ask this person for, such as one on a scope they did not consent to, gets neither the
+  proposal nor the value.
+
+Every other value is written to the account when it is created: an
+[identifier claim](/functional/claims#identifier-claims)'s, over what the person typed for it at sign-up, and that of a
+claim the flow never asks for under a consented scope, such as an
+[application claim](/functional/claim_kinds#an-application-claim) — so a scope granting rule reads it from the first
+authorization.
+
 ### Locking a pre-assigned value
 
 Whoever creates an invitation may also **lock** a claim it pre-assigns, claim by claim: `locked_claims` on the
@@ -97,9 +119,7 @@ value exactly as the invitation writes it, upper- and lower-case included, and t
 
 The choice is made per claim because an invitation carries values of two kinds: an address the person is invited
 at, which they must not change, and a name the inviter happened to know, which they may want to correct. A claim
-pre-assigned without a lock is also written to the account when it is created, over anything the person typed for
-it at sign-up, and they can change it afterwards on the
-[claims step](/functional/interactive_flow#collecting-additional-information-optional) where that step asks for it.
+pre-assigned without a lock is [proposed or written](#proposing-a-pre-assigned-value), as described above.
 
 #### What the person signing up sees
 
@@ -162,7 +182,8 @@ any previous pending bootstrap invitation.
 
 - **[Audiences](/functional/audience)** — each invitation is bound to an audience. The `sign-up-enabled` and
   `invitation-enabled` flags on the audience control registration behavior.
-- **[Claims](/functional/claims)** — invitations can pre-assign claims to the user's account, and lock them.
+- **[Claims](/functional/claims)** — invitations can pre-assign claims to the user's account, propose them for the
+  person to confirm, and lock them.
 - **[Scope granting rules](/functional/user_authorization#scope-granting-rules)** — pre-assigned claims can be
   evaluated by rules to grant scopes indirectly.
 - **[Consent](/functional/consent)** — bootstrap invitations use the presence of consents to decide whether the

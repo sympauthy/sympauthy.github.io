@@ -26,7 +26,7 @@ This section holds configuration that will change the general behavior of the se
 | ```cost-parameter```            | int  |                                                                                      | YES<br>```16384```  |
 | ```key-length```                | int  | Number of bytes generated as output of the hashing algorithm.                        | YES<br>```32```     |
 | ```parallelization-parameter``` | int  |                                                                                      | YES<br>```1```      |
-| ```salt-length```               | int  | Number of random bytes to generate and then use as a salt for the hashing algorithm. | YES<br>```256```    |
+| ```salt-length```               | int  | Length of the random salt the hashing algorithm uses, in bits. Must be greater than zero and a multiple of 8. | YES<br>```256```    |
 
 ### ```advanced.invitation```
 
@@ -48,7 +48,7 @@ Scrypt parameters for hashing invitation tokens. Follows the same structure as [
 | ```cost-parameter```            | int  | Scrypt CPU/memory cost parameter (N).                                                | YES<br>```16384```  |
 | ```key-length```                | int  | Number of bytes generated as output of the hashing algorithm.                        | YES<br>```32```     |
 | ```parallelization-parameter``` | int  | Scrypt parallelization parameter (p).                                                | YES<br>```1```      |
-| ```salt-length```               | int  | Number of random bytes to generate and then use as a salt for the hashing algorithm. | YES<br>```256```    |
+| ```salt-length```               | int  | Length of the random salt the hashing algorithm uses, in bits. Must be greater than zero and a multiple of 8. | YES<br>```256```    |
 
 ### ```advanced.jwt```
 

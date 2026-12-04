@@ -17,7 +17,7 @@ ACL is held to.
 | ```allowed-values``` | array   | List of possible values an user can provide for this claim. If not specified or ```null```, all values will be accepted by the authorization server. Refused on a claim whose [type](#claims-id-type) does not accept it.                                                                         | **NO**<br>```null```  |
 | ```audience```       | string  | The [audience](/functional/audience) this claim is scoped to. When set, the claim is only visible to clients within that audience. When `null`, the claim is shared across all audiences. Required on a `personal` claim whose ACL opens `writable-by-client`, and refused on an [identifier claim](/functional/claims#identifier-claims). | **NO**<br>```null```  |
 | ```enabled```        | boolean | Whether this claim is in use. A disabled claim is collected, written, read and published nowhere — it is never stored even when a client or a provider offers it, and it is served in no token, no `/userinfo` response and no API answer. Every claim the OpenID Connect specification defines ships with ```false```, so a deployment enables the ones its applications ask for. | **NO**<br>```true```  |
-| ```group```          | string  | Grouping identifier (e.g. `identity`, `address`). Used to associate related claims. Refused on a claim whose [type](#claims-id-type) does not accept it.                                                                                                                                                                                                                                           | **NO**<br>```null```  |
+| ```group```          | string  | The [group](/functional/claims#claim-groups) the flow shows this claim under: one of the standard groups `identity`, `about`, `contact`, `links`, `address` and `locale`, or any other identifier, which declares a group of the deployment's own. Written in lowercase letters and digits, words joined by an underscore, such as `employment_details`. A claim in `address` is published inside the OpenID Connect `address` object rather than under its own name. Refused on a claim whose [type](#claims-id-type) does not accept it. | **NO**<br>```null```  |
 | ```kind```           | string  | Whose this claim's value is: `personal` or `application` — see the [dedicated section](#claims-id-kind). Falls back to the one its `template` declares.                                                                                                                                                                                | **YES**<br>on the claim or its `template` |
 | ```max-size```       | integer | The most bytes a value of this claim may take, counted in UTF-8 on the compact JSON this server stores and publishes — not on the text of the request that sent it. Accepted only on a claim whose [type](#claims-id-type) accepts it, which also sets its default, and refused on every other. Must be greater than zero. | **NO**<br>set by the [type](#claims-id-type) |
 | ```published-in```   | array   | The places this claim is exposed in — see the [dedicated section](#claims-id-published-in). Publication only narrows what the [ACL](#claims-id-acl) permits and never grants: a claim the ACL refuses the caller is exposed nowhere, whatever it names.                                                                       | **NO**<br>```[]```    |
@@ -66,6 +66,7 @@ person and how two values are compared.
 | `date`           | A calendar date, written `YYYY-MM-DD`.                         |
 | `email`          | An email address.                                              |
 | `json`           | A JSON object, and never another JSON value — see below.        |
+| `locale`         | A language, as a BCP 47 tag (e.g. `fr`, `en-US`) — see below.   |
 | `number`         | A whole number.                                                |
 | `phone-number`   | A phone number.                                                |
 | `string`         | A free-form text value.                                        |
@@ -81,6 +82,7 @@ not accept is refused at startup, whether it is written on the claim or reaches 
 | `date`         | Yes                     | Yes              | Yes     | No                      | Yes        | Yes           |
 | `email`        | Yes                     | Yes              | Yes     | No                      | Yes        | Yes           |
 | `json`         | No                      | No               | No      | Yes, `8192` by default  | No         | No            |
+| `locale`       | Yes                     | Yes              | Yes     | No                      | Yes        | Yes           |
 | `number`       | Yes                     | Yes              | Yes     | No                      | Yes        | Yes           |
 | `phone-number` | Yes                     | Yes              | Yes     | No                      | Yes        | Yes           |
 | `string`       | Yes                     | Yes              | Yes     | No                      | Yes        | Yes           |
@@ -92,6 +94,12 @@ A `json` claim holds a document about a person that this server does not model. 
 values; any other JSON value, such as `[1, 2]`, `"foo"` or `42`, is
 [refused when it is written](/technical/api/client#update-user-claims). What a document is for, and what nothing
 reads inside it, is [a document as a claim](/functional/claims#a-document-as-a-claim).
+
+A `locale` claim holds a language, which the flow offers from a [list](/technical/api/flow#picking-a-time-zone-or-a-language).
+Its `allowed-values` are language tags, each held in the form the standard makes canonical, so `en-us` written in the
+file matches a value submitted as `en-US`. They are the languages the flow offers; without them it offers every
+language ISO 639-1 gives a two-letter code to, without a region, so a deployment wanting regions lists them, such as
+`[en-US, fr-CA]`. The shipped `locale` claim is of this type.
 
 ### ```claims.<id>.published-in```
 
@@ -282,6 +290,8 @@ is where the key is written, so the line to change may be in the template.
 | `acl.collected-in-flow` opened on a claim whose [type](#claims-id-type) does not accept it                                                    | the key set to `"false"`, or a template that leaves it shut — `writable-by-client` or `writable-by-person` writes it instead |
 | `allowed-values`, `group`, `max-size`, `required` or `verified-id` on a claim whose [type](#claims-id-type) does not accept it, on the claim or through its template | the key removed, or a template that sets none                                                  |
 | a `max-size` of zero or less                                                                                                                   | a whole number of bytes greater than zero                                                      |
+| an `allowed-values` entry on a `locale` claim that is not a language tag, such as `english` or `en_US`                                         | the language's tag, such as `en` or `en-US` — quoted where YAML reads it as something else: an unquoted `no` is `false` |
+| a `group`, on a claim or a template, that is blank or not written in lowercase letters and digits joined by underscores, such as `Address` or `employment-details` | a standard group, or a group of your own written that way — `address`, `employment_details`    |
 | `required: true` on a claim whose `acl.collected-in-flow` is written neither on it nor on its template, or is `"false"` — as an `application` claim's always is — unless it is an [identifier claim](/functional/claims#identifier-claims) | `required: false`, or `acl.collected-in-flow` opened on a `personal` claim                     |
 | a claim naming `discovery` in `published-in` and no place that carries its value                                                               | a value-carrying place beside `discovery`, or `discovery` removed                              |
 | a `published-in-when-requested` naming `access-token`, `introspection` or `discovery`, on a claim or a template                                | `id-token` or `userinfo`, or the place removed — no request can name the others               |

@@ -123,9 +123,12 @@ during sign-up or wasn't available from the third-party provider. The user is pr
 missing details.
 
 If the third-party provider already supplied some of this information (for example, a name or a profile picture URL),
-the form is pre-filled with those values so the user just has to confirm them.
+the form is pre-filled with those values so the user just has to confirm them. A value the
+[invitation](/functional/invitation#proposing-a-pre-assigned-value) the user signed up with proposes is pre-filled
+the same way, and the account holds it only once the user has submitted the form.
 
-If no additional information is needed, this step is skipped entirely.
+If no additional information is needed, this step is skipped entirely. It is shown whenever an invitation proposes a
+value the user has not answered yet, even when nothing it asks for is required.
 
 ### Verifying the user's contact details (optional)
 

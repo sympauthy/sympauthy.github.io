@@ -199,6 +199,32 @@ take is refused the same way: `flow.password.unassigned_code_point` for a code p
 leaves unassigned, such as a very recent emoji, and `flow.password.too_many_combining_marks` for more than 30 combining
 marks in a row. Neither has a rule in `password_rules`.
 
+#### Describing a Claim
+
+Every step asking the end-user for a claim — the identifier claims of [sign-in](#get-request),
+[sign-up](#get-request-1) and [the password reset](#request-a-code), and each claim of the
+[claims step](#_4-claims-endpoint) — describes it with the same fields, from which the page draws its input:
+
+- `id`: The claim's identifier, which the `POST` sends its value under
+- `required`: Whether the end-user must give a value
+- `name`: The claim's name, in the language the request asks for. The claims the OpenID Connect specification defines
+  are named in plain words — `birthdate` is "Date of birth", `zoneinfo` "Time zone" — and a claim the deployment
+  declares is named by its identifier
+- `hint`: A sentence to show under the input, saying what is asked for where the name cannot — `picture` carries "A web
+  address of an image of you." Absent where the server defines none, as it does for most standard claims and for
+  every claim the deployment declares
+- `type`: What the value is, which decides the input: `boolean`, `date`, `email`, `locale`, `number`, `phone_number`,
+  `string` or `timezone`. A `timezone` or a `locale` is picked from a list — see
+  [Picking a Time Zone or a Language](#picking-a-time-zone-or-a-language)
+- `group`: The [group](/functional/claims#claim-groups) to show the claim under: one of the standard groups
+  `identity`, `about`, `contact`, `links`, `address` and `locale`, which the page names and orders itself, or a group
+  the deployment declares. Absent when the claim belongs to none
+- `group_name`: The name to show for a group the deployment declares, in the language the request asks for, or the
+  group's identifier where the server holds no name for it, as it holds none today. Absent for a standard group, and
+  for a claim in none
+
+Each step adds `locked`, and the claims step the values it holds and suggests, as described on the step.
+
 #### Invitation Token
 
 When [invitation](/functional/invitation)-based registration is enabled, the OAuth 2 authorize endpoint
@@ -262,12 +288,8 @@ specific to the client that initiated the authorize flow and to the current inte
 - `password`: Password sign-in configuration, absent when password sign-in is disabled. It carries no
   `password_rules`: a password is held to them only where it is [chosen](/functional/authentication#choosing-a-password),
   so do not check a sign-in password against them
-    - `identifier_claims`: Claims accepted as the login identifier (typically `email`). Each entry describes one claim:
-        - `id`: Claim identifier
-        - `required`: Whether the claim must be provided
-        - `name`: Localized display name
-        - `type`: Data type: `boolean`, `date`, `email`, `number`, `phone_number`, `string` or `timezone`
-        - `group`: Group this claim belongs to (e.g. `identity`), absent if ungrouped
+    - `identifier_claims`: Claims accepted as the login identifier (typically `email`). Each entry describes one claim
+      as [Describing a Claim](#describing-a-claim) says, and adds:
         - `locked`: Always `false` here and on the [password reset step](#request-a-code): a claim is
           answered locked only on the [sign-up step](#_2-sign-up-endpoint) and the [claims step](#_4-claims-endpoint)
 - `providers`: Third-party identity providers to offer, absent or empty when none are configured
@@ -411,12 +433,7 @@ why it carries no `sign_in_redirect_url`:
 
 - `password`: Password sign-up configuration, absent when password sign-up is disabled
     - `identifier_claims`: Claims that uniquely identify the account and are collected on the sign-up form. Each entry
-      describes one claim:
-        - `id`: Claim identifier
-        - `required`: Whether the claim must be provided
-        - `name`: Localized display name
-        - `type`: Data type: `boolean`, `date`, `email`, `number`, `phone_number`, `string` or `timezone`
-        - `group`: Group this claim belongs to (e.g. `identity`), absent if ungrouped
+      describes one claim as [Describing a Claim](#describing-a-claim) says, and adds:
         - `locked`: Whether the [invitation](/functional/invitation#locking-a-pre-assigned-value) the flow was started
           with locks this claim. Draw a locked claim filled in with `value` and not editable
         - `value`: The value the invitation locks the claim to, which the account will hold. Present only where
@@ -497,8 +514,9 @@ invitation itself stays pending, and reusing it fails the same way, so whoever c
 
 1. Validates the identifier claims and the password, in the order above
 2. Creates the user account (saving only the identifier claims)
-3. If an [invitation](/functional/invitation) is bound to the flow state, its pre-assigned claims are applied to
-   the new account; the invitation is marked as used once the flow completes
+3. If an [invitation](/functional/invitation) is bound to the flow state, the values it pre-assigns are written to
+   the new account, except the ones it [proposes](/functional/invitation#proposing-a-pre-assigned-value), which the
+   [claims step](#_4-claims-endpoint) suggests instead; the invitation is marked as used once the flow completes
 4. Returns redirect to the next step (typically claims collection or validation)
 
 **Invitation behavior**:
@@ -507,7 +525,7 @@ invitation itself stays pending, and reusing it fails the same way, so whoever c
   requires a bound invitation (from the `invitation_token` on the authorize endpoint). Returns a recoverable **400**
   `flow.sign_up.invitation_required` if no invitation is bound.
 - When `sign-up-enabled: true` and `invitation-enabled: true`: sign-up works normally. If an invitation is bound,
-  its pre-assigned claims are applied.
+  its pre-assigned claims are written or proposed, as above.
 - An identifier claim the invitation [locks](/functional/invitation#locking-a-pre-assigned-value) is answered
   `locked` with its `value`, and the account is created holding that value, as described above. Any other claim it
   locks appears on the [claims step](#_4-claims-endpoint), where that step asks for it.
@@ -603,8 +621,8 @@ from [`flow.sign_up.locked_claim_taken`](#post-request-1).
 #### GET Request
 
 Returns all collectable claims with their metadata, any already-collected values, and suggested values from external
-providers. Only claims within the user's consented scopes are returned; identifier claims (used for sign-in/sign-up) are
-excluded.
+providers or from the [invitation](/functional/invitation) the flow was started with. Only claims within the user's
+consented scopes are returned; identifier claims (used for sign-in/sign-up) are excluded.
 
 This single endpoint provides everything needed to build the claims collection form — the claim metadata is included in
 the response, so there is nothing else to fetch.
@@ -617,11 +635,11 @@ When claims need to be collected:
 {
   "claims": [
     {
-      "id": "phone",
+      "id": "phone_number",
       "required": true,
-      "name": "Phone Number",
+      "name": "Phone number",
       "type": "phone_number",
-      "group": "identity",
+      "group": "contact",
       "collected": false,
       "suggested_value": "+1234567890",
       "locked": false
@@ -629,10 +647,21 @@ When claims need to be collected:
     {
       "id": "birthdate",
       "required": false,
-      "name": "Date of Birth",
+      "name": "Date of birth",
       "type": "date",
+      "group": "about",
       "collected": true,
       "value": "1990-01-15",
+      "locked": false
+    },
+    {
+      "id": "picture",
+      "required": false,
+      "name": "Profile picture",
+      "hint": "A web address of an image of you.",
+      "type": "string",
+      "group": "links",
+      "collected": false,
       "locked": false
     }
   ],
@@ -650,16 +679,15 @@ When no claims need collection (auto-skip):
 
 **Claim Properties**:
 
-- `id`: Claim identifier
-- `required`: Whether this claim must be provided
-- `name`: Localized display name (depends on `Accept-Language` header)
-- `type`: Data type (e.g. `string`, `date`, `phone_number`, `timezone`)
-- `group`: Group this claim belongs to (e.g. `identity`, `address`), absent if ungrouped
+- `id`, `required`, `name`, `hint`, `type`, `group`, `group_name`: see [Describing a Claim](#describing-a-claim)
 - `collected`: Whether the user has already been presented with this claim during a previous flow step
 - `value`: Current value provided by the user, absent if not yet collected or the user declined; for a `locked`
   claim, the value the invitation locks it to
-- `suggested_value`: Value from a third-party provider, suggested as a default; absent when there is none, and when
-  the claim is `locked`
+- `suggested_value`: Value to offer as a default the end-user may change: the one a third-party provider linked to the
+  account asserts, the most recently refreshed provider winning, or else the one the
+  [invitation](/functional/invitation#proposing-a-pre-assigned-value) the flow was started with proposes. The account
+  holds no proposed value until the end-user submits the step. Absent when neither suggests one, and when the claim is
+  `locked`
 - `locked`: Whether the [invitation](/functional/invitation#locking-a-pre-assigned-value) the flow was started with
   locks this claim. Draw a locked claim filled in with `value` and not editable. A claim can be locked here only for
   the account this flow's invitation signed up; an account the end-user signed in to has none locked
@@ -672,6 +700,10 @@ asking for them from the [session context](#session-context).
 - If `redirect_url` is present: No collectable claims, proceed to next step automatically
 - If `claims` array is present: User must provide or confirm the listed claims
 
+The flow leads the end-user to this step while a required claim holds no value, and while the invitation proposes a
+value the end-user has not answered yet. A proposal is answered once the step is submitted, with a value for the claim
+or without one, and it is no longer suggested after that.
+
 #### POST Request
 
 Saves claims collected from the user.
@@ -680,14 +712,15 @@ Saves claims collected from the user.
 
 ```json
 {
-  "phone": "+1234567890",
+  "phone_number": "+1234567890",
   "birthdate": "1990-01-15",
-  "address": null
+  "picture": null
 }
 ```
 
-The request accepts dynamic claim properties. Set a claim to `null` or omit it to indicate the user chose not to provide
-it.
+The request accepts dynamic claim properties. Set a claim to `null` or empty to record that the user chose not to
+provide it. A claim left out keeps what the account holds for it, except one the invitation proposes a value for that
+has not been answered yet: leaving it out answers it as `null` does, and the account holds no value for it.
 
 A claim the `GET` answers `locked` keeps its value whatever is sent: leaving it out, sending it `null` or empty, or
 sending any spelling the claim takes for the same value changes nothing. Another value is refused with a recoverable
@@ -716,7 +749,47 @@ sending any spelling the claim takes for the same value changes nothing. Another
 
 - Identifier claims are excluded (already collected during sign-in/sign-up)
 - Only claims within the user's consented scopes are returned
-- Pre-filled values from providers can be edited by the user; a `locked` claim's value cannot
+- Pre-filled values from providers or the invitation can be edited by the user; a `locked` claim's value cannot
+
+#### Picking a Time Zone or a Language
+
+A claim of type `timezone` or `locale` is picked from a list rather than typed. Both lists are read with the flow's
+`state`, like every other `GET` of this API, for one claim at a time:
+
+```http
+GET /api/v1/flow/claims/{claimId}/timezones?state=...
+GET /api/v1/flow/claims/{claimId}/locales?state=...
+```
+
+`timezones` answers the time zones the end-user may pick, ordered by `id`:
+
+```json
+[
+  { "id": "Europe/Paris", "offset": "+01:00" }
+]
+```
+
+- `id`: The time zone, as the [IANA database](https://www.iana.org/time-zones) names it. Send it as the claim's value
+- `offset`: Its offset from UTC at the time of the request, written `+HH:mm` or `-HH:mm`
+
+`locales` answers the languages the end-user may pick, ordered by `id`:
+
+```json
+[
+  { "id": "en-US", "name": "English (United States)" },
+  { "id": "fr", "name": "français" }
+]
+```
+
+- `id`: The language's BCP 47 tag, in the form the server stores it — `iw` is listed as `he`, and a language is listed
+  once. Send it as the claim's value
+- `name`: The language's name in the language itself, with its region where the tag names one, so the end-user finds
+  theirs whatever language the page is in. A language whose own name the server does not know is named in English
+
+Each list is the claim's [`allowed-values`](/technical/configuration/claim#claims-id) where it has some — for
+`timezones`, the ones the IANA database names, so an allowed offset such as `+01:00` is not listed. Otherwise
+`timezones` lists every time zone the server knows, and `locales` every language ISO 639-1 gives a two-letter code to,
+without a region. A `claimId` naming no enabled claim of the type is answered **404** `not_found`.
 
 ---
 
@@ -753,6 +826,7 @@ When validation is needed:
     ],
     "resend_date": "2026-02-14T10:43:30"
   },
+  "code_length": 6,
   "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
 }
 ```
@@ -773,7 +847,13 @@ When no validation needed (auto-skip):
   `email` claim, and `phone_number_claim` that they receive messages at the value of their `phone_number` claim
 - `resend_date`: ISO 8601 timestamp when the code can be resent. UTC, written with no zone offset
 
-Beside `code`, `cancel_url` lets the end-user leave — see [Leaving the Flow](#leaving-the-flow).
+Beside `code`:
+
+- `code_length`: How many digits the code has, as
+  [`advanced.validation-code.length`](/technical/configuration/advanced#advanced-validation-code) sets it, so the page
+  can draw one box per digit. A code sent before that setting changed keeps the length it was sent with: a new code
+  fits the boxes
+- `cancel_url`: lets the end-user leave — see [Leaving the Flow](#leaving-the-flow)
 
 **Behavior**:
 
@@ -1332,6 +1412,7 @@ sends nothing.
 {
   "login": "user@example.com",
   "resend_date": "2026-02-14T10:43:30",
+  "code_length": 6,
   "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
 }
 ```
@@ -1340,6 +1421,8 @@ sends nothing.
 - `resend_date`: When a new code can be asked for. UTC, written with no zone offset. Absent when
   `advanced.validation-code.resend-delay` is not configured: a new code can then be asked for once the last one has
   expired
+- `code_length`: How many digits the code has, as on the
+  [claims validation step](#get-validation-code). It is the same whether or not a code was sent
 - `cancel_url`: see [Leaving the Flow](#leaving-the-flow)
 - `redirect_url`: Set instead of every other field once a code has been accepted, or when no reset was asked for;
   follow it
@@ -1491,8 +1574,8 @@ points rather than assuming the next screen.
    POST /api/v1/flow/claims
    Authorization: State {state}
    ```
-    - GET returns all collectable claims with full metadata (`required`, `name`, `type`, `group`), collected values,
-      and suggested values — build the entire form from this single response
+    - GET returns all collectable claims with full metadata (`required`, `name`, `hint`, `type`, `group`,
+      `group_name`), collected values, and suggested values — build the entire form from this single response
     - May auto-redirect if no claims need collection
     - Pre-fill with `value` or `suggested_value` from GET response
     - POST collected values

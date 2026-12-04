@@ -448,10 +448,10 @@ Requires the `admin:config:read` scope.
 | Field | Type | Sortable | Searchable |
 |---|---|---|---|
 | `audience_id` | `enum` — the audiences this deployment configures | Yes | — |
-| `data_type` | `enum` — `boolean`, `date`, `email`, `json`, `number`, `phone_number`, `string`, `timezone` | Yes | — |
+| `data_type` | `enum` — `boolean`, `date`, `email`, `json`, `locale`, `number`, `phone_number`, `string`, `timezone` | Yes | — |
 | `enabled` | `boolean` | Yes | — |
 | `generated` | `boolean` | Yes | — |
-| `group` | `enum` — `identity`, `address` | Yes | — |
+| `group` | `enum` — the standard groups `identity`, `about`, `contact`, `links`, `address`, `locale`, then each group this deployment declares | Yes | — |
 | `id` | `string` | — | Yes |
 | `kind` | `enum` — `personal`, `application` | Yes | — |
 | `origin` | `enum` — `openid`, `custom` | Yes | — |
@@ -530,7 +530,7 @@ Requires the `admin:config:read` scope.
 
 - `claims`: Array of claim records
     - `id`: Unique claim identifier, as defined in configuration
-    - `type`: The claim's [data type](/functional/claims#what-a-claim-can-hold). Possible values: `"boolean"` | `"date"` | `"email"` | `"json"` | `"number"` | `"phone_number"` | `"string"` | `"timezone"`
+    - `type`: The claim's [data type](/functional/claims#what-a-claim-can-hold). Possible values: `"boolean"` | `"date"` | `"email"` | `"json"` | `"locale"` | `"number"` | `"phone_number"` | `"string"` | `"timezone"`
     - `origin`: Where the claim is defined. Possible values: `"openid"` (OpenID Connect specification) | `"custom"` (defined by the operator in configuration)
     - `kind`: Whose the claim's value is, as configured with [`kind`](/technical/configuration/claim#claims-id-kind). Possible values: `"personal"` (the person's, collected from them and written by a client only within its own audience) | `"application"` (an application's, which a backend answers for and the person is never asked to type). Null for a claim this server generates, which is nobody's to write
     - `enabled`: Whether this claim is in use. A disabled claim is collected, written, read and published nowhere — it is still listed here, and the values already collected for it are kept and served again if it is re-enabled
@@ -538,7 +538,7 @@ Requires the `admin:config:read` scope.
     - `identifier`: Whether this claim is configured as an [identifier claim](/technical/configuration/authorization#auth), used for password login and, where [account merging](/functional/authentication#account-merging) is enabled, to find the account a provider sign-in belongs to
     - `allowed_values`: Array of accepted values. Absent when the claim accepts any value
     - A claim's [`max-size`](/technical/configuration/claim#claims-id) is not published
-    - `group`: Grouping identifier. Possible values: `"identity"` | `"address"`. Absent when the claim belongs to no group
+    - `group`: The [group](/functional/claims#claim-groups) the flow shows the claim under: one of the standard groups `"identity"` | `"about"` | `"contact"` | `"links"` | `"address"` | `"locale"`, or a group the configuration declares. Absent when the claim belongs to no group
     - `published_in`: Places this claim is [exposed in](/functional/claims#where-a-claim-is-exposed) for
       every authorization alike, as configured with
       [`published-in`](/technical/configuration/claim#claims-id-published-in). Possible values:
@@ -1041,15 +1041,17 @@ are excluded — their status is represented by the `verified_at` field on the p
 |---|---|---|---|
 | `claim_id` | `enum` — the claims this deployment configures | — | Yes |
 | `collected` | `boolean` — whether a value has been collected | Yes | — |
-| `data_type` | `enum` — `boolean`, `date`, `email`, `json`, `number`, `phone_number`, `string`, `timezone` | Yes | — |
+| `data_type` | `enum` — `boolean`, `date`, `email`, `json`, `locale`, `number`, `phone_number`, `string`, `timezone` | Yes | — |
 | `generated` | `boolean` | Yes | — |
+| `group` | `enum` — the groups [List Claims](#list-claims) names | Yes | — |
 | `identifier` | `boolean` | Yes | — |
 | `origin` | `enum` — `openid`, `custom` | Yes | — |
 | `required` | `boolean` | Yes | — |
 | `value` | `string` — the collected value | — | Yes |
 | `verified` | `boolean` — whether the claim has been verified | Yes | — |
 
-`value` is absent for a claim that has not been collected, so it also admits `is_null`. Every criterion and `q` read a
+`group` and `value` may be absent, so both also admit `is_null`; `value` is absent for a claim that has not been
+collected. Every criterion and `q` read a
 [`json`](/technical/configuration/claim#claims-id-type) claim as having no `value`, whatever it holds — so
 `value.is_null=true` keeps one that holds a document — and `collected=true` is how one holding a value is found.
 
@@ -1103,7 +1105,7 @@ are excluded — their status is represented by the `verified_at` field on the p
     - `origin`: Where the claim is defined. Possible values: `"openid"` (OpenID Connect specification) | `"custom"` (defined by the operator in configuration)
     - `required`: Whether the end-user must provide this claim
     - `identifier`: Whether this claim is configured as an identifier claim
-    - `group`: Grouping identifier. Possible values: `"identity"` | `"address"`. Absent when the claim belongs to no group
+    - `group`: The [group](/functional/claims#claim-groups) the flow shows the claim under, with the values [List Claims](#list-claims) names. Absent when the claim belongs to no group
     - `collected_at`: When the value was collected. Absent when no value has been collected
     - `verified_at`: When the value was verified. Absent when the claim has not been verified
 - `page`: Current page number
