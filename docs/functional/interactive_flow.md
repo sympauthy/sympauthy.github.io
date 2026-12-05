@@ -81,11 +81,39 @@ Some steps can be skipped automatically. For instance, if the user signed in via
 supplied their email address, there is nothing to collect — the server skips straight past the claim collection screen.
 The UI does not need any logic to decide this: it just follows the pointer and ends up at the right place.
 
-The user cannot step out of that order. A page opened out of order — a stale tab, a form submitted twice, the
-browser's Back button — sends them to the step they stand on, and what was sent from the wrong page is not applied: a
-password typed there is not checked, a code is not sent. Only the links a page offers while its step is still open,
-such as "Create an account" on the sign-in page, lead elsewhere. The
-[Flow API](/technical/api/flow#the-step-the-session-stands-on) lists them.
+The user leaves that order only by a way the page they stand on offers: a link it offers while its step is still
+open, such as "Create an account" on the sign-in page, or its way [back to the step
+before](#going-back-to-the-step-before). The [Flow API](/technical/api/flow#the-step-the-session-stands-on) lists the
+links. Any other page opened out of order — a stale tab, a form submitted twice, a page the browser's Back button
+shows again — sends them to the step they stand on, and what was sent from the wrong page is not applied: a password
+typed there is not checked, a code is not sent.
+
+### Going back to the step before
+
+Most pages offer the user a way back to the step before. Going back undoes what they did on that step, and shows them
+its page again: the account they signed in to, the approval they gave, the second factor they passed, the password
+reset they asked for. What that action brought into the flow goes with it — the second factor a sign-in called for,
+the [proof and the link](#linking-a-third-party-provider) a provider sign-in added when it met an existing account —
+and what the next action calls for is worked out afresh. A step the user did nothing on, such as a choice of second
+factor that was never shown because there was only one, is passed over.
+
+Going back past a sign-up deletes the account it created, and the user can sign up again with the same identifier.
+What the user gave on the claims page stays on the account: going back to that page shows it filled in, to be
+submitted again.
+
+No way back is offered:
+
+- **On the first step of the flow.** Before it there is only whoever started the flow, and
+  [leaving](#cancelling-the-flow) is the way back to them.
+- **Between the sign-in, the sign-up and the password reset reached from the sign-in.** They are a choice between ways
+  in, and each page links to the others.
+- **Past a change to the account**: a second factor enrolled, or a provider linked. Undoing either is not a page's way
+  back; a user who wants out cancels.
+
+Going back never changes the account a flow started [on the user's
+behalf](#an-action-started-on-the-user-s-behalf) is for. A way back sent from a page the flow has since left — a
+second tab, or a click sent twice — undoes nothing, and the user is sent to the step they stand on. A custom UI is
+handed the way back by the [Flow API](/technical/api/flow#going-back).
 
 ## The steps of a sign-in
 
@@ -247,7 +275,8 @@ before returning the user to the application.
 A link also starts on its own, in the middle of a sign-in, where
 [account merging](/functional/authentication#account-merging) is enabled and the user signs in with a provider whose
 identifier claims belong to an existing account. There is no confirmation then: the sign-in step names the provider
-about to be linked, signing in to the account is the approval, and leaving the flow the refusal. The user goes through
+about to be linked, signing in to the account is the approval, and leaving the flow the refusal; going back drops the
+link and returns the user to the sign-in, to sign in another way. The user goes through
 the provider a second time, and it must return the identity they first signed in with — another account at that
 provider is refused, and they can try again with the right one. The sign-in then carries on as that account.
 
