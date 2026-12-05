@@ -110,8 +110,8 @@ The endpoints served beside a step:
 | [Re-authentication](#re-authentication)                  | A provider's authorize endpoint                                                                                                                    |
 | [Sign-up](#_2-sign-up-endpoint)                          | Sign-in, where the flow declares no [`sign-up`](/technical/configuration/authorization#flows-id) page; Request a Code; a provider's authorize endpoint |
 | [Enter the Code](#enter-the-code) of a password reset    | Sign-in, except under an [invitation](/functional/invitation) whose flow declares a `sign-up` page; sign-up; Request a Code; a provider's authorize endpoint |
-| The [MFA router](#mfa-router), offering an enrollment    | [TOTP Enrollment](#totp-enrollment); [MFA Skip](#mfa-skip)                                                                                         |
-| The MFA router, challenging                              | [TOTP Challenge](#totp-challenge)                                                                                                                  |
+| The [MFA enrollment selection](#mfa-enrollment-selection) | [TOTP Enrollment](#totp-enrollment); [MFA Skip](#mfa-skip)                                                                                        |
+| The [MFA challenge selection](#mfa-challenge-selection)  | [TOTP Challenge](#totp-challenge)                                                                                                                  |
 | [Claims validation](#_5-claims-validation-endpoints)     | The [claims endpoint](#_4-claims-endpoint)                                                                                                         |
 
 Every other step serves its own endpoint only, so a page left behind once its step is completed is sent on too.
@@ -119,8 +119,8 @@ Every other step serves its own endpoint only, so a page left behind once its st
 An endpoint's own refusals still apply on its step: a sign-up the client's [audience](/functional/audience) does not
 allow, a reset the flow does not offer. A `media` the [claims validation endpoints](#_5-claims-validation-endpoints) do
 not know is refused on any step. A session that has ended is answered as the endpoint describes, not sent to a step: a
-redirect, or a **400** `ctrl.flow.not_ongoing` from the resends and the `GET`s of the MFA router, TOTP enrollment and
-TOTP challenge.
+redirect, or a **400** `ctrl.flow.not_ongoing` from the resends and the `GET`s of the MFA enrollment and challenge
+selections, TOTP enrollment and TOTP challenge.
 
 #### Error Format
 
@@ -1020,59 +1020,95 @@ session stands on, and the flow session stays on its current step so the caller 
 **Purpose**: Handles multi-factor authentication during the interactive flow. These endpoints are only active when at
 least one MFA method is enabled in the [configuration](/technical/configuration/authorization#mfa).
 
-#### MFA Router
+A session reaches its second factor on one of two selection steps. The server sends the browser to the page the
+[flow](/technical/configuration/authorization#flows-id) declares for the step, and that page calls the step's route:
 
-**Path**: `/api/v1/flow/mfa`
+| Step                                                   | Flow page                      | The session stands on it when                                                                                                                                   |
+|--------------------------------------------------------|--------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [MFA enrollment selection](#mfa-enrollment-selection)  | `mfa-selection-for-enrollment` | The account has no MFA method enrolled, and it signed up in this flow, `mfa.required` is `true`, or the flow is an [MFA enrollment](/technical/api/client#start-mfa-enrollment) a client or an administrator started |
+| [MFA challenge selection](#mfa-challenge-selection)    | `mfa-selection-for-challenge`  | The account has an MFA method enrolled, once it is signed in or [re-authenticated](#re-authentication)                                                          |
+
+An account signing in with no method enrolled while `mfa.required` is `false` stands on neither: the flow goes on to the
+next step.
+
+#### MFA Enrollment Selection
+
+**Path**: `/api/v1/flow/mfa/enrollment`
 
 **Method**: GET
 
 **Authentication**: Requires `?state=` query parameter
 
-**Purpose**: Determines the next MFA step based on the server configuration and the user's enrollment state. The UI
-should call this endpoint and follow the returned redirect.
+**Purpose**: Returns the MFA methods the end-user can enroll, or the `redirect_url` of the one method to enroll.
 
 **Routing Logic**:
 
-| `mfa.required` | Methods enrolled  | Behavior                                              |
-|----------------|-------------------|-------------------------------------------------------|
-| `false`        | None              | Method selection with enrollment offers + skip option |
-| `true`         | None              | Auto-redirect to TOTP enrollment                      |
-| any            | Exactly one       | Auto-redirect to challenge for that method            |
-| any            | Multiple (future) | Method selection without skip                         |
+| The enrollment                                                                                       | Response                                                                       |
+|------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
+| Is optional: `mfa.required` is `false`, and no client or administrator started the flow              | `methods`, `skip_redirect_url` and `cancel_url`                                |
+| Is not optional                                                                                      | Only `redirect_url`, to the flow's `mfa-totp-enroll` page                     |
 
 **Response Format**:
 
-When the step can be auto-skipped or auto-redirected:
-
-```json
-{
-  "redirect_url": "/api/v1/flow/mfa/totp/enroll?state=..."
-}
-```
-
-When method selection is needed:
+When the enrollment is optional:
 
 ```json
 {
   "methods": [
     {
       "method": "totp",
-      "redirect_url": "/api/v1/flow/mfa/totp/enroll?state=..."
+      "redirect_url": "https://auth.example.com/flow/mfa/totp/enroll?state=..."
     }
   ],
-  "skip_redirect_url": "/api/v1/flow/mfa/skip?state=...",
+  "skip_redirect_url": "https://auth.example.com/api/v1/flow/mfa/enrollment/skip?state=...",
   "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
+}
+```
+
+When it is not:
+
+```json
+{
+  "redirect_url": "https://auth.example.com/flow/mfa/totp/enroll?state=..."
 }
 ```
 
 **Properties**:
 
-- `redirect_url`: URL to redirect to (enrollment, challenge, or next step)
-- `methods`: Array of the available MFA methods (only when user must choose or may enrol). Each entry carries the
-  method's `method` — `totp` is the only one today — and the `redirect_url` of its enrollment or challenge step
-- `skip_redirect_url`: URL to skip MFA (only present when `mfa.required` is `false` **and** the user has not enrolled in
-  any MFA method)
+- `redirect_url`: The page to send the browser to instead of rendering a choice: the flow's `mfa-totp-enroll` page, or
+  the step the session [stands on](#the-step-the-session-stands-on) when it is not this one. When set, every other
+  property is absent.
+- `methods`: The MFA methods the end-user can choose between. Each entry carries the method's `method` — `totp` is the
+  only one today — and the `redirect_url` of its enrollment page.
+- `skip_redirect_url`: The [MFA Skip](#mfa-skip) URL. Present only when the enrollment is optional.
 - `cancel_url`: The link leaving the flow, beside `methods` — see [Leaving the Flow](#leaving-the-flow)
+
+#### MFA Challenge Selection
+
+**Path**: `/api/v1/flow/mfa/challenge`
+
+**Method**: GET
+
+**Authentication**: Requires `?state=` query parameter
+
+**Purpose**: Returns the MFA methods the end-user can prove themselves with, or the `redirect_url` of the one method
+they hold. The challenge cannot be skipped: the response never carries `skip_redirect_url`.
+
+**Routing Logic**:
+
+| Methods enrolled | Response                                                     |
+|------------------|--------------------------------------------------------------|
+| One              | Only `redirect_url`, to the flow's `mfa-totp-challenge` page |
+| More than one    | `methods` and `cancel_url`                                   |
+
+**Response Format**: The same properties as the [MFA enrollment selection](#mfa-enrollment-selection), without
+`skip_redirect_url`; each entry of `methods` carries the `redirect_url` of its challenge page.
+
+```json
+{
+  "redirect_url": "https://auth.example.com/flow/mfa/totp?state=..."
+}
+```
 
 #### TOTP Enrollment
 
@@ -1196,17 +1232,17 @@ attempt: the answer is the `redirect_url` of the step the session stands on.
 
 #### MFA Skip
 
-**Path**: `/api/v1/flow/mfa/skip`
+**Path**: `/api/v1/flow/mfa/enrollment/skip`
 
 **Method**: GET
 
 **Authentication**: Requires `?state=` query parameter
 
-**Purpose**: Marks MFA as passed without completing a challenge. The page offers it as the `skip_redirect_url` of the
-[MFA router](#mfa-router) and the browser navigates to it.
+**Purpose**: Marks MFA as passed without enrolling a method. The page offers it as the `skip_redirect_url` of the
+[MFA enrollment selection](#mfa-enrollment-selection) and the browser navigates to it.
 
-**Response**: HTTP 303 redirect to the next step. It skips only while the session stands on the MFA router offering an
-enrollment — a step an account already enrolled in a method never stands on. There, the flow fails and the browser is
+**Response**: HTTP 303 redirect to the next step. It skips only while the session stands on the MFA enrollment
+selection — a step an account already enrolled in a method never stands on. There, the flow fails and the browser is
 sent to the [error page](#_9-error-endpoint) when `mfa.required` is `true`, or when the flow is an
 [MFA enrollment](/technical/api/client#start-mfa-enrollment) a client or an administrator started. Anywhere else it
 skips nothing, and the 303 leads to the page of the step the session
@@ -1618,13 +1654,16 @@ points rather than assuming the next screen.
 3. **Multi-Factor Authentication** (if MFA is enabled)
 
    ```http
-   GET /api/v1/flow/mfa?state={state}
+   GET /api/v1/flow/mfa/enrollment?state={state}
+   GET /api/v1/flow/mfa/challenge?state={state}
    ```
-    - Follow the returned `redirect_url` — it points to enrollment, challenge, or the next step
-    - If redirected to enrollment: display QR code and secret from `GET /api/v1/flow/mfa/totp/enroll`, then POST the
+    - When the account calls for a second factor, the step that signed it in answers the `redirect_url` of the flow's
+      `mfa-selection-for-enrollment` or `mfa-selection-for-challenge` page; each calls its own route above
+    - Follow the returned `redirect_url` — it points to the TOTP enrollment or challenge page
+    - On the enrollment page: display QR code and secret from `GET /api/v1/flow/mfa/totp/enroll`, then POST the
       confirmation code
-    - If redirected to challenge: display code input, POST to `/api/v1/flow/mfa/totp`
-    - If method selection is returned: show available methods and optional skip button
+    - On the challenge page: display code input, POST to `/api/v1/flow/mfa/totp`
+    - If `methods` is returned: show the available methods, and a skip button when `skip_redirect_url` is present
 
 4. **Collect Additional Claims**
    ```http
@@ -1671,10 +1710,10 @@ to the sign-in page):
    → Returns: {"password": {...}, "providers": [...], "sign_up_redirect_url": "/sign-up?state=abc123"}
    ↓
 2. POST /api/v1/flow/sign-in   [Authorization: State abc123]
-   → Returns: {"redirect_url": "/api/v1/flow/mfa?state=abc123"}
+   → Returns: {"redirect_url": "/flow/mfa?state=abc123"}   (the flow's mfa-selection-for-challenge page)
    ↓
-3. GET /api/v1/flow/mfa?state=abc123
-   → Returns: {"redirect_url": "/api/v1/flow/mfa/totp?state=abc123"}
+3. GET /api/v1/flow/mfa/challenge?state=abc123
+   → Returns: {"redirect_url": "/flow/mfa/totp?state=abc123"}   (the flow's mfa-totp-challenge page)
    ↓
 4. POST /api/v1/flow/mfa/totp   [Authorization: State abc123]   {"code": "123456"}
    → Returns: {"redirect_url": "/api/v1/flow/claims?state=abc123"}
@@ -1712,11 +1751,11 @@ ends at the client's return page:
      (re-authentication: only this account's own methods, and no "Create an account" link)
    ↓
 4. POST /api/v1/flow/sign-in   [Authorization: State def456]
-   → Returns: {"redirect_url": "/api/v1/flow/mfa?state=def456"}
+   → Returns: {"redirect_url": "/flow/mfa?state=def456"}   (the flow's mfa-selection-for-challenge page)
      (credentials for a different account would be rejected here with a recoverable error)
    ↓
-5. GET /api/v1/flow/mfa?state=def456
-   → Returns: {"redirect_url": "/api/v1/flow/mfa/totp?state=def456"}
+5. GET /api/v1/flow/mfa/challenge?state=def456
+   → Returns: {"redirect_url": "/flow/mfa/totp?state=def456"}   (the flow's mfa-totp-challenge page)
    ↓
 6. POST /api/v1/flow/mfa/totp   [Authorization: State def456]   {"code": "123456"}
    → Returns: {"redirect_url": "/api/v1/flow/providers/google/authorize?state=def456"}
