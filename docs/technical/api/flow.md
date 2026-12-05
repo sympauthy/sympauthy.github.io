@@ -60,6 +60,8 @@ Operation Complete → Determine Next Step → Return redirect_url
 The `redirect_url` property will be present in responses when:
 
 - The user has completed the current step and should proceed to the next one
+- The session stands on another step than the one the request was sent to — see
+  [The Step the Session Stands On](#the-step-the-session-stands-on)
 - An unrecoverable error occurred (e.g., the session expired)
 - The flow is complete and the user should be redirected back to the client application
 
@@ -78,9 +80,47 @@ Endpoints return one of two response patterns:
     - When `redirect_url` is **present**: User must be redirected (step can be skipped)
     - When `redirect_url` is **absent**: User must complete an action on the current step
 
-The `GET` steps that render sign-in and sign-up return either the step's config **or** a `redirect_url`. When
-`redirect_url` is present every config field is absent, so check `redirect_url` first and only read the config fields
-when it is absent. Throughout this API, a field with no value is left out of the response rather than sent as `null`.
+Every step's `GET` returns either the step's config **or** a `redirect_url`. When `redirect_url` is present every config
+field is absent, so check `redirect_url` first and only read the config fields when it is absent. Throughout this API,
+a field with no value is left out of the response rather than sent as `null`.
+
+#### The Step the Session Stands On
+
+A running session stands on one step at a time: the first one the end-user has yet to complete. An endpoint answers it
+only while it stands on that endpoint's own step, or on a step the endpoint is served beside — the links a page offers
+while its step is still open, such as the sign-in page's "Create an account". Anywhere else the endpoint applies
+nothing, and sends the end-user to the step the session stands on:
+
+| Endpoint                                                                                    | Answers off its step                                                                                         |
+|---------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------|
+| A `GET`                                                                                     | Only the `redirect_url` of the step the session stands on; every other field is absent                       |
+| A `POST`                                                                                    | That `redirect_url`, having written nothing, sent nothing, checked no credential and counted no sign-in attempt |
+| The [MFA skip](#mfa-skip) and a provider's [authorize endpoint](#authorize-endpoint)        | A **303** to the page of the step the session stands on                                                       |
+| The resends of a [validation code](#resend-validation-code) and of [a reset code](#resend-the-code) | `resent: false`                                                                                       |
+
+A stale tab, a form submitted twice or a page opened out of order is therefore sent where the session stands rather
+than refused. Follow the `redirect_url` a `POST` answers as you follow a `GET`'s: it may lead to the step the end-user
+already completed the form for.
+
+The endpoints served beside a step:
+
+| The session stands on                                    | Also served                                                                                                                                        |
+|----------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| [Sign-in](#_1-sign-in-endpoint)                          | [Sign-up](#_2-sign-up-endpoint); [Request a Code](#request-a-code); a provider's [authorize endpoint](#authorize-endpoint)                          |
+| [Re-authentication](#re-authentication)                  | A provider's authorize endpoint                                                                                                                    |
+| [Sign-up](#_2-sign-up-endpoint)                          | Sign-in, where the flow declares no [`sign-up`](/technical/configuration/authorization#flows-id) page; Request a Code; a provider's authorize endpoint |
+| [Enter the Code](#enter-the-code) of a password reset    | Sign-in, except under an [invitation](/functional/invitation) whose flow declares a `sign-up` page; sign-up; Request a Code; a provider's authorize endpoint |
+| The [MFA router](#mfa-router), offering an enrollment    | [TOTP Enrollment](#totp-enrollment); [MFA Skip](#mfa-skip)                                                                                         |
+| The MFA router, challenging                              | [TOTP Challenge](#totp-challenge)                                                                                                                  |
+| [Claims validation](#_5-claims-validation-endpoints)     | The [claims endpoint](#_4-claims-endpoint)                                                                                                         |
+
+Every other step serves its own endpoint only, so a page left behind once its step is completed is sent on too.
+
+An endpoint's own refusals still apply on its step: a sign-up the client's [audience](/functional/audience) does not
+allow, a reset the flow does not offer. A `media` the [claims validation endpoints](#_5-claims-validation-endpoints) do
+not know is refused on any step. A session that has ended is answered as the endpoint describes, not sent to a step: a
+redirect, or a **400** `ctrl.flow.not_ongoing` from the resends and the `GET`s of the MFA router, TOTP enrollment and
+TOTP challenge.
 
 #### Error Format
 
@@ -308,11 +348,11 @@ specific to the client that initiated the authorize flow and to the current inte
     - `id`: Provider identifier
     - `name`: Display name of the provider, as configured
 - `cancel_url`: The link leaving the flow — see [Leaving the Flow](#leaving-the-flow)
-- `redirect_url`: Set when the user should **not** be on the sign-in step — e.g. an
-  [invitation](/functional/invitation) flow (→ sign-up page) or an already-authenticated user with nothing left to
-  prove (→ next step). When set, every other field is absent; follow it instead of rendering the form. A
-  [re-authentication](#re-authentication) is never redirected, whether or not the session has a user yet: the config
-  is returned and the form must be rendered
+- `redirect_url`: Set when the session [stands on a step](#the-step-the-session-stands-on) the sign-in is not served
+  on — e.g. the sign-up of an [invitation](/functional/invitation) flow, or a step after the end-user signed in. When
+  set, every other field is absent; follow it instead of rendering the form. A [re-authentication](#re-authentication)
+  stands on this step although the session may already hold an account: the config is returned and the form must be
+  rendered
 
 #### POST Request
 
@@ -346,6 +386,9 @@ Validates user credentials and establishes an authenticated session.
 2. Identifies user by matching login against the configured `identifier_claims`
 3. Returns redirect to next step (typically claims collection or flow completion)
 
+A password posted while the session [stands on a step](#the-step-the-session-stands-on) the sign-in is not served on is
+not checked: it is neither refused nor counted as a sign-in attempt, and the answer is the `redirect_url` of that step.
+
 #### Re-authentication
 
 This endpoint does not only sign in whoever comes. It also renders the **re-authentication** step — the gate that
@@ -376,7 +419,7 @@ in a re-authentication:
 - **`POST` refuses a different account.** Credentials that are valid for another user are rejected with a
   **recoverable** **400** `flow.reauthentication.wrong_account` rather than switching the session to that user, and the
   [provider endpoints](#_3-providers-endpoints) refuse a provider identity not linked to it with
-  `flow.reauthentication.provider_not_linked`. Handle it like a wrong password: show the message on the same screen and
+  `provider.not_linked`. Handle it like a wrong password: show the message on the same screen and
   let the end-user retry as the account the flow is about.
 - **An enrolled second factor is challenged again.** When the account has an MFA method enrolled, the `redirect_url`
   returned by a successful `POST` leads to the [MFA challenge](#_6-mfa-endpoints), so the proof is at least as strong
@@ -443,8 +486,9 @@ why it carries no `sign_in_redirect_url`:
   when sign-in is allowed, and therefore **absent during an [invitation](/functional/invitation) flow** (invitations do
   not allow signing into an existing account)
 - `cancel_url`: The link leaving the flow — see [Leaving the Flow](#leaving-the-flow)
-- `redirect_url`: Set when the user should **not** be on the sign-up step — e.g. sign-up is disabled for the audience
-  (→ sign-in page) or an already-authenticated user (→ next step). When set, every other field is absent
+- `redirect_url`: Set when the client's [audience](/functional/audience) does not allow signing up, or the session
+  [stands on a step](#the-step-the-session-stands-on) the sign-up is not served on, such as a step after the end-user
+  signed in. It leads to the step the session stands on. When set, every other field is absent
 
 #### POST Request
 
@@ -549,7 +593,11 @@ invitation itself stays pending, and reusing it fails the same way, so whoever c
 
 **Authentication**: Requires valid `state` parameter
 
-**Response**: HTTP 303 redirect to the provider's authorization page
+**Response**: HTTP 303 redirect to the provider's authorization page. The end-user is sent to a provider only from the
+sign-in, the sign-up, the code of a password reset, a [re-authentication](#re-authentication) and the provider link a
+flow carries; from any other step — a step after the end-user signed in, for one — the 303 leads to the page of the
+step the session stands on, and nothing is authorized. See
+[The Step the Session Stands On](#the-step-the-session-stands-on).
 
 **Parameters**:
 
@@ -557,8 +605,8 @@ invitation itself stays pending, and reusing it fails the same way, so whoever c
 
 **Errors**: a **400** in the [error format](#error-format) with
 
-- `flow.reauthentication.provider_not_linked` — the end-user is [re-authenticating](#re-authentication), and
-  `providerId` is not linked to the account they must prove
+- `provider.not_linked` — the end-user is [re-authenticating](#re-authentication), and `providerId` is not linked to
+  the account they must prove
 - `flow.link_provider.wrong_provider` — the flow links a provider, and `providerId` is not the one it links
 
 #### Callback Endpoint
@@ -599,8 +647,8 @@ from [`flow.sign_up.locked_claim_taken`](#post-request-1).
 
 **Errors**: a **400** in the [error format](#error-format) with
 
-- `flow.reauthentication.provider_not_linked` — the end-user is [re-authenticating](#re-authentication), and the
-  identity the provider returned is not linked to the account they must prove
+- `provider.not_linked` — the end-user is [re-authenticating](#re-authentication), and the identity the provider
+  returned is not linked to the account they must prove
 - `flow.link_provider.wrong_subject` — the flow links the identity the end-user first signed in with, and the provider
   returned another account; going through the provider again with the first one carries on
 - `user.create_with_provider.subject_taken` — the identity was linked to another account meanwhile; signing in with the
@@ -949,7 +997,8 @@ When resend was blocked (anti-spam):
 **Properties**:
 
 - `media`: Media type for the resent code
-- `resent`: Whether a new code was actually sent
+- `resent`: Whether a new code was actually sent. Always `false` while the session
+  [stands on another step](#the-step-the-session-stands-on) than claims validation
 - `code`: New code information (only present if `resent` is `true`)
 
 **Workflow**:
@@ -959,8 +1008,8 @@ When resend was blocked (anti-spam):
 3. If blocked: Return `resent: false` to prevent spam
 
 **Supported Media Types**: `email`, `sms`. The values are case-sensitive: any other `media` — including an
-uppercase `EMAIL` — is refused with a recoverable **400** `flow.claim_validation.unknown_media`, and the flow session
-stays on the current step so the caller can submit a supported one.
+uppercase `EMAIL` — is refused with a recoverable **400** `flow.claim_validation.unknown_media`, whatever step the
+session stands on, and the flow session stays on its current step so the caller can submit a supported one.
 
 ---
 
@@ -1036,13 +1085,13 @@ authenticator app, then confirms by entering the first valid code.
 
 ##### GET Request
 
-Returns the enrollment data needed to register the TOTP secret with an authenticator app.
+Returns the enrollment data needed to register the TOTP secret with an authenticator app, **or** a `redirect_url`.
 
 **Response Format**:
 
 ```json
 {
-  "otpauth_uri": "otpauth://totp/SympAuthy:user@example.com?secret=JBSWY3DPEHPK3PXP&issuer=SympAuthy",
+  "uri": "otpauth://totp/SympAuthy:user@example.com?secret=JBSWY3DPEHPK3PXP&issuer=SympAuthy",
   "secret": "JBSWY3DPEHPK3PXP",
   "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
 }
@@ -1050,10 +1099,13 @@ Returns the enrollment data needed to register the TOTP secret with an authentic
 
 **Properties**:
 
-- `otpauth_uri`: A URI following the `otpauth://` scheme that can be rendered as a QR code. Scanning this QR code with
+- `uri`: A URI following the `otpauth://` scheme that can be rendered as a QR code. Scanning this QR code with
   an authenticator app registers the secret automatically.
 - `secret`: The base32-encoded TOTP secret, displayed for users who prefer to enter it manually.
 - `cancel_url`: The link leaving the flow — see [Leaving the Flow](#leaving-the-flow).
+- `redirect_url`: Set when the session [stands on a step](#the-step-the-session-stands-on) the enrollment is not served
+  on, such as the [TOTP challenge](#totp-challenge) of an account already enrolled. When set, `uri`, `secret` and
+  `cancel_url` are absent: no secret is handed out, so follow it.
 
 ##### POST Request
 
@@ -1084,6 +1136,9 @@ as passed for the current session.
 4. On success: enrollment is confirmed, MFA is marked as passed, redirect to next step
 5. On failure: recoverable error, user can retry
 
+A code posted while the session stands on a step the enrollment is not served on confirms nothing and passes no second
+factor: the answer is the `redirect_url` of the step the session stands on.
+
 #### TOTP Challenge
 
 **Path**: `/api/v1/flow/mfa/totp`
@@ -1095,7 +1150,7 @@ subsequent sign-ins.
 
 ##### GET Request
 
-Returns what the challenge screen shows beside the code input: the client asking, and the link leaving the flow.
+Returns what the challenge screen shows beside the code input: the link leaving the flow, **or** a `redirect_url`.
 
 **Response Format**:
 
@@ -1108,6 +1163,8 @@ Returns what the challenge screen shows beside the code input: the client asking
 **Properties**:
 
 - `cancel_url`: The link leaving the flow — see [Leaving the Flow](#leaving-the-flow).
+- `redirect_url`: Set when the session [stands on a step](#the-step-the-session-stands-on) the challenge is not served
+  on, such as one after the second factor was passed. When set, `cancel_url` is absent; follow it.
 
 ##### POST Request
 
@@ -1134,6 +1191,9 @@ Returns what the challenge screen shows beside the code input: the client asking
 3. On success: MFA is marked as passed, redirect to next step
 4. On failure: recoverable error, user can retry
 
+A code posted while the session stands on a step the challenge is not served on is not checked, nor counted as an
+attempt: the answer is the `redirect_url` of the step the session stands on.
+
 #### MFA Skip
 
 **Path**: `/api/v1/flow/mfa/skip`
@@ -1142,17 +1202,15 @@ Returns what the challenge screen shows beside the code input: the client asking
 
 **Authentication**: Requires `?state=` query parameter
 
-**Purpose**: Marks MFA as passed without completing a challenge. This endpoint is only available when `mfa.required` is
-`false` **and** the user has not enrolled in any MFA method. Calling it when `mfa.required` is `true`, or when the user
-has already enrolled in at least one MFA method, returns an error.
+**Purpose**: Marks MFA as passed without completing a challenge. The page offers it as the `skip_redirect_url` of the
+[MFA router](#mfa-router) and the browser navigates to it.
 
-**Response Format**:
-
-```json
-{
-  "redirect_url": "/api/v1/flow/claims?state=..."
-}
-```
+**Response**: HTTP 303 redirect to the next step. It skips only while the session stands on the MFA router offering an
+enrollment — a step an account already enrolled in a method never stands on. There, the flow fails and the browser is
+sent to the [error page](#_9-error-endpoint) when `mfa.required` is `true`, or when the flow is an
+[MFA enrollment](/technical/api/client#start-mfa-enrollment) a client or an administrator started. Anywhere else it
+skips nothing, and the 303 leads to the page of the step the session
+[stands on](#the-step-the-session-stands-on).
 
 ---
 
@@ -1455,7 +1513,8 @@ An accepted code signs the end-user in, and the `redirect_url` leads to the `res
 ```
 
 - `resent`: Whether a new code was asked for. `false` before `resend_date`, once a code has been accepted, and when
-  no reset was asked for. It is the same whether or not an account holds the identifier
+  no reset was asked for. It is the same whether or not an account holds the identifier. While the session
+  [stands on another step](#the-step-the-session-stands-on) than this one, it is `false` and `resend_date` is absent
 - `resend_date`: When another can be asked for, as on `GET`
 
 #### Choose the New Password
@@ -1688,8 +1747,11 @@ The Flow API implements two types of error handling:
 **Unrecoverable Errors** (HTTP 303 redirect):
 
 - Session expired, configuration error, etc.
-- A replayed or stale step submission (a step resent, or a form submitted twice against an already-advanced session) —
-  see [Replay protection on the interactive flow](/technical/security#replay-protection-on-the-interactive-flow)
+- Two requests applying the same step at the same moment, such as a form submitted twice before the first answer came
+  back: the one that loses fails the session — see
+  [Replay protection on the interactive flow](/technical/security#replay-protection-on-the-interactive-flow). A
+  request reaching a step the session has already left is not an error: it is
+  [sent to the step the session stands on](#the-step-the-session-stands-on)
 - A request on an authorization that already completed — a reload, the back button, a second tab. The authorization
   code went to the request that completed the authorization and is never handed out again, so the later request reaches
   the error page with `auth.interactive_flow_session.already_completed`, and the flow restarts from the client
@@ -1701,7 +1763,9 @@ The Flow API implements two types of error handling:
 
 ### Best Practices
 
-1. **Always follow redirects**: The server controls flow progression through `redirect_url`
+1. **Always follow redirects**: The server controls flow progression through `redirect_url`, on every answer, a
+   `POST`'s included: one sent from a page the session has [left](#the-step-the-session-stands-on) is answered with
+   the step it stands on
 2. **Check for auto-skip**: Some GET endpoints may return only `redirect_url` if the step can be skipped
 3. **Preserve state**: Attach the state token to every request your UI originates — as `?state=` query parameter for
    GET requests, and as `Authorization: State <jwt>` header for POST requests. URLs the server returns

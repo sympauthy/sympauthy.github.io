@@ -65,6 +65,12 @@ Some steps can be skipped automatically. For instance, if the user signed in via
 supplied their email address, there is nothing to collect — the server skips straight past the claim collection screen.
 The UI does not need any logic to decide this: it just follows the pointer and ends up at the right place.
 
+The user cannot step out of that order. A page opened out of order — a stale tab, a form submitted twice, the
+browser's Back button — sends them to the step they stand on, and what was sent from the wrong page is not applied: a
+password typed there is not checked, a code is not sent. Only the links a page offers while its step is still open,
+such as "Create an account" on the sign-in page, lead elsewhere. The
+[Flow API](/technical/api/flow#the-step-the-session-stands-on) lists them.
+
 ## The steps of a sign-in
 
 Signing a user in for an application is the purpose most flows serve, and these are the steps it implies. They are
