@@ -2579,8 +2579,9 @@ operator read a moment ago may be gone by the time they open it.
 
 **Authentication**: Access token with `admin:interactive-flow-sessions:read` scope
 
-**Purpose**: Retrieves a paginated list of the interactive flow sessions currently in flight, each with the purpose it
-started for, the purpose it is stopped at, the account it identified, and the place it was last driven from.
+**Purpose**: Retrieves a paginated list of the interactive flow sessions currently in flight, each with the
+[type](/functional/interactive_flow#types-and-steps) of flow it runs, the [step](/functional/interactive_flow#types-and-steps)
+it stands on, the account it identified, and the place it was last driven from.
 
 **Query Parameters**:
 
@@ -2592,20 +2593,22 @@ started for, the purpose it is stopped at, the account it identified, and the pl
 |---|---|---|---|
 | `client` | `enum` — the clients this deployment configures, and those stored sessions were started for | Yes | Yes |
 | `expiration_date` | `date_time` | Yes | — |
+| `flow_type` | `enum` — `oauth2_authorize`, `mfa_enrollment`, `link_provider` | Yes | — |
 | `id` | `uuid` | — | — |
 | `ip` | `string` — every address the session was driven from | — | Yes |
-| `purpose` | `enum` — `confirm`, `oauth2_authorize`, `mfa_enrollment`, `mfa_challenge`, `reauthentication`, `link_provider`, `password_reset` | Yes | — |
 | `session_date` | `date_time` | Yes | — |
 | `signed_up` | `boolean` — whether the account was created during this session | Yes | — |
 | `status` | `enum` — `ongoing`, `completed`, `cancelled`, `failed`, `expired` | Yes | — |
+| `step` | `enum` — `confirm`, `sign_in`, `sign_up`, `claims`, `claims_validation`, `mfa_enrollment`, `totp_enrollment`, `mfa_challenge`, `totp_challenge`, `reauthentication`, `link_provider`, `password_reset`, `password_reset_validation`, `password_reset_choice` — every step the session carries | — | — |
 | `user` | `uuid` — the account the session identified | — | — |
 | `user_agent` | `string` — every user agent the session was driven with | — | Yes |
 
 `client`, `ip`, `user`, and `user_agent` may be absent, so each also admits `is_null` —
 `user.is_null=true` lists the sessions that have identified nobody yet.
 
-`purpose` filters on the purpose that *started* the session — `initiating_purpose` in the response — and not on the
-one it is stopped at. `ip` and `user_agent` each read every place the session was driven from, so `ip=203.0.113.42`
+`step` matches a session carrying that step anywhere in its list, whether passed, current or still ahead, and not only
+one standing on it: `step=totp_challenge` keeps every session that asked for an authenticator app code, wherever it
+stands now. `ip` and `user_agent` each read every place the session was driven from, so `ip=203.0.113.42`
 keeps a session driven from that address among others, and `ip.ne=203.0.113.42` keeps only the sessions never driven
 from it, while the response publishes only the most recent of them.
 
@@ -2613,7 +2616,7 @@ from it, while the response publishes only the most recent of them.
 `client` sorts by identifier too.
 
 ```
-GET /api/v1/admin/interactive-flow-sessions?status=ongoing&purpose=oauth2_authorize&sort=-session_date
+GET /api/v1/admin/interactive-flow-sessions?status=ongoing&flow_type=oauth2_authorize&sort=-session_date
 ```
 
 **Default order**: `session_date`, ascending — the oldest session in flight first.
@@ -2628,8 +2631,8 @@ GET /api/v1/admin/interactive-flow-sessions?status=ongoing&purpose=oauth2_author
     {
       "id": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
       "status": "ongoing",
-      "initiating_purpose": "oauth2_authorize",
-      "current_purpose": "mfa_challenge",
+      "flow_type": "oauth2_authorize",
+      "current_step": "totp_enrollment",
       "client": {
         "id": "my-app",
         "display_name": "My App"
@@ -2658,10 +2661,10 @@ GET /api/v1/admin/interactive-flow-sessions?status=ongoing&purpose=oauth2_author
 | Field                | Type    | Description                                                                                                        |
 |----------------------|---------|----------------------------------------------------------------------------------------------------------------------|
 | `client`             | object  | The client the session was started for, as its `id` and the `display_name` the [configuration](/technical/configuration/client) gives it — absent when it gives none, or no longer declares the client. Absent where an administrator started the session, or where nothing named a client. |
-| `current_purpose`    | string  | The purpose the session is stopped at: `confirm`, `oauth2_authorize`, `mfa_enrollment`, `mfa_challenge`, `reauthentication`, `link_provider` or `password_reset`. Absent once every purpose has resolved, and for a session that completed, cancelled or failed. |
+| `current_step`       | string  | The step the session stands on — the first one the person has yet to complete — as the `step` filter takes it. Absent for a session that completed, cancelled or failed, once every step is completed, and where the server could not tell which step the session stands on. |
 | `expiration_date`    | string  | When the session expires.                                                                                          |
+| `flow_type`          | string  | The type of flow the session runs, decided when it started and never changed: `oauth2_authorize` for an authorization request a client sent, `mfa_enrollment` for setting up a second factor, `link_provider` for linking a provider. The last two are started by a client or an administrator on a signed-in person's behalf. |
 | `id`                 | string  | Unique identifier of the session.                                                                                  |
-| `initiating_purpose` | string  | The purpose that started the session and owns its terminal handoff: `oauth2_authorize`, `mfa_enrollment` or `link_provider`. |
 | `ip`                 | string  | The address the session was last driven from. The places before this one are on the session's own listing.         |
 | `session_date`       | string  | When the session started.                                                                                          |
 | `signed_up`          | boolean | Whether the account was created during this session. This is what tells a sign-up in progress apart from a person who has not identified themselves at all. |
@@ -2674,10 +2677,10 @@ matches any of them. A row whose address does not match what the operator search
 match was on an earlier place. Every place a session holds is on
 [List Session Security Contexts](#list-session-security-contexts).
 
-A purpose — `initiating_purpose` and `current_purpose` alike — is published as its value alone: branch on it, and send
-it back as the `purpose` filter. The name a person reads for it is the one the `purpose` filter's values carry on
-`/api/v1/admin/interactive-flow-sessions/capabilities`, in the language the request asks for — see
-[Capabilities](/technical/api/collections#capabilities).
+A type and a step are each published as their value alone: branch on `flow_type` and `current_step`, and send them
+back as the `flow_type` and `step` filters. The name a person reads for each is the one the `flow_type` and `step`
+fields' values carry on `/api/v1/admin/interactive-flow-sessions/capabilities`, in the language the request asks for —
+see [Capabilities](/technical/api/collections#capabilities).
 
 ::: info `expired` never relabels a terminal session
 `expired` means the session was still ongoing when its expiration passed — nobody finished it. A session that
@@ -2702,8 +2705,8 @@ See [Collections](#collections) for the errors a bad page, filter, order or sear
 
 **Authentication**: Access token with `admin:interactive-flow-sessions:read` scope
 
-**Purpose**: Retrieves one interactive flow session: every purpose it carries, where each one stands, and the values
-the session holds for each.
+**Purpose**: Retrieves one interactive flow session: every step it carries, where each one stands, and the values the
+session holds for its type and for each step.
 
 **Path Parameters**:
 
@@ -2717,7 +2720,7 @@ the session holds for each.
 {
   "id": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
   "status": "ongoing",
-  "initiating_purpose": "oauth2_authorize",
+  "flow_type": "oauth2_authorize",
   "client": {
     "id": "my-app",
     "display_name": "My App"
@@ -2734,33 +2737,55 @@ the session holds for each.
   "signed_up": false,
   "session_date": "2026-09-19T09:12:44",
   "expiration_date": "2026-09-19T09:27:44",
-  "purposes": [
+  "debug": [
+    { "code": "client_id", "type": "text", "value": "my-app" },
+    { "code": "redirect_uri", "type": "text", "value": "https://my-app.com/callback" },
+    { "code": "requested_scopes", "type": "text_list", "value": ["openid", "profile", "email"] },
+    { "code": "consented_scopes", "type": "text_list", "value": ["openid", "profile", "email"] },
+    { "code": "consented_at", "type": "date", "value": "2026-09-19T09:13:02" },
+    { "code": "consented_by", "type": "text", "value": "auto" },
+    { "code": "granted_scopes", "type": "text_list", "value": ["openid", "profile", "email"] },
+    { "code": "granted_at", "type": "date", "value": "2026-09-19T09:13:02" },
+    { "code": "granted_by", "type": "text", "value": "rule" },
+    { "code": "invitation_id", "type": "text" },
+    { "code": "state", "type": "presence", "value": true },
+    { "code": "nonce", "type": "presence", "value": false },
+    { "code": "code_challenge", "type": "presence", "value": true },
+    { "code": "code_challenge_method", "type": "text", "value": "S256" }
+  ],
+  "steps": [
     {
-      "purpose": "oauth2_authorize",
+      "step": "sign_in",
       "status": "completed",
-      "debug": [
-        { "code": "client_id", "type": "text", "value": "my-app" },
-        { "code": "redirect_uri", "type": "text", "value": "https://my-app.com/callback" },
-        { "code": "requested_scopes", "type": "text_list", "value": ["openid", "profile", "email"] },
-        { "code": "consented_scopes", "type": "text_list", "value": ["openid", "profile", "email"] },
-        { "code": "consented_at", "type": "date", "value": "2026-09-19T09:13:02" },
-        { "code": "consented_by", "type": "text", "value": "auto" },
-        { "code": "granted_scopes", "type": "text_list", "value": ["openid", "profile", "email"] },
-        { "code": "granted_at", "type": "date", "value": "2026-09-19T09:13:02" },
-        { "code": "granted_by", "type": "text", "value": "rule" },
-        { "code": "invitation_id", "type": "text" },
-        { "code": "state", "type": "presence", "value": true },
-        { "code": "nonce", "type": "presence", "value": false },
-        { "code": "code_challenge", "type": "presence", "value": true },
-        { "code": "code_challenge_method", "type": "text", "value": "S256" }
-      ]
+      "debug": []
     },
     {
-      "purpose": "mfa_enrollment",
-      "status": "current",
+      "step": "mfa_enrollment",
+      "status": "completed",
       "debug": [
         { "code": "enrolled_methods", "type": "text_list", "value": [] },
         { "code": "mfa_passed_at", "type": "date" }
+      ]
+    },
+    {
+      "step": "totp_enrollment",
+      "status": "current",
+      "debug": [
+        { "code": "mfa_passed_at", "type": "date" }
+      ]
+    },
+    {
+      "step": "claims",
+      "status": "pending",
+      "debug": [
+        { "code": "missing_claims", "type": "text_list", "value": ["phone_number"] }
+      ]
+    },
+    {
+      "step": "claims_validation",
+      "status": "pending",
+      "debug": [
+        { "code": "validation_media", "type": "text_list", "value": [] }
       ]
     }
   ]
@@ -2771,17 +2796,24 @@ the session holds for each.
 |------------------------|---------|--------------------------------------------------------------------------------------------------------------------|
 | `error_description_id` | string  | Identifier of the message the end-user was shown. Absent unless the session failed.                              |
 | `error_details_id`     | string  | Identifier of the message detailing, technically, what the session failed with. Absent unless the session failed. |
+| `debug`                | array   | The values the session holds for its type rather than for any one step. Empty for a type that holds none of its own. |
 | `error_values`         | object  | Values interpolated into the two messages. Absent unless the session failed.                                     |
 | `flow_id`              | string  | Identifier of the interactive flow the person is going through.                                                  |
-| `purposes`             | array   | Every purpose the session carries, in the order it drives them.                                                  |
+| `steps`                | array   | Every step the session carries, in the order it takes the person through them.                                   |
 
 The remaining fields are the ones the listing publishes, with the same meaning.
 
-Each entry of `purposes` carries the `purpose` it is about, its `status` — `completed`, `current` or `pending` — and a
-`debug` array of the values the session holds for it. A terminal session has no `current` purpose; a session that was
-ongoing when it expired still has one.
+Each entry of `steps` carries the `step` it is about, its `status` — `completed`, `current` or `pending` — and a `debug`
+array of the values the session holds for it. The `current` step is the one the listing publishes as `current_step`. A
+terminal session has no `current` step; a session that was ongoing when it expired still has one. A step the person
+passed and was sent back to is `current` again, not `completed`: a required claim cleared from the claim validation
+page sends them back to the claims.
 
-Each `debug` entry carries:
+The list grows while the session runs, as the [interactive flow](/functional/interactive_flow#types-and-steps) adds
+steps: an authorization starts with `sign_in` — `sign_up` where an invitation brought the person — then `claims` and
+`claims_validation`, and gains the second factor right after the sign-in or sign-up once the account calls for one.
+
+Each `debug` entry, of the session's and of a step's alike, carries:
 
 - `code`: what the value is. The code is the contract: it is never renamed, and a new one may appear in any release,
   so a reader keyed on codes renders one it does not know under the code itself
@@ -2792,19 +2824,29 @@ Each `debug` entry carries:
   An empty array is a value: `enrolled_methods` is `[]` for an account that has enrolled no MFA method, and absent only
   where the session has identified nobody
 
-| Purpose            | Codes                                                                                                                                                                                                                         |
-|--------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `confirm`          | `action`, `initiated_by` (`client` or `admin`), `client_id` (absent where an administrator started it), `confirmed_at`                                                                                                        |
-| `link_provider`    | `target_provider_id`, `authorizing_provider_id`                                                                                                                                                                               |
-| `mfa_challenge`    | `mfa_passed_at`, `challengeable_methods`                                                                                                                                                                                      |
-| `mfa_enrollment`   | `enrolled_methods`, `mfa_passed_at`                                                                                                                                                                                           |
-| `oauth2_authorize` | `client_id`, `redirect_uri`, `requested_scopes`, `consented_scopes`, `consented_at`, `consented_by`, `granted_scopes`, `granted_at`, `granted_by`, `invitation_id`, `state`, `nonce`, `code_challenge`, `code_challenge_method` |
-| `password_reset`   | `code_sent_to_user_id` (absent where no code was sent), `requested_at`, `code_proven_at`, `password_chosen_at`. Neither the identifier typed nor anything of the new password is published                               |
-| `reauthentication` | `primary_credential_proven_at`                                                                                                                                                                                                |
+Only `oauth2_authorize` answers entries in the session's own `debug`: `client_id`, `redirect_uri`, `requested_scopes`,
+`consented_scopes`, `consented_at`, `consented_by`, `granted_scopes`, `granted_at`, `granted_by`, `invitation_id`,
+`state`, `nonce`, `code_challenge`, `code_challenge_method`. Its scope, consent and grant codes carry the values
+[Get Grant](#get-grant) publishes under the same names. A request that failed validation still answers every one of its
+codes, each with no `value`: what went wrong is on `error_details_id` and `error_description_id`.
 
-The scope, consent and grant codes of `oauth2_authorize` carry the values [Get Grant](#get-grant) publishes under the
-same names. A request that failed validation still answers every one of its codes, each with no `value`: what went
-wrong is on `error_details_id` and `error_description_id`.
+| Step                        | Codes                                                                                                                  |
+|-----------------------------|------------------------------------------------------------------------------------------------------------------------|
+| `claims`                    | `missing_claims`: the identifier claims and required claims holding no value, then the claims the [invitation](/functional/invitation#proposing-a-pre-assigned-value) proposes that the person has not answered |
+| `claims_validation`         | `validation_media`: the media a code must still be validated through, such as `email`                                  |
+| `confirm`                   | `action`, `initiated_by` (`client` or `admin`), `client_id` (absent where an administrator started it), `confirmed_at` |
+| `link_provider`             | `target_provider_id`, `target_subject` (absent unless only one identity at that provider may be linked), `authorizing_provider_id` |
+| `mfa_challenge`             | `mfa_passed_at`, `challengeable_methods`                                                                               |
+| `mfa_enrollment`            | `enrolled_methods`, `mfa_passed_at`                                                                                    |
+| `password_reset`            | `code_sent_to_user_id` (absent where no code was sent), `requested_at`                                                 |
+| `password_reset_choice`     | `password_chosen_at`                                                                                                   |
+| `password_reset_validation` | `code_proven_at`                                                                                                       |
+| `reauthentication`          | `user_id`: the account to prove, `primary_credential_proven_at`                                                        |
+| `sign_in`, `sign_up`        | none                                                                                                                   |
+| `totp_challenge`            | `mfa_passed_at`                                                                                                        |
+| `totp_enrollment`           | `mfa_passed_at`                                                                                                        |
+
+Neither the identifier a password reset was asked for nor anything of the new password is published.
 
 **A credential is never published here.** `state`, `nonce` and `code_challenge` are `presence` entries — `true` where
 the request carried one — and never their values. The method a code challenge was sent with is an entry of its own,
