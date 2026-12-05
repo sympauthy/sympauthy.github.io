@@ -127,19 +127,24 @@ password, each on a screen of its own. They are then signed in, and the flow con
 Right after the sign-in or the sign-up that settled the account, the server may require an additional verification
 step if multi-factor authentication (MFA) is enabled. It comes before anything else the flow asks: the information
 collected next shows and changes what the account holds, so a user who has its password but not its second factor
-neither sees nor changes it. The server decides what happens next based on the MFA configuration and the user's
-enrollment state:
+neither sees nor changes it. The server decides what happens next based on the MFA configuration, the user's
+enrollment state, and whether the account was created in this flow:
 
 - If MFA is disabled, this step is **skipped automatically**.
-- If the user has already enrolled in exactly one MFA method, they are **redirected directly to the challenge screen**
-  where they enter the code from their authenticator app — regardless of whether MFA is required or optional.
-- If MFA is required and the user has not yet enrolled, they are shown an **enrollment screen**. For TOTP, this means
-  scanning a QR code with an authenticator app and confirming the setup by entering a first valid code.
-- If MFA is optional and the user has not enrolled, they are shown a **method selection screen** with enrollment offers
-  and the option to skip.
-- If multiple methods are enrolled (future), a **method selection screen** is shown without skip.
+- If the user has already enrolled in an MFA method, they are **challenged** — regardless of whether MFA is required or
+  optional — and the challenge cannot be skipped. With exactly one method enrolled, they are **redirected directly to
+  the challenge screen** where they enter the code from their authenticator app; with more than one, a **method
+  selection screen** lets them pick which one to answer.
+- If MFA is required and the user has not yet enrolled, they are shown an **enrollment screen**, which cannot be
+  skipped. For TOTP, this means scanning a QR code with an authenticator app and confirming the setup by entering a
+  first valid code.
+- If MFA is optional and the user has not enrolled, enrollment is offered only **right after a sign-up** — with a
+  password or with a third-party provider — on a **method selection screen** with the option to skip. An existing account signing in with no method enrolled is not asked to enroll: the flow goes straight on to
+  the next step. Such a user enrolls when an application or an administrator
+  [starts an enrollment on their behalf](#an-action-started-on-the-user-s-behalf).
 
 As with every other step, the UI does not decide which screen to show — it follows the pointer returned by the server.
+The [Flow API](/technical/api/flow#_4-mfa-endpoints) lists which screen the server points to in each case.
 
 ### Collecting additional information (optional)
 
@@ -205,7 +210,7 @@ complete, why, so it can say so.
 Two actions can be started this way today: enrolling in
 [multi-factor authentication](/functional/authentication#multi-factor-authentication-mfa), and
 [linking a third-party provider](#linking-a-third-party-provider). Note that an enrollment started this way cannot be
-skipped, unlike the optional enrollment offered during a sign-in.
+skipped, even when MFA is optional, unlike the enrollment offered right after a sign-up.
 
 ## Proving you still own the account
 
