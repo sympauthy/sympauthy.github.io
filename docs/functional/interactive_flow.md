@@ -6,22 +6,17 @@ sequence and how the different parts fit together.
 
 ## What is an interactive flow?
 
-A flow runs for a **purpose**: something that can only be settled with the user in person, in a browser, because only
-they can settle it. Signing in is the most common one, but it is not the only one:
-
-- **signing a user in** so a client application can act on their behalf;
-- **approving an action** an application or an administrator started on the user's behalf;
-- **proving the user still owns** the account they are already identified as;
-- **enrolling a second factor**, or challenging one that is already enrolled;
-- **linking a third-party provider** to an account that already exists;
-- **resetting a forgotten password**, which the user asks for themselves from the sign-in page.
+A flow runs one **type**: what the user came to do, something that can only be settled with them in person, in a
+browser, because only they can settle it. Signing a user in for an application is the most common type, but it is not
+the only one. The user gets there through **steps**, each one page: signing in, giving the information the application
+needs, checking a second factor.
 
 When a client application (a website, a mobile app, etc.) needs to authenticate a user, it redirects them to the
-authorization server, which then presents an authentication interface to the user. That is a flow with a single
-purpose. But a flow can carry several at once, and the server can add more while it runs — approving an action, then
-signing in to prove ownership of the account, then a second factor, then the provider, all in one visit. The user can
-add one too, by asking to reset their password from the sign-in page. The steps the user walks through are derived
-from the purposes; they are not a fixed list.
+authorization server, which then presents an authentication interface to the user. That flow runs the sign-in type,
+through the steps it needs. The steps are not a fixed list: the server can add more while the flow runs — approving an
+action, then signing in to prove ownership of the account, then a second factor, then the provider, all in one visit —
+and the user can add some too, by asking to reset their password from the sign-in page. Every type and step is listed
+under [Types and steps](#types-and-steps).
 
 SympAuthy ships with a built-in authentication UI that is used by default. It handles all the steps described on this
 page out of the box, so no additional setup is required to get a working authentication experience.
@@ -35,8 +30,29 @@ built-in interface still does not fit the needs of your application — for exam
 A custom UI communicates with the [Flow API](/technical/api/flow) to guide the user through
 the flow step by step. The Flow API drives the experience: after each action the user takes, the server tells the
 UI which screen to show next. The UI never decides on its own what comes after — it always follows the server's
-instructions. That rule is what allows one flow to serve several purposes: the UI does not have to know why it is
-showing a screen, only which screen the server pointed it at.
+instructions. That rule is what allows one interface to serve every type of flow: the UI does not have to know why it
+is showing a screen, only which screen the server pointed it at.
+
+### Types and steps
+
+A **type** is what a flow is for. Whoever starts the flow decides it, and it never changes:
+
+- **signing a user in** so a client application can act on their behalf, started by the application's authorization
+  request;
+- **setting up a second factor**, started by an application or an administrator
+  [on the user's behalf](#an-action-started-on-the-user-s-behalf);
+- **linking a third-party provider** to an account that already exists, started the same way.
+
+A **step** is one page the user goes through on the way. Signing in, signing up and giving claims are steps any type
+can list. So are approving an action, proving the account again, a second factor and a password reset: a type lists
+them where it always needs them — setting up a second factor starts with approving it — and the server or the user
+adds them where something on the way calls for them. Work that spans two pages is two steps: giving claims, then
+validating them; picking a second factor, then answering it. A password reset is three: asking for one, typing the
+code, choosing the new password.
+
+A flow stands on one step at a time: the first one the user has yet to complete. Operators read the type and the
+steps of every flow in flight on the [admin API](/technical/api/admin#interactive-flow-session-management), and count
+them in the [metrics](/technical/monitoring/metrics#interactive-flow).
 
 ## The session state
 
@@ -53,7 +69,7 @@ redirected them to sign in, or because an application or an administrator
 Each step in the flow ends with the server returning a pointer to the next step. The UI simply follows those pointers
 until it reaches the end of the flow.
 
-Those pointers come from the flow's purposes: each purpose contributes the steps it needs, and a step can pull further
+Those pointers come from the flow's steps: its type starts it with the steps it needs, and a step can pull further
 ones in behind it. A gate always runs before the thing it protects — [proving ownership of the
 account](#proving-you-still-own-the-account) comes before a provider is linked, and if that account has a second factor
 enrolled, the challenge for it is added too. A sign-in can gain both: one with a provider that turns out to belong to an
@@ -73,10 +89,9 @@ such as "Create an account" on the sign-in page, lead elsewhere. The
 
 ## The steps of a sign-in
 
-Signing a user in for an application is the purpose most flows serve, and these are the steps it implies. They are
-presented in the order a sign-in normally runs through them, but that order belongs to this purpose rather than to
-flows in general: another purpose implies a different set of steps, in a different order, and may add more once the
-flow is already running.
+Signing a user in for an application is the type most flows run, and these are its steps. They are presented in the
+order a sign-in runs through them, but that order belongs to this type rather than to flows in general: another type
+lists different steps, in a different order, and may add more once the flow is already running.
 
 ### Loading the sign-in options
 
@@ -91,7 +106,8 @@ configured will not show a password form.
 
 ### Authenticating the user
 
-The user chooses how they want to authenticate, among the options the configuration offers:
+The user chooses how they want to authenticate, among the options the configuration offers. A user who arrives with
+an [invitation](/functional/invitation) starts at signing up rather than signing in:
 
 **Sign in with a password** — The user provides the identifier they registered with (typically their email address) and
 their password. If the credentials are valid, the flow moves to the next step.
@@ -103,13 +119,16 @@ their email address). Once the account is created, the flow continues.
 there. Once they return, the flow resumes automatically from where it left off.
 
 **Reset a forgotten password** — The user types their identifier, then the code emailed to their account, then a new
-password. They are then signed in, and the flow continues as after a password sign-in. See
+password, each on a screen of its own. They are then signed in, and the flow continues as after a password sign-in. See
 [Resetting a forgotten password](/functional/authentication#resetting-a-forgotten-password).
 
 ### Multi-factor authentication (optional)
 
-After authentication, the server may require an additional verification step if multi-factor authentication (MFA) is
-enabled. The server decides what happens next based on the MFA configuration and the user's enrollment state:
+Right after the sign-in or the sign-up that settled the account, the server may require an additional verification
+step if multi-factor authentication (MFA) is enabled. It comes before anything else the flow asks: the information
+collected next shows and changes what the account holds, so a user who has its password but not its second factor
+neither sees nor changes it. The server decides what happens next based on the MFA configuration and the user's
+enrollment state:
 
 - If MFA is disabled, this step is **skipped automatically**.
 - If the user has already enrolled in exactly one MFA method, they are **redirected directly to the challenge screen**

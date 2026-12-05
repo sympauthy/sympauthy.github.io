@@ -112,12 +112,12 @@ The endpoints served beside a step:
 | [Enter the Code](#enter-the-code) of a password reset    | Sign-in, except under an [invitation](/functional/invitation) whose flow declares a `sign-up` page; sign-up; Request a Code; a provider's authorize endpoint |
 | The [MFA enrollment selection](#mfa-enrollment-selection) | [TOTP Enrollment](#totp-enrollment); [MFA Skip](#mfa-skip)                                                                                        |
 | The [MFA challenge selection](#mfa-challenge-selection)  | [TOTP Challenge](#totp-challenge)                                                                                                                  |
-| [Claims validation](#_5-claims-validation-endpoints)     | The [claims endpoint](#_4-claims-endpoint)                                                                                                         |
+| [Claims validation](#_6-claims-validation-endpoints)     | The [claims endpoint](#_5-claims-endpoint)                                                                                                         |
 
 Every other step serves its own endpoint only, so a page left behind once its step is completed is sent on too.
 
 An endpoint's own refusals still apply on its step: a sign-up the client's [audience](/functional/audience) does not
-allow, a reset the flow does not offer. A `media` the [claims validation endpoints](#_5-claims-validation-endpoints) do
+allow, a reset the flow does not offer. A `media` the [claims validation endpoints](#_6-claims-validation-endpoints) do
 not know is refused on any step. A session that has ended is answered as the endpoint describes, not sent to a step: a
 redirect, or a **400** `ctrl.flow.not_ongoing` from the resends and the `GET`s of the MFA enrollment and challenge
 selections, TOTP enrollment and TOTP challenge.
@@ -243,7 +243,7 @@ marks in a row. Neither has a rule in `password_rules`.
 
 Every step asking the end-user for a claim — the identifier claims of [sign-in](#get-request),
 [sign-up](#get-request-1) and [the password reset](#request-a-code), and each claim of the
-[claims step](#_4-claims-endpoint) — describes it with the same fields, from which the page draws its input:
+[claims step](#_5-claims-endpoint) — describes it with the same fields, from which the page draws its input:
 
 - `id`: The claim's identifier, which the `POST` sends its value under
 - `required`: Whether the end-user must give a value
@@ -331,7 +331,7 @@ specific to the client that initiated the authorize flow and to the current inte
     - `identifier_claims`: Claims accepted as the login identifier (typically `email`). Each entry describes one claim
       as [Describing a Claim](#describing-a-claim) says, and adds:
         - `locked`: Always `false` here and on the [password reset step](#request-a-code): a claim is
-          answered locked only on the [sign-up step](#_2-sign-up-endpoint) and the [claims step](#_4-claims-endpoint)
+          answered locked only on the [sign-up step](#_2-sign-up-endpoint) and the [claims step](#_5-claims-endpoint)
 - `providers`: Third-party identity providers to offer, absent or empty when none are configured
     - `id`: Provider identifier
     - `name`: Localized display name
@@ -422,7 +422,7 @@ in a re-authentication:
   `provider.not_linked`. Handle it like a wrong password: show the message on the same screen and
   let the end-user retry as the account the flow is about.
 - **An enrolled second factor is challenged again.** When the account has an MFA method enrolled, the `redirect_url`
-  returned by a successful `POST` leads to the [MFA challenge](#_6-mfa-endpoints), so the proof is at least as strong
+  returned by a successful `POST` leads to the [MFA challenge](#_4-mfa-endpoints), so the proof is at least as strong
   as an ordinary sign-in to that account.
 
 On a link a client or an administrator started, the [Confirm Endpoint](#_8-confirm-endpoint) announces the gate up
@@ -511,7 +511,7 @@ The request accepts:
   lower-case letters, surrounding whitespace: the account holds `value` either way. Another value is refused
 
 Only identifier claims are saved on the created account. Any other claim present in the request is **discarded** —
-additional information is gathered later, at the [claims collection step](#_4-claims-endpoint) — but its value is
+additional information is gathered later, at the [claims collection step](#_5-claims-endpoint) — but its value is
 still checked: one its claim refuses fails the request with `flow.claims.invalid`. Send only the identifier claims.
 
 Each refusal below is answered with a recoverable **400** in the [error format](#error-format), and the end-user stays
@@ -560,7 +560,7 @@ invitation itself stays pending, and reusing it fails the same way, so whoever c
 2. Creates the user account (saving only the identifier claims)
 3. If an [invitation](/functional/invitation) is bound to the flow state, the values it pre-assigns are written to
    the new account, except the ones it [proposes](/functional/invitation#proposing-a-pre-assigned-value), which the
-   [claims step](#_4-claims-endpoint) suggests instead; the invitation is marked as used once the flow completes
+   [claims step](#_5-claims-endpoint) suggests instead; the invitation is marked as used once the flow completes
 4. Returns redirect to the next step (typically claims collection or validation)
 
 **Invitation behavior**:
@@ -572,7 +572,7 @@ invitation itself stays pending, and reusing it fails the same way, so whoever c
   its pre-assigned claims are written or proposed, as above.
 - An identifier claim the invitation [locks](/functional/invitation#locking-a-pre-assigned-value) is answered
   `locked` with its `value`, and the account is created holding that value, as described above. Any other claim it
-  locks appears on the [claims step](#_4-claims-endpoint), where that step asks for it.
+  locks appears on the [claims step](#_5-claims-endpoint), where that step asks for it.
 - The same audience setting applies when a user signs up through a third-party provider (if no account exists and
   `sign-up-enabled` is `false`, an invitation must be bound), but the refusal is not one the end-user can correct: the
   session fails and the end-user reaches the error page with `flow.sign_up.invitation_required`.
@@ -658,367 +658,13 @@ from [`flow.sign_up.locked_claim_taken`](#post-request-1).
 
 ---
 
-### 4. Claims Endpoint
-
-**Path**: `/api/v1/flow/claims`
-
-**Authentication**: GET requires `?state=` query parameter; POST requires `Authorization: State <jwt>` header
-
-**Purpose**: Handles collection of additional user information (claims) during the authentication flow.
-
-#### GET Request
-
-Returns all collectable claims with their metadata, any already-collected values, and suggested values from external
-providers or from the [invitation](/functional/invitation) the flow was started with. Only claims within the user's
-consented scopes are returned; identifier claims (used for sign-in/sign-up) are excluded.
-
-This single endpoint provides everything needed to build the claims collection form — the claim metadata is included in
-the response, so there is nothing else to fetch.
-
-**Response Format**:
-
-When claims need to be collected:
-
-```json
-{
-  "claims": [
-    {
-      "id": "phone_number",
-      "required": true,
-      "name": "Phone number",
-      "type": "phone_number",
-      "group": "contact",
-      "collected": false,
-      "suggested_value": "+1234567890",
-      "locked": false
-    },
-    {
-      "id": "birthdate",
-      "required": false,
-      "name": "Date of birth",
-      "type": "date",
-      "group": "about",
-      "collected": true,
-      "value": "1990-01-15",
-      "locked": false
-    },
-    {
-      "id": "picture",
-      "required": false,
-      "name": "Profile picture",
-      "hint": "A web address of an image of you.",
-      "type": "string",
-      "group": "links",
-      "collected": false,
-      "locked": false
-    }
-  ],
-  "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
-}
-```
-
-When no claims need collection (auto-skip):
-
-```json
-{
-  "redirect_url": "/client/callback?code=..."
-}
-```
-
-**Claim Properties**:
-
-- `id`, `required`, `name`, `hint`, `type`, `group`, `group_name`: see [Describing a Claim](#describing-a-claim)
-- `collected`: Whether the user has already been presented with this claim during a previous flow step
-- `value`: Current value provided by the user, absent if not yet collected or the user declined; for a `locked`
-  claim, the value the invitation locks it to
-- `suggested_value`: Value to offer as a default the end-user may change: the one a third-party provider linked to the
-  account asserts, the most recently refreshed provider winning, or else the one the
-  [invitation](/functional/invitation#proposing-a-pre-assigned-value) the flow was started with proposes. The account
-  holds no proposed value until the end-user submits the step. Absent when neither suggests one, and when the claim is
-  `locked`
-- `locked`: Whether the [invitation](/functional/invitation#locking-a-pre-assigned-value) the flow was started with
-  locks this claim. Draw a locked claim filled in with `value` and not editable. A claim can be locked here only for
-  the account this flow's invitation signed up; an account the end-user signed in to has none locked
-
-Beside `claims`, `cancel_url` lets the end-user leave — see [Leaving the Flow](#leaving-the-flow). Name the client
-asking for them from the [session context](#session-context).
-
-**Behavior**:
-
-- If `redirect_url` is present: No collectable claims, proceed to next step automatically
-- If `claims` array is present: User must provide or confirm the listed claims
-
-The flow leads the end-user to this step while a required claim holds no value, and while the invitation proposes a
-value the end-user has not answered yet. A proposal is answered once the step is submitted, with a value for the claim
-or without one, and it is no longer suggested after that.
-
-#### POST Request
-
-Saves claims collected from the user.
-
-**Request Format**:
-
-```json
-{
-  "phone_number": "+1234567890",
-  "birthdate": "1990-01-15",
-  "picture": null
-}
-```
-
-The request accepts dynamic claim properties. Set a claim to `null` or empty to record that the user chose not to
-provide it. A claim left out keeps what the account holds for it, except one the invitation proposes a value for that
-has not been answered yet: leaving it out answers it as `null` does, and the account holds no value for it.
-
-A claim the `GET` answers `locked` keeps its value whatever is sent: leaving it out, sending it `null` or empty, or
-sending any spelling the claim takes for the same value changes nothing. Another value is refused with a recoverable
-**400** `flow.claims.invalid`, whose `properties` entry for the claim carries `flow.claims.locked`, as on the
-[sign-up step](#post-request-1).
-
-**Response Format**:
-
-```json
-{
-  "redirect_url": "/api/v1/flow/claims/validation/email?state=..."
-}
-```
-
-**Workflow**:
-
-1. **GET**: Check if claims need collection
-    - If no collectable claims: Returns `redirect_url` to skip this step
-    - If claims needed: Returns all collectable claims with metadata, collected values, and suggested values
-2. **POST**: Save claim values
-    - The server filters updates to only collectable claims (user-inputted, non-identifier, within consented scopes)
-    - Null/empty values indicate claim not provided
-    - Returns redirect to next step
-
-**Notes**:
-
-- Identifier claims are excluded (already collected during sign-in/sign-up)
-- Only claims within the user's consented scopes are returned
-- Pre-filled values from providers or the invitation can be edited by the user; a `locked` claim's value cannot
-
-#### Picking a Time Zone or a Language
-
-A claim of type `timezone` or `locale` is picked from a list rather than typed. Both lists are read with the flow's
-`state`, like every other `GET` of this API, for one claim at a time:
-
-```http
-GET /api/v1/flow/claims/{claimId}/timezones?state=...
-GET /api/v1/flow/claims/{claimId}/locales?state=...
-```
-
-`timezones` answers the time zones the end-user may pick, ordered by `id`:
-
-```json
-[
-  { "id": "Europe/Paris", "offset": "+01:00" }
-]
-```
-
-- `id`: The time zone, as the [IANA database](https://www.iana.org/time-zones) names it. Send it as the claim's value
-- `offset`: Its offset from UTC at the time of the request, written `+HH:mm` or `-HH:mm`
-
-`locales` answers the languages the end-user may pick, ordered by `id`:
-
-```json
-[
-  { "id": "en-US", "name": "English (United States)" },
-  { "id": "fr", "name": "français" }
-]
-```
-
-- `id`: The language's BCP 47 tag, in the form the server stores it — `iw` is listed as `he`, and a language is listed
-  once. Send it as the claim's value
-- `name`: The language's name in the language itself, with its region where the tag names one, so the end-user finds
-  theirs whatever language the page is in. A language whose own name the server does not know is named in English
-
-Each list is the claim's [`allowed-values`](/technical/configuration/claim#claims-id) where it has some — for
-`timezones`, the ones the IANA database names, so an allowed offset such as `+01:00` is not listed. Otherwise
-`timezones` lists every time zone the server knows, and `locales` every language ISO 639-1 gives a two-letter code to,
-without a region. A `claimId` naming no enabled claim of the type is answered **404** `not_found`.
-
----
-
-### 5. Claims Validation Endpoints
-
-**Base Path**: `/api/v1/flow/claims/validation`
-
-**Authentication**: GET requires `?state=` query parameter; POST requires `Authorization: State <jwt>` header
-
-**Purpose**: Handles validation of user claims (e.g., email verification) via codes sent through various media channels.
-
-#### Get Validation Code
-
-**Path**: `/api/v1/flow/claims/validation/{media}`
-
-**Method**: GET
-
-**Parameters**:
-
-- `media`: Media type for code delivery: `email` or `sms`
-
-**Response Format**:
-
-When validation is needed:
-
-```json
-{
-  "media": "email",
-  "code": {
-    "id": "abc123",
-    "media": "email",
-    "reasons": [
-      "email_claim"
-    ],
-    "resend_date": "2026-02-14T10:43:30"
-  },
-  "code_length": 6,
-  "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
-}
-```
-
-When no validation needed (auto-skip):
-
-```json
-{
-  "redirect_url": "/client/callback?code=..."
-}
-```
-
-**Code Properties**:
-
-- `id`: Unique identifier for this validation code
-- `media`: Media through which code was sent
-- `reasons`: Why validation is required: `email_claim` confirms the end-user receives mail at the value of their
-  `email` claim, and `phone_number_claim` that they receive messages at the value of their `phone_number` claim
-- `resend_date`: ISO 8601 timestamp when the code can be resent. UTC, written with no zone offset
-
-Beside `code`:
-
-- `code_length`: How many digits the code has, as
-  [`advanced.validation-code.length`](/technical/configuration/advanced#advanced-validation-code) sets it, so the page
-  can draw one box per digit. A code sent before that setting changed keeps the length it was sent with: a new code
-  fits the boxes
-- `cancel_url`: lets the end-user leave — see [Leaving the Flow](#leaving-the-flow)
-
-**Behavior**:
-
-- First call: Sends validation code to user, at the value the claim holds
-- Subsequent calls: Returns existing code info without resending (anti-spam)
-- A value written since the last code, such as an email address the end-user changed: a code is sent to it at once if
-  the last one has reached its `resend_date` or expired; otherwise the last code is returned, and
-  [resending](#resend-validation-code) sends one to the new value
-- If `redirect_url` is present: No validation needed, skip this step
-
-#### Validate Code
-
-**Path**: `/api/v1/flow/claims/validation`
-
-**Method**: POST
-
-**Request Format**:
-
-```json
-{
-  "media": "email",
-  "code": "123456"
-}
-```
-
-**Properties**:
-
-- `media`: Media through which code was received
-- `code`: Code entered by the user
-
-**Response Format**:
-
-```json
-{
-  "redirect_url": "/client/callback?code=..."
-}
-```
-
-**Workflow**:
-
-1. Validates the provided code matches what was sent
-2. Marks the associated claim(s) as validated
-3. Returns redirect to next step
-
-**Errors**: a recoverable **400** in the [error format](#error-format) with
-
-- `flow.claim_validation.invalid_code` — `code` matches no code sent through `media` in this flow, or one sent to a
-  value the claim no longer holds
-- `flow.claim_validation.expired_code` — `code` matches a code that has expired
-
-#### Resend Validation Code
-
-**Path**: `/api/v1/flow/claims/validation/resend`
-
-**Method**: POST
-
-**Request Format**:
-
-```json
-{
-  "media": "email"
-}
-```
-
-**Response Format**:
-
-When code was resent:
-
-```json
-{
-  "media": "email",
-  "resent": true,
-  "code": {
-    "id": "def456",
-    "media": "email",
-    "reasons": [
-      "email_claim"
-    ],
-    "resend_date": "2026-02-14T10:48:30"
-  }
-}
-```
-
-When resend was blocked (anti-spam):
-
-```json
-{
-  "media": "email",
-  "resent": false
-}
-```
-
-**Properties**:
-
-- `media`: Media type for the resent code
-- `resent`: Whether a new code was actually sent. Always `false` while the session
-  [stands on another step](#the-step-the-session-stands-on) than claims validation
-- `code`: New code information (only present if `resent` is `true`)
-
-**Workflow**:
-
-1. Check if enough time has passed since last send (based on `resend_date`)
-2. If allowed: Send new code, to the value the claim holds now, and return new code information
-3. If blocked: Return `resent: false` to prevent spam
-
-**Supported Media Types**: `email`, `sms`. The values are case-sensitive: any other `media` — including an
-uppercase `EMAIL` — is refused with a recoverable **400** `flow.claim_validation.unknown_media`, whatever step the
-session stands on, and the flow session stays on its current step so the caller can submit a supported one.
-
----
-
-### 6. MFA Endpoints
+### 4. MFA Endpoints
 
 **Base Path**: `/api/v1/flow/mfa`
 
 **Purpose**: Handles multi-factor authentication during the interactive flow. These endpoints are only active when at
-least one MFA method is enabled in the [configuration](/technical/configuration/authorization#mfa).
+least one MFA method is enabled in the [configuration](/technical/configuration/authorization#mfa). The second factor
+comes right after the sign-in or the sign-up that settled the account, before the [claims](#_5-claims-endpoint).
 
 A session reaches its second factor on one of two selection steps. The server sends the browser to the page the
 [flow](/technical/configuration/authorization#flows-id) declares for the step, and that page calls the step's route:
@@ -1250,6 +896,370 @@ skips nothing, and the 303 leads to the page of the step the session
 
 ---
 
+### 5. Claims Endpoint
+
+**Path**: `/api/v1/flow/claims`
+
+**Authentication**: GET requires `?state=` query parameter; POST requires `Authorization: State <jwt>` header
+
+**Purpose**: Handles collection of additional user information (claims) during the authentication flow.
+
+**Before the second factor**: the page shows and changes the values the account holds, so a person holding its password
+and not its second factor neither reads nor writes them. Until the end-user passes the [second
+factor](#_4-mfa-endpoints) the account calls for, the session [stands on](#the-step-the-session-stands-on) the MFA step:
+the `GET` answers only `redirect_url`, and the `POST` saves nothing and answers the same `redirect_url`.
+
+#### GET Request
+
+Returns all collectable claims with their metadata, any already-collected values, and suggested values from external
+providers or from the [invitation](/functional/invitation) the flow was started with. Only claims within the user's
+consented scopes are returned; identifier claims (used for sign-in/sign-up) are excluded.
+
+This single endpoint provides everything needed to build the claims collection form — the claim metadata is included in
+the response, so there is nothing else to fetch.
+
+**Response Format**:
+
+When claims need to be collected:
+
+```json
+{
+  "claims": [
+    {
+      "id": "phone_number",
+      "required": true,
+      "name": "Phone number",
+      "type": "phone_number",
+      "group": "contact",
+      "collected": false,
+      "suggested_value": "+1234567890",
+      "locked": false
+    },
+    {
+      "id": "birthdate",
+      "required": false,
+      "name": "Date of birth",
+      "type": "date",
+      "group": "about",
+      "collected": true,
+      "value": "1990-01-15",
+      "locked": false
+    },
+    {
+      "id": "picture",
+      "required": false,
+      "name": "Profile picture",
+      "hint": "A web address of an image of you.",
+      "type": "string",
+      "group": "links",
+      "collected": false,
+      "locked": false
+    }
+  ],
+  "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
+}
+```
+
+When no claims need collection (auto-skip):
+
+```json
+{
+  "redirect_url": "/client/callback?code=..."
+}
+```
+
+**Claim Properties**:
+
+- `id`, `required`, `name`, `hint`, `type`, `group`, `group_name`: see [Describing a Claim](#describing-a-claim)
+- `collected`: Whether the user has already been presented with this claim during a previous flow step
+- `value`: Current value provided by the user, absent if not yet collected or the user declined; for a `locked`
+  claim, the value the invitation locks it to
+- `suggested_value`: Value to offer as a default the end-user may change: the one a third-party provider linked to the
+  account asserts, the most recently refreshed provider winning, or else the one the
+  [invitation](/functional/invitation#proposing-a-pre-assigned-value) the flow was started with proposes. The account
+  holds no proposed value until the end-user submits the step. Absent when neither suggests one, and when the claim is
+  `locked`
+- `locked`: Whether the [invitation](/functional/invitation#locking-a-pre-assigned-value) the flow was started with
+  locks this claim. Draw a locked claim filled in with `value` and not editable. A claim can be locked here only for
+  the account this flow's invitation signed up; an account the end-user signed in to has none locked
+
+Beside `claims`, `cancel_url` lets the end-user leave — see [Leaving the Flow](#leaving-the-flow). Name the client
+asking for them from the [session context](#session-context).
+
+**Behavior**:
+
+- If `redirect_url` is present: No collectable claims, proceed to next step automatically
+- If `claims` array is present: User must provide or confirm the listed claims
+
+The flow leads the end-user to this step while a required claim holds no value, and while the invitation proposes a
+value the end-user has not answered yet. A proposal is answered once the step is submitted, with a value for the claim
+or without one, and it is no longer suggested after that.
+
+#### POST Request
+
+Saves claims collected from the user.
+
+**Request Format**:
+
+```json
+{
+  "phone_number": "+1234567890",
+  "birthdate": "1990-01-15",
+  "picture": null
+}
+```
+
+The request accepts dynamic claim properties. Set a claim to `null` or empty to record that the user chose not to
+provide it. A claim left out keeps what the account holds for it, except one the invitation proposes a value for that
+has not been answered yet: leaving it out answers it as `null` does, and the account holds no value for it.
+
+A claim the `GET` answers `locked` keeps its value whatever is sent: leaving it out, sending it `null` or empty, or
+sending any spelling the claim takes for the same value changes nothing. Another value is refused with a recoverable
+**400** `flow.claims.invalid`, whose `properties` entry for the claim carries `flow.claims.locked`, as on the
+[sign-up step](#post-request-1).
+
+**Response Format**:
+
+```json
+{
+  "redirect_url": "/api/v1/flow/claims/validation/email?state=..."
+}
+```
+
+**Workflow**:
+
+1. **GET**: Check if claims need collection
+    - If no collectable claims: Returns `redirect_url` to skip this step
+    - If claims needed: Returns all collectable claims with metadata, collected values, and suggested values
+2. **POST**: Save claim values
+    - The server filters updates to only collectable claims (user-inputted, non-identifier, within consented scopes)
+    - Null/empty values indicate claim not provided
+    - Returns redirect to next step
+
+**Notes**:
+
+- Identifier claims are excluded (already collected during sign-in/sign-up)
+- Only claims within the user's consented scopes are returned
+- Pre-filled values from providers or the invitation can be edited by the user; a `locked` claim's value cannot
+
+#### Picking a Time Zone or a Language
+
+A claim of type `timezone` or `locale` is picked from a list rather than typed. Both lists are read with the flow's
+`state`, like every other `GET` of this API, for one claim at a time:
+
+```http
+GET /api/v1/flow/claims/{claimId}/timezones?state=...
+GET /api/v1/flow/claims/{claimId}/locales?state=...
+```
+
+`timezones` answers the time zones the end-user may pick, ordered by `id`:
+
+```json
+[
+  { "id": "Europe/Paris", "offset": "+01:00" }
+]
+```
+
+- `id`: The time zone, as the [IANA database](https://www.iana.org/time-zones) names it. Send it as the claim's value
+- `offset`: Its offset from UTC at the time of the request, written `+HH:mm` or `-HH:mm`
+
+`locales` answers the languages the end-user may pick, ordered by `id`:
+
+```json
+[
+  { "id": "en-US", "name": "English (United States)" },
+  { "id": "fr", "name": "français" }
+]
+```
+
+- `id`: The language's BCP 47 tag, in the form the server stores it — `iw` is listed as `he`, and a language is listed
+  once. Send it as the claim's value
+- `name`: The language's name in the language itself, with its region where the tag names one, so the end-user finds
+  theirs whatever language the page is in. A language whose own name the server does not know is named in English
+
+Each list is the claim's [`allowed-values`](/technical/configuration/claim#claims-id) where it has some — for
+`timezones`, the ones the IANA database names, so an allowed offset such as `+01:00` is not listed. Otherwise
+`timezones` lists every time zone the server knows, and `locales` every language ISO 639-1 gives a two-letter code to,
+without a region. A `claimId` naming no enabled claim of the type is answered **404** `not_found`.
+
+---
+
+### 6. Claims Validation Endpoints
+
+**Base Path**: `/api/v1/flow/claims/validation`
+
+**Authentication**: GET requires `?state=` query parameter; POST requires `Authorization: State <jwt>` header
+
+**Purpose**: Handles validation of user claims (e.g., email verification) via codes sent through various media channels.
+
+**Before the second factor**: as on the [claims endpoint](#_5-claims-endpoint), until the end-user passes the second
+factor the account calls for, the `GET` sends no code and answers only `redirect_url`, the `POST` validates nothing and
+checks no code, and the [resend](#resend-validation-code) answers `resent: false`.
+
+#### Get Validation Code
+
+**Path**: `/api/v1/flow/claims/validation/{media}`
+
+**Method**: GET
+
+**Parameters**:
+
+- `media`: Media type for code delivery: `email` or `sms`
+
+**Response Format**:
+
+When validation is needed:
+
+```json
+{
+  "media": "email",
+  "code": {
+    "id": "abc123",
+    "media": "email",
+    "reasons": [
+      "email_claim"
+    ],
+    "resend_date": "2026-02-14T10:43:30"
+  },
+  "code_length": 6,
+  "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
+}
+```
+
+When no validation needed (auto-skip):
+
+```json
+{
+  "redirect_url": "/client/callback?code=..."
+}
+```
+
+**Code Properties**:
+
+- `id`: Unique identifier for this validation code
+- `media`: Media through which code was sent
+- `reasons`: Why validation is required: `email_claim` confirms the end-user receives mail at the value of their
+  `email` claim, and `phone_number_claim` that they receive messages at the value of their `phone_number` claim
+- `resend_date`: ISO 8601 timestamp when the code can be resent. UTC, written with no zone offset
+
+Beside `code`:
+
+- `code_length`: How many digits the code has, as
+  [`advanced.validation-code.length`](/technical/configuration/advanced#advanced-validation-code) sets it, so the page
+  can draw one box per digit. A code sent before that setting changed keeps the length it was sent with: a new code
+  fits the boxes
+- `cancel_url`: lets the end-user leave — see [Leaving the Flow](#leaving-the-flow)
+
+**Behavior**:
+
+- First call: Sends validation code to user, at the value the claim holds
+- Subsequent calls: Returns existing code info without resending (anti-spam)
+- A value written since the last code, such as an email address the end-user changed: a code is sent to it at once if
+  the last one has reached its `resend_date` or expired; otherwise the last code is returned, and
+  [resending](#resend-validation-code) sends one to the new value
+- If `redirect_url` is present: No validation needed, skip this step
+
+#### Validate Code
+
+**Path**: `/api/v1/flow/claims/validation`
+
+**Method**: POST
+
+**Request Format**:
+
+```json
+{
+  "media": "email",
+  "code": "123456"
+}
+```
+
+**Properties**:
+
+- `media`: Media through which code was received
+- `code`: Code entered by the user
+
+**Response Format**:
+
+```json
+{
+  "redirect_url": "/client/callback?code=..."
+}
+```
+
+**Workflow**:
+
+1. Validates the provided code matches what was sent
+2. Marks the associated claim(s) as validated
+3. Returns redirect to next step
+
+**Errors**: a recoverable **400** in the [error format](#error-format) with
+
+- `flow.claim_validation.invalid_code` — `code` matches no code sent through `media` in this flow, or one sent to a
+  value the claim no longer holds
+- `flow.claim_validation.expired_code` — `code` matches a code that has expired
+
+#### Resend Validation Code
+
+**Path**: `/api/v1/flow/claims/validation/resend`
+
+**Method**: POST
+
+**Request Format**:
+
+```json
+{
+  "media": "email"
+}
+```
+
+**Response Format**:
+
+When code was resent:
+
+```json
+{
+  "media": "email",
+  "resent": true,
+  "code": {
+    "id": "def456",
+    "media": "email",
+    "reasons": [
+      "email_claim"
+    ],
+    "resend_date": "2026-02-14T10:48:30"
+  }
+}
+```
+
+When resend was blocked (anti-spam):
+
+```json
+{
+  "media": "email",
+  "resent": false
+}
+```
+
+**Properties**:
+
+- `media`: Media type for the resent code
+- `resent`: Whether a new code was actually sent. Always `false` while the session
+  [stands on another step](#the-step-the-session-stands-on) than claims validation
+- `code`: New code information (only present if `resent` is `true`)
+
+**Workflow**:
+
+1. Check if enough time has passed since last send (based on `resend_date`)
+2. If allowed: Send new code, to the value the claim holds now, and return new code information
+3. If blocked: Return `resent: false` to prevent spam
+
+**Supported Media Types**: `email`, `sms`. The values are case-sensitive: any other `media` — including an
+uppercase `EMAIL` — is refused with a recoverable **400** `flow.claim_validation.unknown_media`, whatever step the
+session stands on, and the flow session stays on its current step so the caller can submit a supported one.
+
+---
+
 ### 7. Cancel Endpoint
 
 **Path**: `/api/v1/flow/cancel`
@@ -1449,7 +1459,7 @@ when the flow fails or expires and when an authorization request is refused; the
 The sign-in step links to the first page through `reset_password_redirect_url`; from there the end-user goes through
 the flow's three [reset pages](/technical/configuration/authorization#flows-id) in order — the identifier, the code,
 the new password — and the last `redirect_url` leads on as after a password sign-in: to the
-[MFA challenge](#_6-mfa-endpoints) when the account has a second factor enrolled, then the remaining steps.
+[MFA challenge](#_4-mfa-endpoints) when the account has a second factor enrolled, then the remaining steps.
 
 The pages answer every identifier alike, so build none of them to tell the end-user whether an account exists. A
 reset step reached in a flow that offers no reset fails the flow with `flow.password.reset.disabled`.
@@ -1600,8 +1610,8 @@ they opened are revoked, only once the whole flow completes.
 ## Implementing a Custom Flow
 
 The steps below cover the **sign-in** path — the flow an OAuth 2 authorization request starts. They are not the only
-path a flow can take: the server derives a flow's steps from the purposes its session carries, so a flow that a client
-or an administrator started on a signed-in end-user's behalf (an
+path a flow can take: a flow's steps follow from the [type](/functional/interactive_flow#types-and-steps) its session
+runs, so a flow that a client or an administrator started on a signed-in end-user's behalf (an
 [MFA enrollment](/technical/api/client#start-mfa-enrollment), a [provider link](/technical/api/client#provider-linking))
 opens on the [Confirm Endpoint](#_8-confirm-endpoint), may route through the sign-in endpoint as a
 [re-authentication](#re-authentication) step and through MFA and a provider authorization, and ends by returning the

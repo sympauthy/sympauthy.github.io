@@ -125,31 +125,48 @@ through the reset.
 
 ## Interactive flow
 
-An [interactive flow](/functional/interactive_flow) session is started for one **purpose**, and may take on others on
-the way, such as checking a second factor. The purposes are, by the value the metrics record them under:
+An [interactive flow](/functional/interactive_flow) session runs one
+[type](/functional/interactive_flow#types-and-steps) of flow — what the person came to do — through a list of
+[steps](/functional/interactive_flow#types-and-steps), each one page. The types, by the value the metrics record them
+under, each start a session:
 
-| Purpose            | What the person is doing                       | Starts a session |
-|--------------------|------------------------------------------------|------------------|
-| `oauth2_authorize` | signing in at a client's request               | yes              |
-| `mfa_enrollment`   | setting up a second factor                     | yes              |
-| `link_provider`    | linking a third-party provider to their account | yes             |
-| `mfa_challenge`    | checking a second factor                       | no               |
-| `reauthentication` | proving the account again before a sensitive step | no            |
-| `confirm`          | approving an action started on their behalf    | no               |
-| `password_reset`   | resetting a forgotten password                 | no               |
+| Type               | What the person is doing                        |
+|--------------------|-------------------------------------------------|
+| `oauth2_authorize` | signing in at a client's request                |
+| `mfa_enrollment`   | setting up a second factor                      |
+| `link_provider`    | linking a third-party provider to their account |
+
+The steps a session goes through:
+
+| Step                        | What the person is doing                                  |
+|-----------------------------|-----------------------------------------------------------|
+| `confirm`                   | approving an action started on their behalf               |
+| `sign_in`                   | signing in                                                |
+| `sign_up`                   | signing up                                                |
+| `claims`                    | giving the claims the client needs                        |
+| `claims_validation`         | validating a claim with a code, such as an email address  |
+| `mfa_enrollment`            | picking a second factor to set up                         |
+| `totp_enrollment`           | setting up an authenticator app                           |
+| `mfa_challenge`             | picking a second factor to check                          |
+| `totp_challenge`            | entering an authenticator app code                        |
+| `reauthentication`          | proving the account again before a sensitive step         |
+| `link_provider`             | linking a provider                                        |
+| `password_reset`            | asking to reset a forgotten password                      |
+| `password_reset_validation` | entering the code a password reset sent                   |
+| `password_reset_choice`     | choosing a new password                                   |
 
 | Metric                            | Unit        | Type      | Description                                                                                                                   |
 |-----------------------------------|-------------|-----------|-------------------------------------------------------------------------------------------------------------------------------|
 | `sympauthy.flow.session.duration` | `s`         | histogram | Time from the start of a session to its end, and whether it completed, failed or was cancelled.                              |
-| `sympauthy.flow.sessions.expired` | `{session}` | counter   | Sessions that expired unfinished, counted when they are cleaned up, with the first purpose the person had not finished.      |
+| `sympauthy.flow.sessions.expired` | `{session}` | counter   | Sessions that expired unfinished, counted when they are cleaned up, with the first step the person had not finished.         |
 | `sympauthy.flow.sessions.started` | `{session}` | counter   | Sessions started, including those created failed because the authorization request they answer was invalid.                 |
 
 | Attribute         | On                                | Value                                                                                                                                                  |
 |-------------------|-----------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `client_id`       | every metric above                | present only when the session was started for a client the configuration declares.                                                                    |
+| `flow_type`       | every metric above                | the type the session runs: one of the types above.                                                                                                     |
 | `outcome`         | `sympauthy.flow.session.duration` | how the session ended: `completed`, `failed` or `cancelled`. `error.type` says why a session failed.                                                   |
-| `purpose`         | every metric above                | the purpose the session was started for: one of those that start a session.                                                                          |
-| `stalled_purpose` | `sympauthy.flow.sessions.expired` | the first purpose the session had not finished, which is where the person stopped: any purpose in the table above.                                    |
+| `stalled_step`    | `sympauthy.flow.sessions.expired` | the first step the session had not finished, which is the one the person stopped on — a step they had passed and were sent back to included: any step above. |
 
 `sympauthy.flow.sessions.started` also carries `outcome` and `error.type`. A `refused` start is an authorization
 request that was invalid: the server still creates the session, marked failed, so that the person sees its error page,
