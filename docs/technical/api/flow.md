@@ -97,6 +97,7 @@ nothing, and sends the end-user to the step the session stands on:
 | A `POST`                                                                                    | That `redirect_url`, having written nothing, sent nothing, checked no credential and counted no sign-in attempt |
 | The [MFA skip](#mfa-skip) and a provider's [authorize endpoint](#authorize-endpoint)        | A **303** to the page of the step the session stands on                                                       |
 | The resends of a [validation code](#resend-validation-code) and of [a reset code](#resend-the-code) | `resent: false`                                                                                       |
+| The [Back Endpoint](#_11-back-endpoint), for the step its `back_url` was issued on          | That `redirect_url`, having undone nothing                                                                    |
 
 A stale tab, a form submitted twice or a page opened out of order is therefore sent where the session stands rather
 than refused. Follow the `redirect_url` a `POST` answers as you follow a `GET`'s: it may lead to the step the end-user
@@ -203,6 +204,26 @@ flow can still send the end-user back.
 the session named nowhere the server may send the end-user (an authorization from an unknown client, or naming a
 redirect URI the client does not declare), or the session is an authorization that has already completed. Like every
 other field, it is also absent beside a `redirect_url`.
+
+#### Going Back
+
+A step whose page may lead [back to the step before](/functional/interactive_flow#going-back-to-the-step-before) carries
+a `back_url`, for a "Back" button:
+
+```json
+"back_url": "https://auth.example.com/api/v1/flow/back?page=claims&state=..."
+```
+
+It is not a link to follow: going back undoes on the session what the end-user did on the step before, so
+a browser loading the URL for a preview must not trigger it. When the end-user asks to go back, `POST` to `back_url`
+as it was given, with the `Authorization: State` header, and follow the `redirect_url` the
+[Back Endpoint](#_11-back-endpoint) answers.
+
+`back_url` is carried by the sign-in, the MFA enrollment and challenge selections, TOTP enrollment and challenge, the
+claims, the claims validation and the three password reset steps. It is absent where there is no step to go back to:
+the first step of the session, a sign-in or a password reset reached by a link from the page before, and a step after
+a change to the account, such as an MFA method enrolled or a provider linked. Like every other field, it is also absent
+beside a `redirect_url`.
 
 #### Password Rules
 
@@ -348,6 +369,7 @@ specific to the client that initiated the authorize flow and to the current inte
     - `id`: Provider identifier
     - `name`: Display name of the provider, as configured
 - `cancel_url`: The link leaving the flow — see [Leaving the Flow](#leaving-the-flow)
+- `back_url`: The way back to the step before — see [Going Back](#going-back)
 - `redirect_url`: Set when the session [stands on a step](#the-step-the-session-stands-on) the sign-in is not served
   on — e.g. the sign-up of an [invitation](/functional/invitation) flow, or a step after the end-user signed in. When
   set, every other field is absent; follow it instead of rendering the form. A [re-authentication](#re-authentication)
@@ -402,6 +424,7 @@ makes the end-user prove they own one account the flow names before a provider i
   returned carries the values that account holds for every [identifier claim](/functional/claims#identifier-claims).
   The provider's [callback](#callback-endpoint) redirects here instead of signing anyone in or up, and nobody is
   signed in until the account is proven. There is no confirm step: signing in is the approval, and `cancel_url` the refusal.
+  [`back_url`](#going-back) takes the link out and returns the end-user to the sign-in, to sign in another way.
 
 Do not build the screen from what the end-user did before reaching it; build it from the `GET` response, which differs
 in a re-authentication:
@@ -728,6 +751,7 @@ When it is not:
   only one today — and the `redirect_url` of its enrollment page.
 - `skip_redirect_url`: The [MFA Skip](#mfa-skip) URL. Present only when the enrollment is optional.
 - `cancel_url`: The link leaving the flow, beside `methods` — see [Leaving the Flow](#leaving-the-flow)
+- `back_url`: The way back to the step before, beside `methods` — see [Going Back](#going-back)
 
 #### MFA Challenge Selection
 
@@ -785,9 +809,10 @@ Returns the enrollment data needed to register the TOTP secret with an authentic
   an authenticator app registers the secret automatically.
 - `secret`: The base32-encoded TOTP secret, displayed for users who prefer to enter it manually.
 - `cancel_url`: The link leaving the flow — see [Leaving the Flow](#leaving-the-flow).
+- `back_url`: The way back to the step before — see [Going Back](#going-back).
 - `redirect_url`: Set when the session [stands on a step](#the-step-the-session-stands-on) the enrollment is not served
-  on, such as the [TOTP challenge](#totp-challenge) of an account already enrolled. When set, `uri`, `secret` and
-  `cancel_url` are absent: no secret is handed out, so follow it.
+  on, such as the [TOTP challenge](#totp-challenge) of an account already enrolled. When set, `uri`, `secret`,
+  `cancel_url` and `back_url` are absent: no secret is handed out, so follow it.
 
 ##### POST Request
 
@@ -845,8 +870,9 @@ Returns what the challenge screen shows beside the code input: the link leaving 
 **Properties**:
 
 - `cancel_url`: The link leaving the flow — see [Leaving the Flow](#leaving-the-flow).
+- `back_url`: The way back to the step before — see [Going Back](#going-back).
 - `redirect_url`: Set when the session [stands on a step](#the-step-the-session-stands-on) the challenge is not served
-  on, such as one after the second factor was passed. When set, `cancel_url` is absent; follow it.
+  on, such as one after the second factor was passed. When set, `cancel_url` and `back_url` are absent; follow it.
 
 ##### POST Request
 
@@ -983,7 +1009,8 @@ When no claims need collection (auto-skip):
   locks this claim. Draw a locked claim filled in with `value` and not editable. A claim can be locked here only for
   the account this flow's invitation signed up; an account the end-user signed in to has none locked
 
-Beside `claims`, `cancel_url` lets the end-user leave — see [Leaving the Flow](#leaving-the-flow). Name the client
+Beside `claims`, `cancel_url` lets the end-user leave — see [Leaving the Flow](#leaving-the-flow) — and `back_url`
+leads back to the step before — see [Going Back](#going-back). Name the client
 asking for them from the [session context](#session-context).
 
 **Behavior**:
@@ -1149,6 +1176,7 @@ Beside `code`:
   can draw one box per digit. A code sent before that setting changed keeps the length it was sent with: a new code
   fits the boxes
 - `cancel_url`: lets the end-user leave — see [Leaving the Flow](#leaving-the-flow)
+- `back_url`: leads back to the step before — see [Going Back](#going-back)
 
 **Behavior**:
 
@@ -1488,6 +1516,7 @@ reset step reached in a flow that offers no reset fails the flow with `flow.pass
 - `identifier_claims`: The claims whose value the end-user may type, described as on the
   [sign-in step](#get-request)
 - `cancel_url`: see [Leaving the Flow](#leaving-the-flow)
+- `back_url`: see [Going Back](#going-back)
 - `redirect_url`: Set instead of every other field once the end-user is signed in; follow it
 
 `POST` asks for a code:
@@ -1528,6 +1557,7 @@ sends nothing.
 - `code_length`: How many digits the code has, as on the
   [claims validation step](#get-validation-code). It is the same whether or not a code was sent
 - `cancel_url`: see [Leaving the Flow](#leaving-the-flow)
+- `back_url`: see [Going Back](#going-back)
 - `redirect_url`: Set instead of every other field once a code has been accepted, or when no reset was asked for;
   follow it
 
@@ -1586,6 +1616,7 @@ An accepted code signs the end-user in, and the `redirect_url` leads to the `res
 - `login`: The identifier the end-user typed, for the page to offer a password manager beside the new password
 - `password_rules`: The rules the new password is held to — see [Password Rules](#password-rules)
 - `cancel_url`: see [Leaving the Flow](#leaving-the-flow)
+- `back_url`: see [Going Back](#going-back)
 - `redirect_url`: Set instead of every other field before a code has been accepted, and once a password has been
   chosen; follow it
 
@@ -1604,6 +1635,39 @@ An accepted code signs the end-user in, and the `redirect_url` leads to the `res
 
 It answers with the `redirect_url` of the next step. The new password replaces the account's others, and the grants
 they opened are revoked, only once the whole flow completes.
+
+---
+
+### 11. Back Endpoint
+
+**Path**: `/api/v1/flow/back`
+
+**Method**: POST, with no body
+
+**Authentication**: Requires `Authorization: State <jwt>` header
+
+**Purpose**: Takes the end-user [back to the step before](/functional/interactive_flow#going-back-to-the-step-before)
+the one they are on. The UI does not build this URL: it sends a `POST` to the [`back_url`](#going-back) a step answered
+with, whose `page` query parameter names the step it was issued on.
+
+```json
+{
+  "redirect_url": "https://auth.example.com/flow/claims?state=..."
+}
+```
+
+- `redirect_url`: The step the session now stands on: the step before, with what the end-user did there undone. From
+  a page reached by a link from the step the session stands on, such as TOTP enrollment from the
+  [MFA enrollment selection](#mfa-enrollment-selection), it is that step, and nothing is undone
+
+What is undone is the account the end-user signed in to, the confirmation they approved, the second factor they
+passed, or the password reset they asked for, with what it brought in behind it. Going back past a sign-up deletes the
+account it created. The claims the end-user submitted stay on the account, and the claims step is shown with them
+until it is submitted again.
+
+Where the step `page` names no longer offers a way back — the session has moved on since, from another tab or an
+earlier `POST` — or `page` is absent or names no step, nothing is undone, and `redirect_url` leads to the step the session
+stands on. A session that has ended is answered as by every other step's `POST`.
 
 ---
 
@@ -1827,3 +1891,5 @@ The Flow API implements two types of error handling:
    names and messages in that language
 8. **Offer a way out**: Render every step's `cancel_url` as a link, the error page's included, so the end-user can
    [leave the flow](#leaving-the-flow) from any page
+9. **Offer a way back**: Render a step's `back_url`, when it carries one, as a button sending a `POST` to it, so the
+   end-user can [go back](#going-back) to the step before
