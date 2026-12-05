@@ -2794,14 +2794,20 @@ session holds for its type and for each step.
 
 | Field                  | Type    | Description                                                                                                      |
 |------------------------|---------|--------------------------------------------------------------------------------------------------------------------|
-| `error_description_id` | string  | Identifier of the message the end-user was shown. Absent unless the session failed.                              |
-| `error_details_id`     | string  | Identifier of the message detailing, technically, what the session failed with. Absent unless the session failed. |
 | `debug`                | array   | The values the session holds for its type rather than for any one step. Empty for a type that holds none of its own. |
-| `error_values`         | object  | Values interpolated into the two messages. Absent unless the session failed.                                     |
+| `error_description`    | string  | The message `error_description_id` names, as the error page showed it to the end-user but in the language the request asks for in `Accept-Language`. It may be reworded in any release. Absent along with `error_description_id`, and where this server holds no message under that identifier. |
+| `error_description_id` | string  | Identifier of the message the end-user was shown on the error page: the failure's own, or `description.internal_server_error` where the failure names none. Absent unless `status` is `failed` or `expired`. |
+| `error_details`        | string  | The technical message `error_details_id` names, in the language the request asks for. It may name a claim, a provider or a configuration key, and may be reworded in any release. Published whatever the `print-details-in-error` feature says, unlike the `details` of an [error](#error-format). Absent along with `error_details_id`, and where this server holds no message under that identifier. |
+| `error_details_id`     | string  | Identifier of the message detailing, technically, what the session failed with. Absent unless `status` is `failed` or `expired`. |
+| `error_values`         | object  | Values interpolated into `error_details` and `error_description`, keyed by name. Absent unless `status` is `failed` or `expired`. |
 | `flow_id`              | string  | Identifier of the interactive flow the person is going through.                                                  |
 | `steps`                | array   | Every step the session carries, in the order it takes the person through them.                                   |
 
 The remaining fields are the ones the listing publishes, with the same meaning.
+
+An `expired` session did not fail — nobody finished it — and still carries the failure the end-user is shown on
+reaching it again: `error_details_id` `auth.interactive_flow_session.validate.expired`, `error_description_id`
+`description.oauth2.expired`, and `error_values` holding the `expirationDate` it passed.
 
 Each entry of `steps` carries the `step` it is about, its `status` — `completed`, `current` or `pending` — and a `debug`
 array of the values the session holds for it. The `current` step is the one the listing publishes as `current_step`. A
@@ -2852,10 +2858,13 @@ Neither the identifier a password reset was asked for nor anything of the new pa
 the request carried one — and never their values. The method a code challenge was sent with is an entry of its own,
 `code_challenge_method`, absent where the request carried no code challenge.
 
-::: info The failure messages are keys, not sentences
-`error_details_id` and `error_description_id` are published as the message identifiers they are rather than as a
-sentence rendered in a locale that may not be the reader's, so an operator can search for them. A `debug` entry is
-keyed the same way: branch on its `code` and its `type`, and choose the words a person reads for it yourself.
+::: info Branch on the identifiers, read the sentences
+`error_details_id` and `error_description_id` are what to branch on, group sessions by and search for: the sentences
+beside them, `error_details` and `error_description`, are rendered in the language of the request and may be reworded
+in any release. A session that recorded an identifier this server holds no message under — one an upgrade renamed —
+carries no sentence for it, and the identifier still says what the session failed with. A `debug` entry is keyed the
+same way, with no sentence beside it: branch on its `code` and its `type`, and choose the words a person reads for it
+yourself.
 :::
 
 **Errors**:
@@ -2869,8 +2878,8 @@ A session that has already been collected answers `not_found` like one that neve
 **Use Cases**:
 
 - See which step a stalled session is stopped at, and the values the session holds for it
-- Read the message identifiers a failed session carries, to see why it failed: the failure is recorded on the session,
-  not written to the [log](/technical/monitoring/logs#what-is-not-logged)
+- Read what a failed or expired session ended with, to see why the person did not get through: the failure is
+  recorded on the session, not written to the [log](/technical/monitoring/logs#what-is-not-logged)
 - Confirm whether a session signed a new account up or identified an existing one
 
 #### List Session Security Contexts
