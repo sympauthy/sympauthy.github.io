@@ -376,7 +376,7 @@ Validates user credentials and establishes an authenticated session.
 
 ```json
 {
-  "redirect_url": "/api/v1/flow/claims?state=..."
+  "redirect_url": "https://auth.example.com/flow/claims?state=..."
 }
 ```
 
@@ -550,7 +550,7 @@ invitation itself stays pending, and reusing it fails the same way, so whoever c
 
 ```json
 {
-  "redirect_url": "/api/v1/flow/claims?state=..."
+  "redirect_url": "https://auth.example.com/flow/claims?state=..."
 }
 ```
 
@@ -806,7 +806,7 @@ as passed for the current session.
 
 ```json
 {
-  "redirect_url": "/api/v1/flow/claims?state=..."
+  "redirect_url": "https://auth.example.com/flow/claims?state=..."
 }
 ```
 
@@ -862,7 +862,7 @@ Returns what the challenge screen shows beside the code input: the link leaving 
 
 ```json
 {
-  "redirect_url": "/api/v1/flow/claims?state=..."
+  "redirect_url": "https://auth.example.com/flow/claims?state=..."
 }
 ```
 
@@ -1022,7 +1022,7 @@ sending any spelling the claim takes for the same value changes nothing. Another
 
 ```json
 {
-  "redirect_url": "/api/v1/flow/claims/validation/email?state=..."
+  "redirect_url": "https://auth.example.com/flow/claims/validation?media=email&state=..."
 }
 ```
 
@@ -1104,7 +1104,9 @@ checks no code, and the [resend](#resend-validation-code) answers `resent: false
 
 **Parameters**:
 
-- `media`: Media type for code delivery: `email` or `sms`
+- `media`: Media type for code delivery: `email` or `sms`. The `redirect_url` leading to the flow's
+  [`validate-claims`](/technical/configuration/authorization#flows-id) page carries it as its `media` query
+  parameter, beside the `state`: `https://auth.example.com/flow/claims/validation?media=email&state=...`
 
 **Response Format**:
 
@@ -1346,7 +1348,7 @@ Nothing to confirm — follow the redirect:
 
 ```json
 {
-  "redirect_url": "/api/v1/flow/...?state=..."
+  "redirect_url": "https://auth.example.com/flow/...?state=..."
 }
 ```
 
@@ -1706,9 +1708,10 @@ points rather than assuming the next screen.
 6. **Follow Redirects**
 
    After each step, check the `redirect_url` property:
-    - If points to another flow endpoint: Continue to that step
-    - If points to client application: Flow complete, handle success
-    - If points to error endpoint: Handle error appropriately
+    - If it points to another page of the flow (one of its [`flows.<id>`](/technical/configuration/authorization#flows-id)
+      URLs): Continue to that step, whose page calls its own endpoint
+    - If it points to the client application: Flow complete, handle success
+    - If it points to the flow's `error` page: Handle error appropriately
 
 ### Example Flow Sequence
 
@@ -1726,13 +1729,13 @@ to the sign-in page):
    → Returns: {"redirect_url": "/flow/mfa/totp?state=abc123"}   (the flow's mfa-totp-challenge page)
    ↓
 4. POST /api/v1/flow/mfa/totp   [Authorization: State abc123]   {"code": "123456"}
-   → Returns: {"redirect_url": "/api/v1/flow/claims?state=abc123"}
+   → Returns: {"redirect_url": "/flow/claims?state=abc123"}   (the flow's collect-claims page)
    ↓
 5. GET /api/v1/flow/claims?state=abc123
    → Returns: {"claims": [...]}
    ↓
 6. POST /api/v1/flow/claims   [Authorization: State abc123]
-   → Returns: {"redirect_url": "/api/v1/flow/claims/validation/email?state=abc123"}
+   → Returns: {"redirect_url": "/flow/claims/validation?media=email&state=abc123"}   (the flow's validate-claims page)
    ↓
 7. GET /api/v1/flow/claims/validation/email?state=abc123
    → Returns: {"media": "email", "code": {...}}
@@ -1754,7 +1757,7 @@ ends at the client's return page:
      (render the action, and warn that a sign-in follows)
    ↓
 2. POST /api/v1/flow/confirm   [Authorization: State def456]
-   → Returns: {"redirect_url": "/api/v1/flow/sign-in?state=def456"}
+   → Returns: {"redirect_url": "/flow/sign-in?state=def456"}   (the flow's sign-in page)
    ↓
 3. GET /api/v1/flow/sign-in?state=def456
    → Returns: {"password": {...}, "providers": [...]}
@@ -1769,6 +1772,7 @@ ends at the client's return page:
    ↓
 6. POST /api/v1/flow/mfa/totp   [Authorization: State def456]   {"code": "123456"}
    → Returns: {"redirect_url": "/api/v1/flow/providers/google/authorize?state=def456"}
+     (no page of the flow: the provider's authorize endpoint, which the browser is sent to)
    ↓
 7. GET /api/v1/flow/providers/google/authorize?state=def456
    → 303 to Google; the end-user authorizes there
