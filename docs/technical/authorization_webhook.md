@@ -2,8 +2,9 @@
 
 When the built-in [scope granting rules](/functional/user_authorization#scope-granting-rules) are not sufficient, you
 can delegate [grantable scope](/functional/scope#grantable-scope) decisions to an external HTTP server — typically the
-client application's own backend. When an authorization webhook is configured for a client, SympAuthy calls the external
-server during the authorization request. The external server responds with per-scope grant/deny decisions, which
+client application's own backend. The external server is a [receiver](/functional/client#receivers) declaring the
+`authorization` callback, and when one of a client's receivers declares it, SympAuthy calls that receiver during the
+client's authorization requests. The external server responds with per-scope grant/deny decisions, which
 SympAuthy uses to issue the token.
 
 The webhook receives the grantable scopes requested by the client, but is not limited to them. It may grant additional
@@ -13,12 +14,12 @@ configuration. Any scope outside `allowed-scopes` is ignored. This is consistent
 server to issue a scope different from the one requested by the client.
 
 See [User Authorization](/functional/user_authorization#delegating-to-a-third-party-through-webhook) for how the
-webhook fits into the authorization flow and [Configuration](/technical/configuration/client#clients-id-webhooks-authorization)
-for how to configure it.
+webhook fits into the authorization flow, [Receiver](/technical/configuration/receiver) for how to declare the receiver
+and [Client](/technical/configuration/client#clients-id-webhooks-authorization) for how a client references it.
 
 ## Request
 
-SympAuthy sends the following request to the configured URL:
+SympAuthy sends the following request to the receiver's `url`:
 
 ```http
 POST https://my-app.example.com/sympauthy/authorize
@@ -47,7 +48,8 @@ does by default, records no span for a call flagged `00`.
 ### Properties
 
 - `user_id`: Unique identifier of the end-user attempting authorization.
-- `client_id`: Identifier of the client application that initiated the authorization request.
+- `client_id`: Identifier of the client application that initiated the authorization request. A receiver serving
+  several clients tells them apart by it, since every call to it is signed with the same secret.
 - `requested_scopes`: The grantable scopes to evaluate. This list is the intersection of the grantable scopes requested
   in the authorization request and the client's `allowed-scopes` configuration. Scopes outside that configured list are
   filtered out before the webhook is called, so the external server can trust that every scope in this list is a
@@ -61,7 +63,8 @@ does by default, records no span for a call flagged `00`.
 ### Signature
 
 The `X-SympAuthy-Signature` header contains the HMAC-SHA256 of the raw request body, formatted as
-`sha256=<hex-digest>`. The shared secret configured under `webhooks.authorization.secret` is used as the HMAC key.
+`sha256=<hex-digest>`. The receiver's [`secret`](/technical/configuration/receiver) is used as the HMAC key, whichever
+client the call is made for.
 
 The external server **should** verify this signature before processing the request, to ensure it originates from
 SympAuthy and the payload has not been tampered with.
@@ -92,13 +95,16 @@ handled as the next section describes.
 
 If the external server is unreachable, does not answer within its
 [`timeout`](/technical/configuration/advanced#advanced-webhooks-authorization) (five seconds by default), or returns a
-non-2xx status, SympAuthy applies the `on-failure` policy configured for the webhook:
+non-2xx status, SympAuthy applies the [`on-failure`](/technical/configuration/client#clients-id-webhooks-authorization)
+policy configured on the client the call was made for:
 
 | Value                  | Behavior                                                                                                                                                                                                |
 |------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `deny_all` *(default)* | All requested grantable scopes are denied. The authorization flow completes but no grantable scopes are granted. Fail-safe: users may lose access but the system does not grant unintended permissions. |
 | `fallback_to_rules`    | SympAuthy evaluates scope granting rules as if no webhook were configured. Keeps users working during outages, but may grant permissions that the external server would have denied.                    |
 
-The server keeps calling the webhook after a failure, and the first failure degrades the webhook's
-[condition](/technical/monitoring/conditions): the operator sees it on the console and on `/health` until the webhook
-answers again.
+The first failure degrades the receiver's [condition](/technical/monitoring/conditions), one for the receiver whichever
+client a call is made for: the operator sees it on the console and on `/health` until the receiver answers again. Once
+[`failure-threshold`](/technical/configuration/advanced#advanced-circuit-breakers) calls in a row have failed, counted
+across every client referencing the receiver, the server stops calling it for `open-duration`, and each authorization
+meanwhile follows its client's `on-failure` policy at once.

@@ -60,16 +60,17 @@ The ```order``` helps you to control how the rules are applied when they have co
 ### Delegating to a third-party through webhook
 
 When the built-in scope granting rules are not sufficient, you can delegate grantable scope decisions to an external
-HTTP server — typically the client application's own backend. When an authorization webhook is configured for a client,
-SympAuthy calls the external server during the authorization request. The external server responds with per-scope
+HTTP server — typically the client application's own backend. That server is one of the client's
+[receivers](/functional/client#receivers), declaring the `authorization` callback, and SympAuthy calls it during the
+authorization request. The external server responds with per-scope
 grant/deny decisions, which SympAuthy uses to issue the token.
 
-When an authorization webhook is configured for a client:
+When one of a client's receivers declares the `authorization` callback:
 
 1. The user completes authentication and consent normally.
 2. SympAuthy determines the set of grantable scopes to evaluate: the intersection of the grantable scopes requested in
    the authorization request and the client's configured `allowed-scopes` list.
-3. SympAuthy makes a synchronous HTTP POST to the configured webhook URL, forwarding that filtered scope list along with
+3. SympAuthy makes a synchronous HTTP POST to the receiver's URL, forwarding that filtered scope list along with
    context about the user.
 4. The external server evaluates its own business logic and responds with a grant or deny decision for each scope.
 5. SympAuthy issues the token using those decisions.
@@ -83,5 +84,6 @@ Only grantable scopes are sent to the webhook. [Consentable scopes](/functional/
 entirely by the consent flow and are never affected by the webhook.
 
 See the [Authorization Webhook](/technical/authorization_webhook) documentation for the full protocol specification
-(request/response format, signature verification, failure behaviour) and
-[Configuration](/technical/configuration/client#clients-id-webhooks-authorization) for how to configure it.
+(request/response format, signature verification, failure behaviour), and the
+[receiver](/technical/configuration/receiver) and [client](/technical/configuration/client#clients-id-webhooks-authorization)
+configuration for how to configure it.

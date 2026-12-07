@@ -124,6 +124,7 @@ export default defineConfig({
                 { text: 'Authorization', link: '/technical/configuration/authorization' },
                 { text: 'Invitation', link: '/technical/configuration/invitation' },
                 { text: 'Provider', link: '/technical/configuration/provider' },
+                { text: 'Receiver', link: '/technical/configuration/receiver' },
                 { text: 'Claim', link: '/technical/configuration/claim' },
                 { text: 'Scope', link: '/technical/configuration/scope' },
                 { text: 'CORS', link: '/technical/configuration/cors' },

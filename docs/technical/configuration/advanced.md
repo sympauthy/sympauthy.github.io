@@ -8,6 +8,7 @@ This section holds configuration that will change the general behavior of the se
 
 | Key                            | Type   | Description                                                                                                                                                                                                                                                                                                                                         | Required<br>Default         |
 |--------------------------------|--------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------|
+| ```circuit-breakers```     | object | When the server stops calling a dependency that keeps failing, and for how long. See [advanced.circuit-breakers](#advanced-circuit-breakers).                                                                                                                                                                                                       | YES                         |
 | ```hash```                     | object | Scrypt parameters used when hashing secrets. See [advanced.hash](#advanced-hash).                                                                                                                                                                                                                                                                   | YES                         |
 | ```invitation```               | object | [Invitation](/functional/invitation) token settings. See [advanced.invitation](#advanced-invitation).                                                                                                                                                                                                                                               | YES                         |
 | ```jwt```                      | object |                                                                                                                                                                                                                                                                                                                                                     | YES                         |
@@ -16,7 +17,25 @@ This section holds configuration that will change the general behavior of the se
 | ```queue```                    | object | How the server delivers the mail it sends. See [advanced.queue](#advanced-queue).                                                                                                                                                                                                                                                                   | NO                          |
 | ```security-context```         | object | What the server reads off a request about where it came from, how long a [place](/functional/grant#the-places-a-grant-is-used-from) a person signs in from is kept, and how many one grant holds. See [advanced.security-context](#advanced-security-context).                                                                                      | NO                          |
 | ```validation-code```          | object | See [advanced.validation-code](#advanced-validation-code).                                                                                                                                                                                                                                                                                          | YES                         |
-| ```webhooks```                 | object | Timeout bounding every call to a client's authorization webhook. See [advanced.webhooks.authorization](#advanced-webhooks-authorization).                                                                                                                                                                                                           | NO                          |
+| ```webhooks```                 | object | Timeout bounding every call to the [authorization webhook](/technical/authorization_webhook). See [advanced.webhooks.authorization](#advanced-webhooks-authorization).                                                                                                                                                                                | NO                          |
+
+### ```advanced.circuit-breakers```
+
+Each dependency a request waits on — the database, each [provider](/technical/configuration/provider) and each
+[receiver](/technical/configuration/receiver) — has a circuit breaker. Once `failure-threshold` calls to it have failed
+in a row, the server stops calling it for `open-duration`, and the calls it would have made fail at once without being
+sent. The first call after `open-duration` is a test: a failure stops the calls for another
+`open-duration`, a success lets them through again. The values under `providers` hold for every provider's breaker,
+and those under `receivers` for every receiver's, whichever client a call to it is made for.
+
+| Key                                 | Type     | Description                                                                                         | Required<br>Default |
+|-------------------------------------|----------|-----------------------------------------------------------------------------------------------------|---------------------|
+| ```database.failure-threshold```    | int      | Failures in a row after which the server stops calling the database. Must be greater than zero.     | YES<br>```5```      |
+| ```database.open-duration```        | duration | How long the server stops calling the database before its test call. Must be greater than zero.     | YES<br>```30s```    |
+| ```providers.failure-threshold```   | int      | Failures in a row after which the server stops calling a provider. Must be greater than zero.       | YES<br>```5```      |
+| ```providers.open-duration```       | duration | How long the server stops calling a provider before its test call. Must be greater than zero.       | YES<br>```30s```    |
+| ```receivers.failure-threshold```   | int      | Failures in a row after which the server stops calling a receiver, counted across every client referencing it. Must be greater than zero. | YES<br>```5```      |
+| ```receivers.open-duration```       | duration | How long the server stops calling a receiver before its test call. Must be greater than zero.       | YES<br>```30s```    |
 
 ### ```advanced.hash```
 
@@ -147,11 +166,10 @@ Every key is a header name, read as it stands.
 
 | Key           | Type     | Description                                                                                                                                                            | Required<br>Default |
 |---------------|----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
-| ```timeout``` | duration | Time a client's authorization webhook has to answer before the call is abandoned and the webhook treated as failed. Applies to every call, whichever client made it. | YES<br>```5s```     |
+| ```timeout``` | duration | Time a receiver has to answer the `authorization` callback before the call is abandoned and treated as failed. Applies to every call, whichever receiver and client it is for. | YES<br>```5s```     |
 
-The webhook itself — the URL called and the secret the request is signed with — is configured per client under
-[`clients.<id>.webhooks.authorization`](/technical/configuration/client#clients-id-webhooks-authorization), a different
-key. This one only bounds how long the server waits for it.
+The webhook itself — the URL called and the secret the request is signed with — is configured on its
+[receiver](/technical/configuration/receiver), a different key. This one only bounds how long the server waits for it.
 
 ## Scheduled cleanups
 
