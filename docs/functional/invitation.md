@@ -75,8 +75,9 @@ create multiple invitations.
 An invitation can carry **[claims](/functional/claims)** whose values the user's account receives upon registration,
 written onto it or [proposed](#proposing-a-pre-assigned-value) to the person first. Any enabled claim of the invitation's audience can be pre-assigned, an
 [identifier claim](/functional/claims#identifier-claims) such as `email` included. A client application creating an
-invitation is limited to the claims its [access rules](/technical/configuration/claim#claims-id-acl) let it write,
-which never include an identifier claim.
+invitation may pre-assign an identifier claim, and any other claim its
+[access rules](/technical/configuration/claim#claims-id-acl) let it write. An invitation reaches only the account its
+own sign-up creates, so an identifier it pre-assigns is one the person redeeming it could have typed themselves.
 
 Pre-assigned claims are useful for granting permissions indirectly. Since invitations do not carry
 [scopes](/functional/scope) directly, operators use
@@ -90,25 +91,33 @@ invitations.
 
 ### Proposing a pre-assigned value
 
-A value the person [consents](/functional/consent) to share is theirs to confirm. Where the flow asks for a claim on a
-scope the person consents to — its [`collected-in-flow`](/technical/configuration/claim#claims-id-acl) door opens on
-`SCOPE_IS_CONSENTED` — a value the invitation pre-assigns to it without [locking](#locking-a-pre-assigned-value) it is
-**proposed** rather than written: the
-[claims step](/functional/interactive_flow#collecting-additional-information-optional) shows it filled in and editable,
-and the account holds what the person submits there — the value kept, another one, or none.
+What the person signs in with, and a value they [consent](/functional/consent) to share, are theirs to confirm. A
+value the invitation pre-assigns without [locking](#locking-a-pre-assigned-value) it is **proposed** rather than
+written, whoever created the invitation, when the claim is:
 
-- The flow holds the claims step until the person has answered every proposal, even when nothing it asks for is
-  required.
-- Where a third-party provider the person signed up with asserts a value for the claim, the step suggests the
-  provider's, and the invitation's is neither shown nor written.
+- An [identifier claim](/functional/claims#identifier-claims), such as `email`. The
+  [sign-up form](/functional/interactive_flow#authenticating-the-user) shows it filled in and editable, and the account
+  holds what the person submits there, held to the rules a typed value is: leaving it out, or a value another account
+  holds, is refused.
+- A claim the flow asks for on a scope the person consents to — its
+  [`collected-in-flow`](/technical/configuration/claim#claims-id-acl) door opens on `SCOPE_IS_CONSENTED`. The
+  [claims step](/functional/interactive_flow#collecting-additional-information-optional) shows it filled in and
+  editable, and the account holds what the person submits there — the value kept, another one, or none.
+
+What else holds for a proposal:
+
+- The flow holds the claims step until the person has answered every proposal it makes, even when nothing it asks for
+  is required.
+- Where a third-party provider the person signed up with asserts a value for the claim, the provider's wins and the
+  invitation's is neither shown nor written: the claims step suggests the provider's, and the account holds the
+  provider's identifier. A provider asserting no identifier, or one the claim refuses, is refused as it would be
+  without the invitation.
 - A claim the flow does not ask this person for, such as one on a scope they did not consent to, gets neither the
   proposal nor the value.
 
-Every other value is written to the account when it is created: an
-[identifier claim](/functional/claims#identifier-claims)'s, over what the person typed for it at sign-up, and that of a
-claim the flow never asks for under a consented scope, such as an
-[application claim](/functional/claim_kinds#an-application-claim) — so a scope granting rule reads it from the first
-authorization.
+Every other value is written to the account when it is created: that of a claim the flow never asks for under a
+consented scope, such as an [application claim](/functional/claim_kinds#an-application-claim) — so a scope granting
+rule reads it from the first authorization.
 
 ### Locking a pre-assigned value
 

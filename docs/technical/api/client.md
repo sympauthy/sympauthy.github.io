@@ -918,18 +918,19 @@ invitation token is returned only in this response — it cannot be retrieved la
   A value carrying a zone or an offset (`...Z`, `...+02:00`) is **refused, not converted**, and a value that is not
   in the future is refused too. Defaults to `now + default-expiration`. Capped at `now + max-expiration`. See
   [advanced configuration](/technical/configuration/advanced#advanced-invitation) for these values.
-- `claims` (optional): [Claim](/functional/claims) values to pre-set on the user's account upon registration. Each
-  claim's [`writable-by-client`](/technical/configuration/claim#claims-id-acl) door must open with no consent behind it:
-  the account does not exist yet, so nobody has consented to anything, and a door opened only by
-  `SCOPE_IS_CONSENTED` refuses the claim.
+- `claims` (optional): [Claim](/functional/claims) values to pre-set on the user's account upon registration. An
+  [identifier claim](/functional/claims#identifier-claims) such as `email` can be pre-assigned whatever its
+  [ACL](/technical/configuration/claim#claims-id-acl). Every other claim's
+  [`writable-by-client`](/technical/configuration/claim#claims-id-acl) door must open with no consent behind it: the
+  account does not exist yet, so nobody has consented to anything, and a door opened only by `SCOPE_IS_CONSENTED`
+  refuses the claim. A claim `locked_claims` does not name is
+  [proposed or written](/functional/invitation#proposing-a-pre-assigned-value): an identifier claim is proposed on
+  the sign-up step, and the account holds what the person submits.
 - `locked_claims` (optional): Identifiers of the claims of `claims` to
   [lock](/functional/invitation#locking-a-pre-assigned-value): the person redeeming the invitation is shown the value
-  of each and cannot sign up with another — on the claims step, where that step asks for it. Each must be a key of
-  `claims` holding a value that is not blank. A claim named twice is locked once. When absent, the invitation locks
-  none. A client locks only a claim it may pre-assign, which never includes an
-  [identifier claim](/functional/claims#identifier-claims): `claims` naming one is refused with
-  `invitation.claim_not_writable`, and an invitation locking `email` is created through the
-  [Admin API](/technical/api/admin#create-invitation) or the [configuration](/technical/configuration/invitation).
+  of each and cannot sign up with another — a locked identifier claim on the sign-up step, any other locked claim
+  on the claims step where that step asks for it. Each must be a key of `claims` holding a value that is not blank.
+  A claim named twice is locked once. When absent, the invitation locks none.
 - `note` (optional): Note attached to the invitation.
 
 **Response Format**:
