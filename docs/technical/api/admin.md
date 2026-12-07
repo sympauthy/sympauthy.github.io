@@ -2257,7 +2257,9 @@ response — it cannot be retrieved later.
 - `claims` (optional): [Claim](/functional/claims) values to pre-set on the user's account upon registration. Any
   enabled claim the audience has can be pre-assigned, an [identifier claim](/functional/claims#identifier-claims)
   such as `email` included. Unlike the [Client API](/technical/api/client#create-invitation), admin invitations skip
-  the claim [ACL](/technical/configuration/claim#claims-id-acl) check.
+  the claim [ACL](/technical/configuration/claim#claims-id-acl) check. A claim `locked_claims` does not name is
+  [proposed or written](/functional/invitation#proposing-a-pre-assigned-value): an identifier claim is proposed on
+  the sign-up step, and the account holds what the person submits.
 - `locked_claims` (optional): Identifiers of the claims of `claims` to
   [lock](/functional/invitation#locking-a-pre-assigned-value): the person redeeming the invitation is shown the value
   of each and cannot sign up with another — a locked identifier claim on the sign-up step, any other locked claim

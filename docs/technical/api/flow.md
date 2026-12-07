@@ -284,7 +284,8 @@ Every step asking the end-user for a claim — the identifier claims of [sign-in
   group's identifier where the server holds no name for it, as it holds none today. Absent for a standard group, and
   for a claim in none
 
-Each step adds `locked`, and the claims step the values it holds and suggests, as described on the step.
+Each step adds `locked`, and the sign-up and claims steps the values they hold and suggest, as described on each
+step.
 
 #### Invitation Token
 
@@ -504,6 +505,9 @@ why it carries no `sign_in_redirect_url`:
           with locks this claim. Draw a locked claim filled in with `value` and not editable
         - `value`: The value the invitation locks the claim to, which the account will hold. Present only where
           `locked` is `true`
+        - `suggested_value`: The value the [invitation](/functional/invitation#proposing-a-pre-assigned-value) the
+          flow was started with proposes, to offer as a default the end-user may change. The account holds what the
+          end-user submits, not this value. Absent when the invitation proposes none, and when `locked` is `true`
     - `password_rules`: The rules the chosen password is held to — see [Password Rules](#password-rules)
 - `sign_in_redirect_url`: Link to the sign-in step, used to render the "Already have an account?" link. Present only
   when sign-in is allowed, and therefore **absent during an [invitation](/functional/invitation) flow** (invitations do
@@ -531,7 +535,9 @@ The request accepts:
 - `password`: User's chosen password (required), held to the published `password_rules`
 - The identifier claims from `password.identifier_claims`, as dynamic properties. A claim the `GET` answers `locked`
   may be left out, sent empty or `null`, or sent as any spelling the claim takes for the same value — other upper- and
-  lower-case letters, surrounding whitespace: the account holds `value` either way. Another value is refused
+  lower-case letters, surrounding whitespace: the account holds `value` either way. Another value is refused. A
+  claim the `GET` answers with a `suggested_value` is held to what is sent, like any other: left out, it is refused
+  with `flow.password.sign_up.missing_claim`
 
 Only identifier claims are saved on the created account. Any other claim present in the request is **discarded** —
 additional information is gathered later, at the [claims collection step](#_5-claims-endpoint) — but its value is
@@ -582,8 +588,9 @@ invitation itself stays pending, and reusing it fails the same way, so whoever c
 1. Validates the identifier claims and the password, in the order above
 2. Creates the user account (saving only the identifier claims)
 3. If an [invitation](/functional/invitation) is bound to the flow state, the values it pre-assigns are written to
-   the new account, except the ones it [proposes](/functional/invitation#proposing-a-pre-assigned-value), which the
-   [claims step](#_5-claims-endpoint) suggests instead; the invitation is marked as used once the flow completes
+   the new account, except the ones it [proposes](/functional/invitation#proposing-a-pre-assigned-value): an
+   identifier claim's, which the `GET` suggested, and those the [claims step](#_5-claims-endpoint) suggests instead;
+   the invitation is marked as used once the flow completes
 4. Returns redirect to the next step (typically claims collection or validation)
 
 **Invitation behavior**:
@@ -596,6 +603,8 @@ invitation itself stays pending, and reusing it fails the same way, so whoever c
 - An identifier claim the invitation [locks](/functional/invitation#locking-a-pre-assigned-value) is answered
   `locked` with its `value`, and the account is created holding that value, as described above. Any other claim it
   locks appears on the [claims step](#_5-claims-endpoint), where that step asks for it.
+- An identifier claim the invitation pre-assigns without locking it is answered `locked: false` with its
+  `suggested_value`, and the account is created holding the value sent, which may be another one.
 - The same audience setting applies when a user signs up through a third-party provider (if no account exists and
   `sign-up-enabled` is `false`, an invitation must be bound), but the refusal is not one the end-user can correct: the
   session fails and the end-user reaches the error page with `flow.sign_up.invitation_required`.
@@ -667,6 +676,10 @@ identifier claim creates the account holding the invitation's value for it, what
 value, one the claim refuses, or none. Where another account holds the locked value, the session fails with
 `user.create_with_provider.existing_user` and the end-user reaches the [error page](#_9-error-endpoint), to recover as
 from [`flow.sign_up.locked_claim_taken`](#post-request-1).
+
+Under an invitation that [proposes](/functional/invitation#proposing-a-pre-assigned-value) an identifier claim rather
+than locking it, the account holds the value the provider asserts, and a provider asserting none, or one the claim
+refuses, fails the sign-up as it would with no invitation.
 
 **Errors**: a **400** in the [error format](#error-format) with
 

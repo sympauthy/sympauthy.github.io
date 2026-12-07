@@ -161,6 +161,10 @@ at an address it controls. The [Client API](/technical/api/client) refuses such 
 refuses every write a door shuts, with no challenge, since a client refused a claim has nothing to
 re-authorize for.
 
+An identifier claim a client [pre-assigns in an invitation](/functional/invitation#claims-pre-assignment) is no
+write of this kind: it reaches only the account the invitation's sign-up creates, and the person signing up is
+shown it there.
+
 ### A write clears verification
 
 Because a write verifies nothing, **a write that changes a value clears whatever verification the old one
