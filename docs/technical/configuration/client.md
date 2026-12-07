@@ -22,7 +22,8 @@ authorization server.
 | ```return-uri```                       | string          | The URL a flow the client starts for one of its end-users outside an authorization — an [MFA enrollment](/technical/api/client#start-mfa-enrollment) or a [provider link](/technical/api/client#provider-linking), whether the client or an administrator starts it — returns the end-user to, however it ends, when the request starting it names no `return_uri`. Without it, every such request must name a `return_uri` listed in `allowed-return-uris`. Must be absolute; accepts the same [`${...}` placeholders](#template-support) as redirect URIs. Never receives an authorization code. | NO                   |
 | ```allowed-return-uris```              | array of string | The other URLs a request starting such a flow may name as its `return_uri`, compared with the same [exact string matching](#exact-string-matching) as redirect URIs. Must be absolute; accepts the same [`${...}` placeholders](#template-support). Kept apart from `allowed-redirect-uris`: neither list is read for the other. | NO                   |
 | ```allowed-post-logout-redirect-uris``` | array of string | The URLs a [logout](/technical/security#logout) may send the end-user back to once they are signed out, as its `post_logout_redirect_uri`, compared with the same [exact string matching](#exact-string-matching) as redirect URIs. Accepts the same [`${...}` placeholders](#template-support). Kept apart from `allowed-redirect-uris` and `allowed-return-uris`: no list is read for another. Refused when `authorization_code` is not allowed, since such a client is never issued an ID token. | NO<br>```[]``` |
-| ```webhooks```                         | object          | Webhooks this client delegates decisions to. See [this section](#clients-id-webhooks-authorization) for details.                                                                                                                                                    | NO                   |
+| ```receivers```                        | array of string | Ids of the [receivers](/functional/client#receivers) this client's callbacks are sent to, each declared under [`receivers`](/technical/configuration/receiver) and listed once. Each receives every callback it declares, for this client, and at most one of them may declare `authorization`. When absent, the template's list; a list written here replaces the template's whole, and `[]` references none. | NO                   |
+| ```webhooks```                         | object          | What this client's authorizations do when its receiver of `authorization` fails. See [this section](#clients-id-webhooks-authorization) for details.                                                                                                                | NO                   |
 
 ### ```clients.<id>.allowed-grant-types```
 
@@ -90,27 +91,26 @@ clients:
 
 ### ```clients.<id>.webhooks.authorization```
 
-When configured, SympAuthy delegates grantable scope decisions for this client to an external HTTP server instead of
-evaluating scope granting rules.
+When one of the client's [`receivers`](#clients-id) declares the `authorization` callback, SympAuthy asks that
+receiver which grantable scopes to grant instead of evaluating scope granting rules.
 See [User Authorization](/functional/user_authorization#delegating-to-a-third-party-through-webhook)
 for how the webhook fits into the authorization flow and [Authorization Webhook](/technical/authorization_webhook) for
-the full protocol specification (request format, response format, signature verification).
+the full protocol specification (request format, response format, signature verification). The URL called and the
+secret the request is signed with are the receiver's, under [`receivers.<id>`](/technical/configuration/receiver).
 
-| Key          | Type   | Description                                                                                                                                                                                                             | Required<br>Default  |
-|--------------|--------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------|
-| `url`        | string | The URL SympAuthy will POST to during authorization.                                                                                                                                                                    | **YES**              |
-| `secret`     | string | Shared secret used to sign the request body with HMAC-SHA256. The signature is sent in the `X-SympAuthy-Signature` header. Use a random string of at least 32 characters.                                               | **YES**              |
-| `on-failure` | string | Behaviour when the external server is unreachable or returns an error. `deny_all` (default): all grantable scopes are denied. `fallback_to_rules`: scope granting rules are evaluated as if no webhook were configured. | NO<br>```deny_all``` |
+| Key          | Type   | Description                                                                                                                                                                                                                                                                                                                                                       | Required<br>Default  |
+|--------------|--------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------|
+| `on-failure` | string | Behaviour when the receiver is unreachable or returns an error. `deny_all` (default): all grantable scopes are denied. `fallback_to_rules`: scope granting rules are evaluated as if no webhook were configured. Accepted only where one of the client's receivers declares `authorization`; a template that writes no `receivers` may set it for every client using it. | NO<br>```deny_all``` |
 
 Example:
 
 ```yaml
 clients:
   my-app:
+    receivers:
+      - my-app-backend
     webhooks:
       authorization:
-        url: https://my-app.example.com/sympauthy/authorize
-        secret: "a3f1b9c7e2d84f6a9b0c1d2e3f4a5b6c"
         on-failure: deny_all
 ```
 
@@ -151,7 +151,8 @@ clients, and a name they all carried would tell none of them apart.
 | ```allowed-post-logout-redirect-uris``` | array of string | Default `allowed-post-logout-redirect-uris`. A client's own list replaces it whole; a client not allowed `authorization_code` takes none. | NO |
 | ```allowed-scopes```        | array of string | Default list of allowed scopes.                                       | NO                  |
 | ```default-scopes```        | array of string | Default list of scopes requested when `scope` parameter is omitted.   | NO                  |
-| ```webhooks```              | object          | Default [webhooks](#clients-id-webhooks-authorization) for clients using this template.             | NO                  |
+| ```receivers```             | array of string | Default [`receivers`](#clients-id) for clients using this template. A client's own list replaces it whole. | NO                  |
+| ```webhooks```              | object          | Default [`webhooks.authorization.on-failure`](#clients-id-webhooks-authorization) for clients using this template. | NO                  |
 
 **Constraints:**
 

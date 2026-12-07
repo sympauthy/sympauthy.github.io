@@ -109,6 +109,7 @@ urls:
 - [Authorization](/technical/configuration/authorization) — Authentication, authorization flows, MFA, and rules.
 - [Invitation](/technical/configuration/invitation) — Bootstrap invitations declared in configuration.
 - [Provider](/technical/configuration/provider) — Third-party authentication provider configuration (OIDC, OAuth2).
+- [Receiver](/technical/configuration/receiver) — The servers SympAuthy calls about a client, such as its authorization webhook.
 - [Claim](/technical/configuration/claim) — Claim collection configuration.
 - [Scope](/technical/configuration/scope) — Scope configuration.
 - [CORS](/technical/configuration/cors) — Cross-origin request policy and configurable allowed headers.

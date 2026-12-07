@@ -371,10 +371,16 @@ The scopes, grant types, flow and webhook of a client are on [Get Client Details
   "allowed_post_logout_redirect_uris": [
     "https://my-app.com/signed-out"
   ],
-  "authorization_webhook": {
-    "url": "https://my-app.com/sympauthy/authorize",
-    "on_failure": "deny_all"
-  }
+  "receivers": [
+    {
+      "id": "my-app-backend",
+      "url": "https://my-app.com/sympauthy/authorize",
+      "callbacks": [
+        "authorization"
+      ]
+    }
+  ],
+  "on_failure": "deny_all"
 }
 ```
 
@@ -409,9 +415,12 @@ The scopes, grant types, flow and webhook of a client are on [Get Client Details
   configuration lists none
 - `allowed_post_logout_redirect_uris`: The URLs a [logout](/technical/security#logout) may send the end-user back to.
   Empty when the configuration lists none, and every logout of the client is then refused
-- `authorization_webhook`: The [authorization webhook](/technical/authorization_webhook) the client delegates scope
-  decisions to, as its `url` and its `on_failure` behaviour — `deny_all` or `fallback_to_rules`. Absent when none is
-  configured
+- `receivers`: The [receivers](/functional/client#receivers) the client's callbacks are sent to, written on the client
+  or inherited from its template, each as its `id`, its `url` with `${urls.root}` resolved, and the `callbacks` it
+  receives. The receiver's secret is never returned. Empty when the client references none
+- `on_failure`: What the client's authorizations do when its receiver of `authorization`, the
+  [authorization webhook](/technical/authorization_webhook), fails: `deny_all` or `fallback_to_rules`. Absent unless
+  one of `receivers` receives `authorization`
 
 **Use Cases**:
 

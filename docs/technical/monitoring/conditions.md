@@ -21,7 +21,7 @@ This page covers:
 | the database             | the database the server stores its data in                                                              | a request that needs it is answered with a server error (`500`), and a retry succeeds once the database answers again.                                                                                                                                    |
 | the mail server          | the server mail is sent through, when [mail](/technical/configuration/mail) is configured               | the request that sends a mail, such as a validation code, still succeeds, but the mail is tried once and dropped: the person does not receive it, and can ask for it again with [Resend Validation Code](/technical/api/flow#resend-validation-code). |
 | a provider               | a provider people sign in with, one condition per provider                                              | signing in with that provider fails, and the person sees the flow's error page; every other way to sign in keeps working.                                                                                                                                 |
-| an authorization webhook | a client's [authorization webhook](/technical/authorization_webhook), one condition per client           | the server keeps calling the webhook, and each call that fails gets the webhook's [`on-failure` policy](/technical/authorization_webhook#failure-behavior): `deny_all` by default.                                                                       |
+| a receiver               | a [receiver](/functional/client#receivers), such as the server answering the [authorization webhook](/technical/authorization_webhook), one condition per receiver whichever clients reference it | each authorization whose call to it fails, for any client referencing it, follows that client's [`on-failure` policy](/technical/authorization_webhook#failure-behavior): `deny_all` by default. |
 | a brand image            | the host of an [image of the brand](/functional/branding#images) configured as a URL, one condition per image | the image answers as if it were not configured: SympAuthy's, or for `logo-dark` the deployment's `logo` when it has one; nothing else changes for callers.                                                                                                                             |
 | the collector            | the OpenTelemetry collector, when [telemetry](/technical/monitoring/#turning-telemetry-on) is on         | nothing changes for callers; the spans and log records sent meanwhile are lost.                                                                                                                                                                           |
 | the console              | the queue the server's log lines go through on their way to the console                                 | nothing changes for callers; log lines below ERROR are dropped.                                                                                                                                                                                           |
@@ -33,12 +33,12 @@ Each condition has a name, used both on `/health` and on the metric:
 | the database             | `database`                                                      | `database`            |
 | the mail server          | `mail`                                                          | `mail`                |
 | a provider               | `<provider id>`, nested under `providers`                       | `provider:<id>`       |
-| an authorization webhook | `<client id>`, nested under `authorization-webhooks`            | `webhook:<client id>` |
+| a receiver               | `<receiver id>`, nested under `receivers`                       | `receiver:<id>`       |
 | a brand image            | `icon`, `logo` or `logo-dark`                                   | the same name         |
 | the collector            | `collector`                                                     | `collector`           |
 | the console              | `console`                                                       | `console`             |
 
-A provider and a client may share an id, which is why each is named under its kind.
+A provider and a receiver may share an id, which is why each is named under its kind.
 
 ## How a condition degrades and recovers
 
@@ -67,9 +67,10 @@ fails on a working connection does not.
 anybody degrade the server by sending bad input. The same goes for the mail server refusing one mail. While a provider
 or the mail server is degraded, such an answer starts its 30 seconds of recovery just as a success does.
 
-**For an authorization webhook and for the collector, every answer other than a success counts**, a `4xx` included.
-The server composes their requests alone, so a refusal says the webhook or the collector, or the secret or address the
-server reaches it with, is wrong. A webhook that wants to refuse a person answers `2xx` with `deny` decisions, as
+**For a receiver and for the collector, every answer other than a success counts**, a `4xx` included.
+The server composes their requests alone, so a refusal says the receiver or the collector, or the secret or address the
+server reaches it with, is wrong. A failure of a call made for one client degrades the receiver for every client
+referencing it. An authorization webhook that wants to refuse a person answers `2xx` with `deny` decisions, as
 [its response](/technical/authorization_webhook#response) describes, never a `4xx`. A webhook that does not answer
 within its [timeout](/technical/configuration/advanced#advanced-webhooks-authorization), five seconds by default, fails
 too.
@@ -133,8 +134,8 @@ a restart fixes nothing. What takes readiness down is an
 recover from.
 
 **The failure itself is not published.** `/health` is visible to anonymous callers, and a failure carries hostnames,
-internal addresses and response bodies. The names say nothing the sign-in pages do not; what went wrong is in the
-ERROR line.
+internal addresses and response bodies. The names say nothing the sign-in pages do not, except a receiver's id, which
+the deployment chooses as a name it publishes; what went wrong is in the ERROR line.
 
 ## As a metric
 
@@ -148,5 +149,5 @@ provider without discovery once somebody signs in with it.
 sent to the collector that is failing, and arrives, if at all, once it answers again. Watch the console's ERROR line,
 or `/health`, for the collector.
 
-`sympauthy.remote_call.duration` times each call that reports to a provider's, a webhook's, the mail server's or a
+`sympauthy.remote_call.duration` times each call that reports to a provider's, a receiver's, the mail server's or a
 brand image's condition, and says how it ended. Both are listed with the other [metrics](/technical/monitoring/metrics).

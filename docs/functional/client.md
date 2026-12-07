@@ -5,6 +5,7 @@ covers:
 
 - the kinds of client, and confidential and public clients;
 - how a client is registered;
+- the receivers a client's callbacks are sent to;
 - what a client can do through the Client API: look up its users, read and write their claims, manage invitations,
   and start MFA enrollment or provider linking on demand.
 
@@ -42,6 +43,24 @@ Each client must be registered in SympAuthy before it can authenticate users. Re
 - **allowed redirect URIs**: The list of URIs the client is allowed to redirect end-users to after authentication. At least one URI must be configured.
 
 Refer to the [configuration](/technical/configuration/client) section for the full list of options and an example.
+
+## Receivers
+
+A **receiver** is a server of the deployment's that SympAuthy calls about a client, such as the client's own
+backend. Each call is a **callback**, named after what it is for: today the one callback is `authorization`, the
+[authorization webhook](/functional/user_authorization#delegating-to-a-third-party-through-webhook) asked which
+scopes to grant while an end-user authorizes the client.
+
+A receiver is declared once, with its URL, the secret its callbacks are signed with and the callbacks it receives,
+and a client lists the receivers its callbacks go to. Several clients served by one backend reference one receiver:
+
+- moving that backend is one edit, and serving one more client from it is one line;
+- they share its secret, and each call names the client it is made for;
+- SympAuthy watches it as one [condition](/technical/monitoring/conditions): a call that fails for one of its clients
+  degrades it for all of them, and `/health` lists it by its id.
+
+A client has at most one receiver of `authorization`, since an authorization waits on one answer. Refer to the
+[receivers configuration](/technical/configuration/receiver) to declare one.
 
 ## What a client can do
 
