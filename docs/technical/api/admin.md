@@ -13,10 +13,13 @@ pre-configures everything needed to use the Admin API:
 
 - An `admin` [audience](/functional/audience) that admin scopes are bound to
 - All admin scopes listed in the [Admin Scopes](#admin-scopes) table below, restricted to the `admin` audience
-- A default `admin` client, named `Admin`, in the `admin` audience with all admin scopes in its `allowed-scopes`, and
-  [`offline_access`](/functional/scope#offline-access) in both its `allowed-scopes` and its `default-scopes`, so an
-  administration application signing in through it without naming a `scope` is issued a refresh token, and renews its
-  tokens across an administrator's working session
+- A default `admin` client, named `Admin`, in the `admin` audience with `openid`, `profile` and all admin scopes in its
+  [`allowed-scopes`](/technical/configuration/client#clients-id), and
+  [`offline_access`](/functional/scope#offline-access) in both its `allowed-scopes` and its
+  [`default-scopes`](/technical/configuration/client#clients-id), so an administration application signing in through
+  it without naming a `scope` is issued a refresh token, where the deployment issues them
+  ([`auth.token.refresh-enabled`](/technical/configuration/authorization#auth-token)), and renews its tokens across an
+  administrator's working session
 
 To activate the admin environment, include `admin` in the `MICRONAUT_ENVIRONMENTS` variable:
 
@@ -90,7 +93,7 @@ GET /api/oauth2/authorize
     ?response_type=code
     &client_id=YOUR_ADMIN_CLIENT_ID
     &redirect_uri=YOUR_REDIRECT_URI
-    &scope=openid+admin:users:read
+    &scope=openid+offline_access+admin:users:read
     &state=YOUR_STATE
     &code_challenge=YOUR_CODE_CHALLENGE
     &code_challenge_method=S256
@@ -120,8 +123,10 @@ grant_type=authorization_code
 > When using the `admin` Micronaut environment, the default admin client ID is pre-configured, and its allowed grant
 > types are `authorization_code` and `refresh_token` only. No client secret is needed — PKCE secures the exchange.
 > The response carries a `refresh_token` only where the authorization was granted
-> [`offline_access`](/functional/scope#offline-access): a request naming no `scope` is, through the client's
-> `default-scopes`, and one naming its own `scope`, as the example above does, only if it lists `offline_access`.
+> [`offline_access`](/functional/scope#offline-access). A request naming no `scope` is granted it through the client's
+> `default-scopes`. A request naming its own `scope` is granted it only if that `scope` lists `offline_access`, as the
+> example above does: without it, the response carries no `refresh_token`, and the administrator signs in again once
+> the access token expires.
 > An authorization code is spent once: a second exchange of the same code is refused and
 > [revokes the grant the first one was issued under](/technical/security#authorization-code-security).
 
@@ -130,15 +135,18 @@ grant_type=authorization_code
 ```json
 {
   "access_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "token_type": "Bearer",
-  "expires_in": 3600
+  "token_type": "bearer",
+  "expires_in": 3600,
+  "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "id_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "scope": "openid offline_access admin:users:read"
 }
 ```
 
 **Step 4**: Use the access token in Admin API requests
 
 Include the access token in the `Authorization` header, under the scheme its `token_type` names. A token issued with
-`token_type: "Bearer"` is sent as a bearer token:
+`token_type: "bearer"` is sent as a bearer token:
 
 ```http
 GET /api/v1/admin/users
