@@ -14,9 +14,9 @@ authorization server.
 | ```public```                           | boolean         | When `true`, the client is a [public client](/functional/client#confidential-and-public-clients) that does not require a secret. Public clients must use [PKCE](/technical/security#pkce-proof-key-for-code-exchange) and cannot use the client credentials grant.  | NO<br>```false```    |
 | ```secret```                           | string          | Secret shared between the client and the authorization server. Required for confidential clients (`public: false`). Must be omitted for public clients.                                                                                                             | Conditional          |
 | ```allowed-grant-types```              | array of string | List of OAuth2 grant types this client is allowed to use. Supported values: `authorization_code`, `refresh_token`, `client_credentials`. See [this section](#clients-id-allowed-grant-types) for more details.                                                      | **YES**              |
-| ```allowed-scopes```                   | array of string | List of scopes the client is allowed to request. Any scope outside this list will be filtered out by this authorization server and will not be granted. <br>If not set or empty, **all scopes** are **allowed**.                                                    | NO                   |
+| ```allowed-scopes```                   | array of string | List of scopes the client is allowed to request. An authorization request naming a scope outside this list is refused with `invalid_scope`. <br>If not set or empty, **all scopes** are **allowed**. May list [`offline_access`](/functional/scope#offline-access) only where `allowed-grant-types` lists `refresh_token`, whether it is written here or inherited from the template. | NO                   |
 | ```audience```                         | string          | The [audience](/functional/audience) this client belongs to. Determines the consent grouping boundary and the `aud` claim in access tokens. Can be inherited from a [client template](#templates-clients-id).                                                       | **YES**              |
-| ```default-scopes```                   | array of string | List of scopes that will be requested if the ```scope``` parameter is left when calling the authorize endpoint.                                                                                                                                                     | NO                   |
+| ```default-scopes```                   | array of string | List of scopes that will be requested if the ```scope``` parameter is left when calling the authorize endpoint. May list [`offline_access`](/functional/scope#offline-access) only where `allowed-grant-types` lists `refresh_token`, whether it is written here or inherited from the template. | NO                   |
 | ```uris```                             | map of string   | Named URIs for this client, usable as `${client.uris.<key>}` templates in `allowed-redirect-uris`, `return-uri`, `allowed-return-uris` and `allowed-post-logout-redirect-uris`. Useful for defining base URLs once and referencing them in several URLs.                                                 | NO                   |
 | ```allowed-redirect-uris```            | array of string | A list of URIs where the client is allowed to ask the redirection of the end-user at the end of the OAuth2 authorize grant flow. See [this section](#clients-id-allowed-redirect-uris) for more details. Serves authorizations only: it is never read for the URL a flow the client starts returns the end-user to, which `return-uri` and `allowed-return-uris` declare.                                                            | Conditional          |
 | ```return-uri```                       | string          | The URL a flow the client starts for one of its end-users outside an authorization — an [MFA enrollment](/technical/api/client#start-mfa-enrollment) or a [provider link](/technical/api/client#provider-linking), whether the client or an administrator starts it — returns the end-user to, however it ends, when the request starting it names no `return_uri`. Without it, every such request must name a `return_uri` listed in `allowed-return-uris`. Must be absolute; accepts the same [`${...}` placeholders](#template-support) as redirect URIs. Never receives an authorization code. | NO                   |
@@ -35,7 +35,7 @@ Supported values:
 | Value                | Description                                                                                                                                          |
 |----------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `authorization_code` | Enables the [authorization code flow](/technical/oauth2_compatibility). The client can redirect end-users to the authorize endpoint.                 |
-| `refresh_token`      | Allows the client to exchange a refresh token for new tokens. Requires `authorization_code` to also be present.                                      |
+| `refresh_token`      | Allows the client to be issued a refresh token when it asks for the [`offline_access`](/functional/scope#offline-access) scope, and to exchange it for new tokens. Requires `authorization_code` to also be present. |
 | `client_credentials` | Allows the client to authenticate directly using its own credentials, without an end-user. Only available to confidential clients (`public: false`). |
 
 **Constraints:**
@@ -44,7 +44,12 @@ Supported values:
 - When `authorization_code` is **not** in the allowed grant types, the authorize endpoint rejects the client, and
   neither `allowed-redirect-uris` nor `allowed-post-logout-redirect-uris` may be configured.
 - When `refresh_token` is **not** in the allowed grant types, no refresh token is issued in the authorization code flow
-  response.
+  response, `offline_access` may not be listed in the client's `allowed-scopes` or `default-scopes`, its own or
+  inherited from its template, and, where neither sets `allowed-scopes`, an `offline_access` the client requests is
+  dropped from the scopes granted.
+- When `refresh_token` is in the allowed grant types, a refresh token is issued only to an authorization granted
+  `offline_access`, and only while [`auth.token.refresh-enabled`](/technical/configuration/authorization#auth-token) is
+  `true`.
 
 ### ```clients.<id>.allowed-redirect-uris```
 
@@ -149,8 +154,8 @@ clients, and a name they all carried would tell none of them apart.
 | ```return-uri```            | string          | Default `return-uri`. A client's own value replaces it.               | NO                  |
 | ```allowed-return-uris```   | array of string | Default `allowed-return-uris`. A client's own list replaces it whole. | NO                  |
 | ```allowed-post-logout-redirect-uris``` | array of string | Default `allowed-post-logout-redirect-uris`. A client's own list replaces it whole; a client not allowed `authorization_code` takes none. | NO |
-| ```allowed-scopes```        | array of string | Default list of allowed scopes.                                       | NO                  |
-| ```default-scopes```        | array of string | Default list of scopes requested when `scope` parameter is omitted.   | NO                  |
+| ```allowed-scopes```        | array of string | Default list of allowed scopes. May list `offline_access` whatever the template's own `allowed-grant-types`; a client inheriting it must be allowed `refresh_token`. | NO                  |
+| ```default-scopes```        | array of string | Default list of scopes requested when `scope` parameter is omitted. May list `offline_access` on the same terms as `allowed-scopes`. | NO                  |
 | ```receivers```             | array of string | Default [`receivers`](#clients-id) for clients using this template. A client's own list replaces it whole. | NO                  |
 | ```webhooks```              | object          | Default [`webhooks.authorization.on-failure`](#clients-id-webhooks-authorization) for clients using this template. | NO                  |
 

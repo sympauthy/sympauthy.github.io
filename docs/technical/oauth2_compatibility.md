@@ -162,14 +162,23 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 
 ### Scopes
 
-| Scope         | Status        | Description                       |
-|---------------|---------------|-----------------------------------|
-| `openid`      | Supported     | Required for OpenID Connect flows |
+| Scope            | Status        | Description                       |
+|------------------|---------------|-----------------------------------|
+| `openid`         | Supported     | Required for OpenID Connect flows |
+| `offline_access` | Supported     | Asks for a refresh token — [OpenID Connect Core - section 11](https://openid.net/specs/openid-connect-core-1_0.html#OfflineAccess) |
 | `profile`     | Supported     | User profile claims               |
 | `email`       | Supported     | User email claims                 |
 | `address`     | Supported     | User address claims               |
 | `phone`       | Supported     | User phone claims                 |
 | Custom Scopes | Supported     | Application-specific [consentable or grantable scopes](/functional/scope#custom-scopes); custom client scopes are not supported |
+
+> A refresh token is issued at the code exchange only to an authorization granted `offline_access`, which a client asks
+> for with or without `openid`, and `scopes_supported` lists it whatever the deployment's settings. Where the deployment
+> issues no refresh token or the client is not allowed the `refresh_token` grant type, a requested `offline_access` is
+> ignored as section 11 has it: dropped from the scopes granted and from the `scope` of the token response, rather than
+> refused. The end-user is not asked to consent to offline access, and `prompt=consent` is not required beside it: the
+> deployment allowing the client to refresh, and to ask for the scope, is the condition that permits it. See
+> [`offline_access`](/functional/scope#offline-access).
 
 ## Endpoints
 

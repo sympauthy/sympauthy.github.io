@@ -18,6 +18,10 @@ for the user's explicit approval.
 [Grantable scopes](/functional/scope#grantable-scope) are granted by the authorization server through
 scope granting rules or by delegating to a third-party through webhook.
 
+The built-in `openid` and [`offline_access`](/functional/scope#offline-access) are neither: each is granted whenever
+the request names it and the client's `allowed-scopes` permits it, and `offline_access` only where the client can be
+issued a refresh token. No rule decides either, and neither is sent to a webhook.
+
 ### Scope granting rules
 
 Scope granting rules are conditions evaluated during an authorization request to automatically grant or deny grantable
@@ -37,7 +41,8 @@ authorization server and look like the following:
     - CLAIM("email") = "test@example.com" && CLAIM_IS_VERIFIED("email")
 ```
 
-The ```scopes``` is the list of scopes that will be affected by the rule. If multiple rules affect the same scopes, the
+The ```scopes``` is the list of scopes that will be affected by the rule. A rule may not list `offline_access`, which
+no rule can decide: a deployment whose rule does is refused at startup. If multiple rules affect the same scopes, the
 order in which they will be applied will be determined by the ```behavior``` and the ```order```.
 
 A rule is **applicable** if one of the listed ```scopes``` is requested during an authorization request. However the
@@ -78,7 +83,9 @@ When one of a client's receivers declares the `authorization` callback:
 The webhook **replaces** the scope granting rules for that client. If a webhook is configured, rules are not evaluated.
 
 The webhook is not limited to the scopes requested by the client. It may grant additional grantable scopes, as long as
-they are within the client's `allowed-scopes` configuration.
+they are within the client's `allowed-scopes` configuration. `openid` and `offline_access` are not among the scopes it
+is sent, and an `offline_access` it answers `grant` is ignored: a client is issued a refresh token only because it
+asked for one.
 
 Only grantable scopes are sent to the webhook. [Consentable scopes](/functional/scope#consentable-scope) are handled
 entirely by the consent flow and are never affected by the webhook.

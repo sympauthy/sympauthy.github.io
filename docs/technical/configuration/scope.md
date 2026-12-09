@@ -1,5 +1,9 @@
 # Scope
 
+The scopes a deployment declares, and the defaults they inherit. The scopes every deployment serves as they are —
+`openid`, [`offline_access`](/functional/scope#offline-access), the [admin](/functional/scope#admin-scopes) and the
+[client](/functional/scope#client-scope) scopes — cannot be declared here, and a key naming one is refused at startup.
+
 ## ```scopes.<id>```
 
 | Key                | Type    | Description                                                                                                                                                                                                                                                                                                                              | Required<br>Default       |

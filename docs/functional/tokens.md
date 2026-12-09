@@ -7,7 +7,8 @@ to know who the user is and to make requests on their behalf.
 SympAuthy issues three kinds of tokens, each with a distinct purpose:
 
 - **Access token** — used to access protected resources.
-- **Refresh token** — used to obtain a new access token when the current one expires.
+- **Refresh token** — used to obtain a new access token when the current one expires, issued only to a client that
+  asked for one.
 - **ID token** — used to identify who the user is.
 
 Every one of them is issued under a **[grant](/functional/grant)** — the record of what the client was allowed — and
@@ -18,8 +19,8 @@ is in service only while that grant is.
 The **access token** is the credential the client presents whenever it wants to access a protected resource. It is
 proof that the user has been authenticated and that certain permissions ([scopes](/functional/scope)) have been granted.
 
-Access tokens are intentionally short-lived. If one is stolen, it becomes useless quickly. When it expires, the client
-uses the [refresh token](#refresh-token) to obtain a new one without asking the user to sign in again.
+Access tokens are intentionally short-lived. If one is stolen, it becomes useless quickly. When it expires, a client
+holding a [refresh token](#refresh-token) uses it to obtain a new one without asking the user to sign in again.
 
 ### Structure of an access token
 
@@ -75,7 +76,8 @@ for it: it carries only a claim whose door asks for none, such as `"true"` or a 
 Access tokens have a short lifespan — typically minutes to a few hours. The exact duration is controlled by the
 [`auth.token.access-expiration`](/technical/configuration/authorization#auth-token) configuration key.
 
-Once expired, the access token is rejected. The client must use the refresh token to obtain a new one.
+Once expired, the access token is rejected. The client must use its refresh token to obtain a new one, or, holding
+none, send the user through the authorization again.
 
 Expiry is not the only reason an access token is rejected. It is also refused when the
 [grant](/functional/grant) it was issued under has been [revoked](/technical/security#token-revocation), and when the
@@ -94,6 +96,12 @@ for details.
 
 The **refresh token** is a long-lived credential whose only purpose is to let the client obtain a new access token
 when the current one expires. It is never sent to protected resources — only back to SympAuthy.
+
+A client is issued one at the code exchange only when it asked for it, by naming the
+[`offline_access` scope](/functional/scope#offline-access) in its authorization request, and only where the deployment
+issues refresh tokens and the client is allowed the `refresh_token` grant type. A client that did not ask is issued no
+refresh token, and signs the user in again once its access token expires: the longest-lived credential SympAuthy hands
+out is held only by a client that means to act while the user is away.
 
 When the client detects that its access token has expired, it sends the refresh token to SympAuthy. SympAuthy validates
 it and issues a fresh access token in return, with a fresh ID token when the grant carries the `openid` scope. A new
@@ -207,7 +215,9 @@ For technical details on the endpoint, authentication requirements, and response
 ## Staying signed in
 
 From the user's perspective, being "signed in" means the client holds a valid access token. As long as the client can
-silently refresh that token using the refresh token, the user never needs to authenticate again.
+silently refresh that token using the refresh token, the user never needs to authenticate again. A client that did not
+ask for [`offline_access`](/functional/scope#offline-access) holds no refresh token, and the user signs in again once
+its access token expires.
 
 The user will be prompted to sign in again when:
 

@@ -501,11 +501,16 @@ SympAuthy supports only the grant types retained by the OAuth 2.1 specification:
 The Implicit Grant and Resource Owner Password Credentials flows have been removed from OAuth 2.1. By not supporting
 them, SympAuthy prevents patterns that expose credentials or tokens to third parties.
 
+A refresh token, the longest-lived credential SympAuthy issues, goes only to a client that asked for it with the
+[`offline_access`](/functional/scope#offline-access) scope, and only where the deployment issues refresh tokens and the
+client is allowed the `refresh_token` grant type. A client that only wanted to know who the end-user is holds nothing
+that acts for them once its access token expires.
+
 ## Scope restriction per client
 
-A client can be limited to a specific subset of scopes through `clients.<id>.allowed-scopes`. Any scope requested
-outside this list is silently removed before processing, preventing a misconfigured or compromised client from obtaining
-unintended access.
+A client can be limited to a specific subset of scopes through `clients.<id>.allowed-scopes`. An authorization request
+naming a scope outside this list is refused with `invalid_scope`, preventing a misconfigured or compromised client from
+obtaining unintended access.
 
 The `features.grant-unhandled-scopes` option is `false` by default. When disabled, any
 [grantable scope](/functional/scope#grantable-scope) that is not explicitly granted by a rule or

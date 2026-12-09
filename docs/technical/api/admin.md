@@ -13,7 +13,10 @@ pre-configures everything needed to use the Admin API:
 
 - An `admin` [audience](/functional/audience) that admin scopes are bound to
 - All admin scopes listed in the [Admin Scopes](#admin-scopes) table below, restricted to the `admin` audience
-- A default `admin` client, named `Admin`, in the `admin` audience with all admin scopes in its `allowed-scopes`
+- A default `admin` client, named `Admin`, in the `admin` audience with all admin scopes in its `allowed-scopes`, and
+  [`offline_access`](/functional/scope#offline-access) in both its `allowed-scopes` and its `default-scopes`, so an
+  administration application signing in through it without naming a `scope` is issued a refresh token, and renews its
+  tokens across an administrator's working session
 
 To activate the admin environment, include `admin` in the `MICRONAUT_ENVIRONMENTS` variable:
 
@@ -116,6 +119,9 @@ grant_type=authorization_code
 
 > When using the `admin` Micronaut environment, the default admin client ID is pre-configured, and its allowed grant
 > types are `authorization_code` and `refresh_token` only. No client secret is needed — PKCE secures the exchange.
+> The response carries a `refresh_token` only where the authorization was granted
+> [`offline_access`](/functional/scope#offline-access): a request naming no `scope` is, through the client's
+> `default-scopes`, and one naming its own `scope`, as the example above does, only if it lists `offline_access`.
 > An authorization code is spent once: a second exchange of the same code is refused and
 > [revokes the grant the first one was issued under](/technical/security#authorization-code-security).
 

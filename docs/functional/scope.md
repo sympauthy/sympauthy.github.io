@@ -7,7 +7,8 @@ scopes are recorded inside the tokens SympAuthy issues. The client reads them to
 or do. This page covers:
 
 - the types of scope, and who grants each;
-- consentable, grantable and client scopes in turn;
+- consentable, grantable and client scopes in turn, and `offline_access`, the scope a client asks for a refresh token
+  with;
 - where a scope is exposed;
 - the OpenID Connect scopes, and the custom scopes a deployment defines.
 
@@ -67,12 +68,14 @@ a user. Unlike consentable scopes, grantable scopes are not tied to user claims 
 
 Grantable scopes are granted during `authorization_code` flows through
 [scope granting rules](/functional/user_authorization#scope-granting-rules) or by
-[delegating to a third-party through webhook](/functional/user_authorization#delegating-to-a-third-party-through-webhook).
+[delegating to a third-party through webhook](/functional/user_authorization#delegating-to-a-third-party-through-webhook),
+except the built-in `openid` and `offline_access`, granted whenever the request names them.
 
 Examples of grantable scopes:
 
 - `openid` — a protocol signal indicating that the client is using OpenID Connect. It is built in and granted
   automatically whenever it is requested, without a scope granting rule.
+- `offline_access` — the client asks for a [refresh token](#offline-access). It is built in and granted the same way.
 - `admin:*` — scopes that protect administrative resources of the authorization server.
 - Any custom scope that protects client resources without being tied to user claims.
 
@@ -91,6 +94,38 @@ obtain administrative access.
 
 The admin scopes, and the operations each one gates, are listed under
 [Admin Scopes](/technical/api/admin#admin-scopes).
+
+### Asking for a refresh token: `offline_access` {#offline-access}
+
+A client puts `offline_access` in the `scope` of its authorization request to be issued a
+[refresh token](/functional/tokens#refresh-token), as
+[OpenID Connect Core section 11](https://openid.net/specs/openid-connect-core-1_0.html#OfflineAccess) defines it. A
+client that does not ask for it is issued an access token, and an ID token where it asked for `openid`, but no refresh
+token, and signs the end-user in again once its access token expires. It is honoured with or without `openid`.
+
+Every deployment serves it, as it serves `openid`: it is granted whenever the request names it and the client's
+[`allowed-scopes`](/technical/configuration/client#clients-id) permits it, without a scope granting rule and without
+asking the end-user. It is granted on the request alone: no rule and no
+[webhook](/functional/user_authorization#delegating-to-a-third-party-through-webhook) grants it to a request that did
+not name it. Once granted, it is listed in the `scope` of the token response, at the code exchange and at every
+refresh, and among the scopes of the [grant](/functional/grant).
+
+#### When no refresh token can be issued
+
+A refresh token is issued only where the deployment issues them
+([`auth.token.refresh-enabled`](/technical/configuration/authorization#auth-token)) and the client is allowed the
+[`refresh_token` grant type](/technical/configuration/client#clients-id-allowed-grant-types). Where either is missing,
+an `offline_access` the client was allowed to ask for is **dropped, not refused**, as section 11 has a server ignore
+one it cannot honour: it is left out of the scopes granted and of the `scope` of the token response, no refresh token
+is issued, and the rest of the request is served as it would have been. An authorization whose only scope was
+`offline_access` is then left with none, which under the shipped
+[`features.allow-access-to-client-without-scope: false`](/technical/configuration/authorization#features) answers the
+client `access_denied` once the end-user has signed in.
+
+A client whose `allowed-scopes` is set and does not list `offline_access` is refused with `invalid_scope` when it asks
+for it, as for any scope outside that list. A client not allowed the `refresh_token` grant cannot list
+`offline_access` in its `allowed-scopes` or `default-scopes`, its own or its template's: the server refuses to start
+if one does. Turning refresh tokens off for the whole deployment refuses no client: the scope is dropped as above.
 
 ## Client scope
 
@@ -133,7 +168,9 @@ whether or not it appears there — so a deployment may hide one it serves, and 
 it is answered exactly as before. Whether the scope is served at all is the other question, and `enabled`
 is what answers it.
 
-Consentable and grantable scopes, the admin ones aside, are advertised unless the deployment says otherwise: they have no value
+`openid` and `offline_access` are always advertised, whether or not the deployment issues refresh tokens, and no
+deployment can declare either. Consentable and grantable scopes, the admin ones aside, are advertised unless the
+deployment says otherwise: they have no value
 to keep back, and taking one out of `scopes_supported` would stop a client that configures itself from the
 document asking for something this server still serves. The [admin](#admin-scopes) and
 [client](#client-scope) scopes are never advertised, and no deployment decides that — a client scope is
@@ -149,6 +186,7 @@ supported by SympAuthy is the following:
 | Scope   | Type        | Origin  | Description                                                       |
 |---------|-------------|---------|-------------------------------------------------------------------|
 | openid  | Grantable   | OpenID Connect | Protocol signal for OpenID Connect. Granted automatically, without a rule. |
+| offline_access | Grantable | OpenID Connect | Asks for a [refresh token](#offline-access). Granted automatically, without a rule, where the client can be issued one. |
 | profile | Consentable | OpenID Connect |                                                                   |
 | email   | Consentable | OpenID Connect |                                                                   |
 | address | Consentable | OpenID Connect |                                                                   |
