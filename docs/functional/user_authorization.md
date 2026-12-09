@@ -18,6 +18,12 @@ for the user's explicit approval.
 [Grantable scopes](/functional/scope#grantable-scope) are granted by the authorization server through
 scope granting rules or by delegating to a third-party through webhook.
 
+Two built-in grantable scopes need neither a rule nor a webhook to be granted: `openid` and
+[`offline_access`](/functional/scope#offline-access) are granted whenever the authorization asks for them and the
+client's [`allowed-scopes`](/technical/configuration/client#clients-id) permits them, and `offline_access` only where
+the client can be issued a refresh token. Neither is sent to a webhook, and neither rules nor a webhook can withhold
+one the authorization asked for.
+
 ### Scope granting rules
 
 Scope granting rules are conditions evaluated during an authorization request to automatically grant or deny grantable
@@ -37,7 +43,9 @@ authorization server and look like the following:
     - CLAIM("email") = "test@example.com" && CLAIM_IS_VERIFIED("email")
 ```
 
-The ```scopes``` is the list of scopes that will be affected by the rule. If multiple rules affect the same scopes, the
+The ```scopes``` is the list of scopes that will be affected by the rule. A `rules.user` rule may not list `offline_access`,
+which no rule can decide: a deployment whose rule does is refused at startup. A rule listing `openid` is accepted but
+has no effect on it. If multiple rules affect the same scopes, the
 order in which they will be applied will be determined by the ```behavior``` and the ```order```.
 
 A rule is **applicable** if one of the listed ```scopes``` is requested during an authorization request. However the
@@ -68,9 +76,10 @@ grant/deny decisions, which SympAuthy uses to issue the token.
 When one of a client's receivers declares the `authorization` callback:
 
 1. The user completes authentication and consent normally.
-2. SympAuthy determines the set of grantable scopes to evaluate: the intersection of the grantable scopes requested in
-   the authorization request and the client's configured `allowed-scopes` list.
-3. SympAuthy makes a synchronous HTTP POST to the receiver's URL, forwarding that filtered scope list along with
+2. SympAuthy determines the set of grantable scopes to evaluate: the grantable scopes the authorization asked for,
+   `openid` and `offline_access` aside. A request naming a scope outside the client's `allowed-scopes` was already
+   refused with `invalid_scope`, so every scope in the set is one the client may ask for.
+3. SympAuthy makes a synchronous HTTP POST to the receiver's URL, forwarding that scope list along with
    context about the user.
 4. The external server evaluates its own business logic and responds with a grant or deny decision for each scope.
 5. SympAuthy issues the token using those decisions.
@@ -78,7 +87,9 @@ When one of a client's receivers declares the `authorization` callback:
 The webhook **replaces** the scope granting rules for that client. If a webhook is configured, rules are not evaluated.
 
 The webhook is not limited to the scopes requested by the client. It may grant additional grantable scopes, as long as
-they are within the client's `allowed-scopes` configuration.
+they are within the client's `allowed-scopes` configuration. It may add `openid` this way, like any grantable scope, but
+not `offline_access`: an `offline_access` it answers `grant` is ignored, as a client is issued a refresh token only
+because it asked for one.
 
 Only grantable scopes are sent to the webhook. [Consentable scopes](/functional/scope#consentable-scope) are handled
 entirely by the consent flow and are never affected by the webhook.

@@ -9,7 +9,11 @@ SympAuthy uses to issue the token.
 
 The webhook receives the grantable scopes requested by the client, but is not limited to them. It may grant additional
 grantable scopes that the client did not request, as long as they are within the client's `allowed-scopes`
-configuration. Any scope outside `allowed-scopes` is ignored. This is consistent with
+configuration. Any scope outside `allowed-scopes` is ignored, and so is an
+[`offline_access`](/functional/scope#offline-access) answered `grant`: a client is issued a refresh token only because
+it asked for one. An `openid` answered `grant` is added like any other grantable scope, and the client is then issued
+an ID token. The webhook cannot withhold `openid` or `offline_access` from an authorization that asked for them: it is
+not sent either, and a `deny` for either is ignored. This is consistent with
 [RFC 6749 Section 3.3](https://datatracker.ietf.org/doc/html/rfc6749#section-3.3), which allows the authorization
 server to issue a scope different from the one requested by the client.
 
@@ -50,10 +54,10 @@ does by default, records no span for a call flagged `00`.
 - `user_id`: Unique identifier of the end-user attempting authorization.
 - `client_id`: Identifier of the client application that initiated the authorization request. A receiver serving
   several clients tells them apart by it, since every call to it is signed with the same secret.
-- `requested_scopes`: The grantable scopes to evaluate. This list is the intersection of the grantable scopes requested
-  in the authorization request and the client's `allowed-scopes` configuration. Scopes outside that configured list are
-  filtered out before the webhook is called, so the external server can trust that every scope in this list is a
-  legitimate scope for this client.
+- `requested_scopes`: The grantable scopes to evaluate: those the authorization asked for, `openid` and
+  `offline_access` aside, which are granted without the webhook. An authorization request naming a scope outside the
+  client's `allowed-scopes` is refused with `invalid_scope` before the webhook is called, so the external server can
+  trust that every scope in this list is a legitimate scope for this client.
 - `claims`: Every claim of the client's [audience](/functional/audience) the user holds a value for — those
   restricted to that audience and those shared across audiences — keyed by claim identifier. They are sent
   **regardless of consent and of each claim's [ACL](/functional/claim_access)**, so the external server can decide on
@@ -100,7 +104,7 @@ policy configured on the client the call was made for:
 
 | Value                  | Behavior                                                                                                                                                                                                |
 |------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `deny_all` *(default)* | All requested grantable scopes are denied. The authorization flow completes but no grantable scopes are granted. Fail-safe: users may lose access but the system does not grant unintended permissions. |
+| `deny_all` *(default)* | All requested grantable scopes are denied, `openid` and `offline_access` aside, which the webhook is never sent. The authorization flow completes but no other grantable scope is granted. Fail-safe: users may lose access but the system does not grant unintended permissions. |
 | `fallback_to_rules`    | SympAuthy evaluates scope granting rules as if no webhook were configured. Keeps users working during outages, but may grant permissions that the external server would have denied.                    |
 
 The first failure degrades the receiver's [condition](/technical/monitoring/conditions), one for the receiver whichever

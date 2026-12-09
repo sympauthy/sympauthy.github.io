@@ -43,10 +43,10 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 
 > Refresh tokens are **not rotated**. A refresh token may be presented as often as its client likes until it expires,
 > and one replaced during a refresh is not refused afterwards — so a leaked refresh token is not detected as a replay
-> when the thief and the client both use it. The response carries a new refresh token only where the one presented
-> would otherwise expire before the access token issued with it, and the one presented stays valid either way; with
-> the shipped lifetimes a refresh answers with no refresh token at all. What a client holds is withdrawn by revoking
-> the [grant](/functional/grant) it was issued under, which the
+> when the thief and the client both use it. The response always carries a `refresh_token`: a new one only where the
+> one presented would otherwise expire before the access token issued with it, and otherwise the one presented — the
+> one presented stays valid either way, and with the shipped lifetimes a refresh answers with it. What a client holds
+> is withdrawn by revoking the [grant](/functional/grant) it was issued under, which the
 > [revocation endpoint](/technical/security#token-revocation) does whichever token it is given.
 
 > SympAuthy supports sender-constrained tokens via DPoP ([RFC 9449](https://datatracker.ietf.org/doc/html/rfc9449)).
@@ -162,14 +162,27 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 
 ### Scopes
 
-| Scope         | Status        | Description                       |
-|---------------|---------------|-----------------------------------|
-| `openid`      | Supported     | Required for OpenID Connect flows |
+| Scope            | Status        | Description                       |
+|------------------|---------------|-----------------------------------|
+| `openid`         | Supported     | Required for OpenID Connect flows |
+| `offline_access` | Supported     | Asks for a refresh token — [OpenID Connect Core - section 11](https://openid.net/specs/openid-connect-core-1_0.html#OfflineAccess) |
 | `profile`     | Supported     | User profile claims               |
 | `email`       | Supported     | User email claims                 |
 | `address`     | Supported     | User address claims               |
 | `phone`       | Supported     | User phone claims                 |
 | Custom Scopes | Supported     | Application-specific [consentable or grantable scopes](/functional/scope#custom-scopes); custom client scopes are not supported |
+
+> A refresh token is issued at the code exchange only to an authorization granted `offline_access`, which a client asks
+> for with or without `openid`: this is stricter than OAuth 2.1, where the `refresh_token` grant type alone is enough.
+> `scopes_supported` lists it whatever the deployment's settings. A client whose `allowed-scopes` is set and does not
+> list it is refused with `invalid_scope`, as for any scope outside that list. Otherwise, where the deployment issues no
+> refresh token or the client is not allowed the `refresh_token` grant type, a requested `offline_access` is ignored as
+> section 11 has it: dropped from the scopes granted and from the `scope` of the token response, rather than refused,
+> so a client reads that `scope`, and the absence of `refresh_token`, to learn it got none. Section 11 has the server
+> obtain the end-user's consent, with `prompt=consent`, before issuing a refresh token for offline access; SympAuthy
+> does not ask the end-user, and does not require `prompt=consent` beside it: the deployment allowing the client to
+> refresh, and to ask for the scope, is the condition that permits it. See
+> [`offline_access`](/functional/scope#offline-access).
 
 ## Endpoints
 

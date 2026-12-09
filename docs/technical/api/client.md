@@ -55,7 +55,7 @@ grant_type=client_credentials
 ```json
 {
   "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "token_type": "Bearer",
+  "token_type": "bearer",
   "expires_in": 3600
 }
 ```
@@ -63,7 +63,7 @@ grant_type=client_credentials
 **Step 2**: Use the access token in Client API requests
 
 Include the access token in the `Authorization` header, under the scheme its `token_type` names. A token issued with
-`token_type: "Bearer"` is sent as a bearer token:
+`token_type: "bearer"` is sent as a bearer token:
 
 ```http
 GET /api/v1/client/users

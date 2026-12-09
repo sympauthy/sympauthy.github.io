@@ -51,7 +51,9 @@ Three things open a grant:
 
 By default a grant has no lifetime of its own — an [act-as grant](#act-as-grants) aside. It lasts as long as its
 client keeps refreshing, and the end-user signs in again only once the
-[refresh token](/functional/tokens#refresh-token) expires.
+[refresh token](/functional/tokens#refresh-token) expires. A client holding no refresh token — it did not ask for
+[`offline_access`](/functional/scope#offline-access), or was not granted it — cannot renew its tokens: its grant
+[lapses](#where-a-grant-stands) once the last token issued under it expires, and the end-user signs in again.
 
 Setting [`auth.grant.expiration`](/technical/configuration/authorization#auth-grant) gives every grant an
 **absolute lifetime that no refresh extends**. Once it has passed, the refresh is refused however long the refresh
@@ -94,7 +96,7 @@ At any moment, a grant this server still holds stands in one of these states:
 - **revoked** — taken out of service by one of the revocations above, whatever else holds of it.
 - **expired** — past its [lifetime](#how-long-a-grant-lives).
 - **lapsed** — neither revoked nor expired, but left with no token that has not expired and no code still to be
-  exchanged: its client stopped refreshing.
+  exchanged: its client stopped refreshing, or held no refresh token to refresh with.
 
 A grant that is no longer live is **collected** — deleted with its tokens — by the
 [scheduled sweep](/technical/configuration/advanced#scheduled-cleanups) on its next run, within fifteen minutes, once no
