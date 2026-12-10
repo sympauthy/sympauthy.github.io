@@ -33,6 +33,10 @@ Map<String, Object> clientConfig = Map.of(
     "allowed-redirect-uris", List.of(registry.redirectUri()));
 ```
 
+A test that refreshes tokens adds `refresh_token` to `allowed-grant-types` and `offline_access` to `allowed-scopes`, and
+asks for it with `withScopes("openid", "offline_access")`: a client is issued a refresh token only for
+[`offline_access`](/functional/scope#offline-access).
+
 A test that [exchanges the code itself](/testcontainers/interactive_flow#exchanging-the-code-yourself)
 must send `registry.clientSecret()` the same way: as a `client_secret` form field
 (`client_secret_post`), or in an HTTP Basic `Authorization` header (`client_secret_basic`). A public

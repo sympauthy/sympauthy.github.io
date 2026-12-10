@@ -172,13 +172,8 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 | `phone`       | Supported     | User phone claims                 |
 | Custom Scopes | Supported     | Application-specific [consentable or grantable scopes](/functional/scope#custom-scopes); custom client scopes are not supported |
 
-> A refresh token is issued at the code exchange only to an authorization granted `offline_access`, which a client asks
-> for with or without `openid`, and `scopes_supported` lists it whatever the deployment's settings. Where the deployment
-> issues no refresh token or the client is not allowed the `refresh_token` grant type, a requested `offline_access` is
-> ignored as section 11 has it: dropped from the scopes granted and from the `scope` of the token response, rather than
-> refused. The end-user is not asked to consent to offline access, and `prompt=consent` is not required beside it: the
-> deployment allowing the client to refresh, and to ask for the scope, is the condition that permits it. See
-> [`offline_access`](/functional/scope#offline-access).
+> A refresh token is issued only to an authorization granted `offline_access`, without asking the end-user's consent.
+> See [`offline_access`](/functional/scope#offline-access).
 
 ## Endpoints
 

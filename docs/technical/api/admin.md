@@ -13,10 +13,11 @@ pre-configures everything needed to use the Admin API:
 
 - An `admin` [audience](/functional/audience) that admin scopes are bound to
 - All admin scopes listed in the [Admin Scopes](#admin-scopes) table below, restricted to the `admin` audience
-- A default `admin` client, named `Admin`, in the `admin` audience with all admin scopes in its `allowed-scopes`, and
-  [`offline_access`](/functional/scope#offline-access) in both its `allowed-scopes` and its `default-scopes`, so an
-  administration application signing in through it without naming a `scope` is issued a refresh token, and renews its
-  tokens across an administrator's working session
+- A default `admin` client, named `Admin`, in the `admin` audience, whose `allowed-scopes` and `default-scopes` both
+  hold `openid`, `profile`, [`offline_access`](/functional/scope#offline-access) and every admin scope. An
+  administration application signing in through it without naming a `scope` asks for all of them, so it is issued a
+  refresh token — while [`auth.token.refresh-enabled`](/technical/configuration/authorization#auth-token) is `true`,
+  the default — and renews its tokens until that refresh token expires
 
 To activate the admin environment, include `admin` in the `MICRONAUT_ENVIRONMENTS` variable:
 
@@ -29,9 +30,11 @@ uses [PKCE](/technical/security#pkce-proof-key-for-code-exchange) instead of a c
 Everything is ready out of the box — no secret to configure.
 
 > You can also configure admin access manually without using the `admin` environment. Set
-> [`admin.audience`](/technical/configuration/admin) to an existing audience, add the desired admin scopes
-> to a client's `allowed-scopes` in the [configuration](/technical/configuration/client), and ensure the client
-> belongs to the same audience. Mark the client as a
+> [`admin.audience`](/technical/configuration/admin) to an existing audience, add the desired admin scopes,
+> with `openid`, to a client's `allowed-scopes` in the [configuration](/technical/configuration/client), and ensure the
+> client belongs to the same audience. A request naming a scope its `allowed-scopes` does not list is refused with
+> `invalid_scope`. For the client to renew its tokens, also list `offline_access` there and `refresh_token` in its
+> `allowed-grant-types`. Mark the client as a
 > [public client](/functional/client#confidential-and-public-clients) to use PKCE. This is useful if
 > you need multiple admin clients with different permission levels.
 
@@ -90,7 +93,7 @@ GET /api/oauth2/authorize
     ?response_type=code
     &client_id=YOUR_ADMIN_CLIENT_ID
     &redirect_uri=YOUR_REDIRECT_URI
-    &scope=openid+admin:users:read
+    &scope=openid+offline_access+admin:users:read
     &state=YOUR_STATE
     &code_challenge=YOUR_CODE_CHALLENGE
     &code_challenge_method=S256
@@ -120,8 +123,9 @@ grant_type=authorization_code
 > When using the `admin` Micronaut environment, the default admin client ID is pre-configured, and its allowed grant
 > types are `authorization_code` and `refresh_token` only. No client secret is needed — PKCE secures the exchange.
 > The response carries a `refresh_token` only where the authorization was granted
-> [`offline_access`](/functional/scope#offline-access): a request naming no `scope` is, through the client's
-> `default-scopes`, and one naming its own `scope`, as the example above does, only if it lists `offline_access`.
+> [`offline_access`](/functional/scope#offline-access). The example above asks for it. A request naming no `scope` is
+> granted it through the client's `default-scopes`; one naming its own `scope` without `offline_access` is issued no
+> refresh token.
 > An authorization code is spent once: a second exchange of the same code is refused and
 > [revokes the grant the first one was issued under](/technical/security#authorization-code-security).
 
@@ -131,7 +135,10 @@ grant_type=authorization_code
 {
   "access_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...",
   "token_type": "Bearer",
-  "expires_in": 3600
+  "expires_in": 3600,
+  "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "id_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "scope": "openid offline_access admin:users:read"
 }
 ```
 

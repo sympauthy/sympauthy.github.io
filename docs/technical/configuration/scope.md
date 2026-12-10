@@ -1,8 +1,10 @@
 # Scope
 
-The scopes a deployment declares, and the defaults they inherit. The scopes every deployment serves as they are —
-`openid`, [`offline_access`](/functional/scope#offline-access), the [admin](/functional/scope#admin-scopes) and the
+The scopes a deployment declares, and the defaults they inherit. The built-in scopes — `openid`,
+[`offline_access`](/functional/scope#offline-access), the [admin](/functional/scope#admin-scopes) scopes, served only
+where an [administration API](/technical/configuration/admin) is configured, and the
 [client](/functional/scope#client-scope) scopes — cannot be declared here, and a key naming one is refused at startup.
+`openid` and `offline_access` take nothing from any template.
 
 ## ```scopes.<id>```
 
@@ -20,7 +22,7 @@ Scope templates provide default field values that are inherited by scopes. The f
 
 | Template name    | Auto-applied to            |
 |------------------|----------------------------|
-| `default_openid` | OpenID Connect scopes      |
+| `default_openid` | The consentable OpenID Connect scopes: `profile`, `email`, `address`, `phone` |
 | `default_custom` | Custom scopes              |
 | `default_admin`  | Admin scopes               |
 | `default_client` | Client scopes              |

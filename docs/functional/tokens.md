@@ -97,11 +97,12 @@ for details.
 The **refresh token** is a long-lived credential whose only purpose is to let the client obtain a new access token
 when the current one expires. It is never sent to protected resources — only back to SympAuthy.
 
-A client is issued one at the code exchange only when it asked for it, by naming the
-[`offline_access` scope](/functional/scope#offline-access) in its authorization request, and only where the deployment
-issues refresh tokens and the client is allowed the `refresh_token` grant type. A client that did not ask is issued no
-refresh token, and signs the user in again once its access token expires: the longest-lived credential SympAuthy hands
-out is held only by a client that means to act while the user is away.
+A client is issued one, when it exchanges its authorization code for tokens, only if it asked for the
+[`offline_access` scope](/functional/scope#offline-access) — in the `scope` of its authorization request, or through
+its `default-scopes` when it sent none — and only where the deployment issues refresh tokens and the client is allowed
+the [`refresh_token` grant type](/technical/configuration/client#clients-id-allowed-grant-types). A client holding no
+refresh token sends the user through the whole sign-in again once its access token expires, since SympAuthy keeps no
+sign-in session: a client that keeps its user signed in longer than one access token asks for `offline_access`.
 
 When the client detects that its access token has expired, it sends the refresh token to SympAuthy. SympAuthy validates
 it and issues a fresh access token in return, with a fresh ID token when the grant carries the `openid` scope. A new
@@ -148,7 +149,8 @@ the ID token back to [sign the user out](/technical/security#logout), and `sid` 
 ID tokens have the same lifespan as access tokens by default. A deployment may give them one of their own with
 [`auth.token.id-expiration`](/technical/configuration/authorization#auth-token), which falls back to
 [`auth.token.access-expiration`](/technical/configuration/authorization#auth-token) when it is not set. Once expired,
-the client uses the refresh token to obtain a fresh access token and ID token.
+a client holding a refresh token uses it to obtain a fresh access token and ID token; one holding none sends the user
+through the authorization again.
 
 ## When the user authenticated
 
@@ -215,12 +217,13 @@ For technical details on the endpoint, authentication requirements, and response
 ## Staying signed in
 
 From the user's perspective, being "signed in" means the client holds a valid access token. As long as the client can
-silently refresh that token using the refresh token, the user never needs to authenticate again. A client that did not
-ask for [`offline_access`](/functional/scope#offline-access) holds no refresh token, and the user signs in again once
-its access token expires.
+silently refresh that token using the refresh token, the user never needs to authenticate again. A client holding no
+refresh token — it did not ask for [`offline_access`](/functional/scope#offline-access), or could not be issued one —
+sends the user through the whole sign-in again once its access token expires.
 
 The user will be prompted to sign in again when:
 
+- the access token has expired and the client holds no refresh token,
 - the refresh token has expired (controlled by
   [`auth.token.refresh-expiration`](/technical/configuration/authorization#auth-token)),
 - the [grant](/functional/grant) the tokens were issued under has been

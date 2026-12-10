@@ -51,9 +51,9 @@ Three things open a grant:
 
 By default a grant has no lifetime of its own — an [act-as grant](#act-as-grants) aside. It lasts as long as its
 client keeps refreshing, and the end-user signs in again only once the
-[refresh token](/functional/tokens#refresh-token) expires. A client that did not ask for
-[`offline_access`](/functional/scope#offline-access) holds no refresh token, so its grant serves it until its access
-token expires.
+[refresh token](/functional/tokens#refresh-token) expires. A client holding no refresh token — it did not ask for
+[`offline_access`](/functional/scope#offline-access), or could not be issued one — signs the end-user in again once its
+access token expires, and its grant stays live until the last of its tokens, the ID token included, has expired.
 
 Setting [`auth.grant.expiration`](/technical/configuration/authorization#auth-grant) gives every grant an
 **absolute lifetime that no refresh extends**. Once it has passed, the refresh is refused however long the refresh
