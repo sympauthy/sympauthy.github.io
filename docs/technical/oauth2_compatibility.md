@@ -43,10 +43,10 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 
 > Refresh tokens are **not rotated**. A refresh token may be presented as often as its client likes until it expires,
 > and one replaced during a refresh is not refused afterwards — so a leaked refresh token is not detected as a replay
-> when the thief and the client both use it. The response carries a new refresh token only where the one presented
-> would otherwise expire before the access token issued with it, and the one presented stays valid either way; with
-> the shipped lifetimes a refresh answers with no refresh token at all. What a client holds is withdrawn by revoking
-> the [grant](/functional/grant) it was issued under, which the
+> when the thief and the client both use it. The response always carries a `refresh_token`: a new one only where the
+> one presented would otherwise expire before the access token issued with it, and otherwise the one presented — the
+> one presented stays valid either way, and with the shipped lifetimes a refresh answers with it. What a client holds
+> is withdrawn by revoking the [grant](/functional/grant) it was issued under, which the
 > [revocation endpoint](/technical/security#token-revocation) does whichever token it is given.
 
 > SympAuthy supports sender-constrained tokens via DPoP ([RFC 9449](https://datatracker.ietf.org/doc/html/rfc9449)).

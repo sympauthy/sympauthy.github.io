@@ -145,7 +145,7 @@ grant_type=authorization_code
 **Step 4**: Use the access token in Admin API requests
 
 Include the access token in the `Authorization` header, under the scheme its `token_type` names. A token issued with
-`token_type: "Bearer"` is sent as a bearer token:
+`token_type: "bearer"` is sent as a bearer token:
 
 ```http
 GET /api/v1/admin/users

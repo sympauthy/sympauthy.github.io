@@ -98,17 +98,34 @@ The **refresh token** is a long-lived credential whose only purpose is to let th
 when the current one expires. It is never sent to protected resources — only back to SympAuthy.
 
 A client is issued one, when it exchanges its authorization code for tokens, only if it asked for the
-[`offline_access` scope](/functional/scope#offline-access) — in the `scope` of its authorization request, or through
-its `default-scopes` when it sent none — and only where the deployment issues refresh tokens and the client is allowed
-the [`refresh_token` grant type](/technical/configuration/client#clients-id-allowed-grant-types). A client holding no
+[`offline_access` scope](/functional/scope#offline-access) and can be issued one:
+[Who is issued one](#who-is-issued-one) lists the conditions. A client holding no
 refresh token sends the user through the whole sign-in again once its access token expires, since SympAuthy keeps no
 sign-in session: a client that keeps its user signed in longer than one access token asks for `offline_access`.
 
 When the client detects that its access token has expired, it sends the refresh token to SympAuthy. SympAuthy validates
-it and issues a fresh access token in return, with a fresh ID token when the grant carries the `openid` scope. A new
-refresh token comes back only when the one presented would expire before the new access token; otherwise the client
-keeps using the one it has. From the user's perspective, this happens silently: they stay signed in
-without being prompted to authenticate again.
+it and issues a fresh access token in return, with a fresh ID token when the grant carries the `openid` scope. The
+response always carries a `refresh_token`: a new one when the one presented would expire before the new access token,
+otherwise the one presented, which the client keeps using. From the user's perspective, this happens silently: they
+stay signed in without being prompted to authenticate again.
+
+### Who is issued one
+
+A refresh token comes back at the code exchange only where all of these hold:
+
+- the deployment issues refresh tokens:
+  [`auth.token.refresh-enabled`](/technical/configuration/authorization#auth-token) is `true`, as shipped;
+- the client is allowed the `refresh_token` grant type in its
+  [`allowed-grant-types`](/technical/configuration/client#clients-id-allowed-grant-types);
+- the client may ask for `offline_access`: its [`allowed-scopes`](/technical/configuration/client#clients-id) lists
+  it, or is not set;
+- the authorization asked for it: the client named `offline_access` in its `scope`, or named no `scope` while its
+  `default-scopes` lists it. The shipped `default` client template allows the `refresh_token` grant type but its
+  `default-scopes` does not list `offline_access`.
+
+Where one of the first two is missing, the token response has no `refresh_token`, and its `scope` lacks
+`offline_access`; where the third is, the authorization is refused with `invalid_scope`.
+[When no refresh token can be issued](/functional/scope#when-no-refresh-token-can-be-issued) has the details.
 
 ### Expiration
 
