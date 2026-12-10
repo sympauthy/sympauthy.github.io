@@ -20,7 +20,7 @@ how a client asks for its tokens — [`authorization_code`](/functional/user_aut
 | Type                                    | Protects          | Granted by                            | Grant type           |
 |-----------------------------------------|-------------------|---------------------------------------|----------------------|
 | [Consentable](#consentable-scope)       | User claims       | End-user consent                      | `authorization_code` |
-| [Grantable](#grantable-scope)           | Resources         | Scope granting rules / third-party webhook; the request alone for `openid` and [`offline_access`](#offline-access) | `authorization_code` |
+| [Grantable](#grantable-scope)           | Resources         | Scope granting rules / third-party webhook; `openid` and `offline_access` on request | `authorization_code` |
 | [Client](#client-scope)                 | Client operations | Scope granting rules / third-party webhook | `client_credentials` |
 
 These types are **mutually exclusive** — a scope is always exactly one type. This separation exists by design:
@@ -68,16 +68,16 @@ a user. Unlike consentable scopes, grantable scopes are not tied to user claims 
 
 Grantable scopes are granted during `authorization_code` flows through
 [scope granting rules](/functional/user_authorization#scope-granting-rules) or by
-[delegating to a third-party through webhook](/functional/user_authorization#delegating-to-a-third-party-through-webhook).
-Two built-in ones need neither: `openid` is granted whenever the `scope` of the authorization request names it, and
-`offline_access` whenever it names it and the client [can be issued a refresh token](#when-no-refresh-token-can-be-issued).
+[delegating to a third-party through webhook](/functional/user_authorization#delegating-to-a-third-party-through-webhook),
+except the built-in `openid` and `offline_access`, granted whenever the authorization asks for them and the client is
+allowed them — `offline_access` only where the client can be issued a refresh token.
 
 Examples of grantable scopes:
 
 - `openid` — a protocol signal indicating that the client is using OpenID Connect. It is built in and granted
   automatically whenever it is requested, without a scope granting rule.
-- `offline_access` — the client asks for a [refresh token](#offline-access). It is built in and granted without a
-  scope granting rule, where the client can be issued one.
+- `offline_access` — the client asks for a [refresh token](#offline-access). It is built in and granted the same way,
+  where the client can be issued one.
 - `admin:*` — scopes that protect administrative resources of the authorization server.
 - Any custom scope that protects client resources without being tied to user claims.
 
@@ -99,32 +99,40 @@ The admin scopes, and the operations each one gates, are listed under
 
 ### Asking for a refresh token: `offline_access` {#offline-access}
 
-A client asks for a [refresh token](/functional/tokens#refresh-token) with `offline_access`, with or without `openid`:
-by naming it in the `scope` of its authorization request, or by naming no `scope` while its
-[`default-scopes`](/technical/configuration/client#clients-id) lists it. A client that does not ask holds no refresh
-token, and once its access token expires the end-user signs in again, credentials and all: SympAuthy keeps
-[no session between authorizations](/functional/authentication#asking-for-a-recent-authentication). Any client that must keep
-its user signed in longer than one access token asks for it, whether the user is present or away.
+A [refresh token](/functional/tokens#refresh-token) is issued only to a client that asks for `offline_access` — in the
+`scope` of its authorization request, or through its [`default-scopes`](/technical/configuration/client#clients-id)
+when it sends none. [OpenID Connect Core section 11](https://openid.net/specs/openid-connect-core-1_0.html#OfflineAccess)
+lets a server issue refresh tokens without it; SympAuthy does not. Without one, the access token cannot be renewed once
+it expires — after [`auth.token.access-expiration`](/technical/configuration/authorization#auth-token), an hour by
+default — and since SympAuthy keeps no sign-in session, the end-user goes through the whole sign-in again. **A client
+that keeps its user signed in longer asks for `offline_access`**; the shipped `default` client template does not.
 
-This is stricter than OAuth 2.1, where the `refresh_token` grant type alone is enough, and it departs from
-[OpenID Connect Core section 11](https://openid.net/specs/openid-connect-core-1_0.html#OfflineAccess) on consent: the
-end-user is never asked to consent to offline access, and `prompt=consent` is not required beside it. The deployment
-allowing the client the scope and the `refresh_token` grant type is what permits it, and no configuration asks the
-end-user. No rule decides it, and no webhook can add it. Once granted, it is listed in the `scope` of the token
-response, at the code exchange and at every refresh, and among the scopes of the [grant](/functional/grant).
+The scope is always [served](#where-a-scope-is-exposed), with or without `openid`. It is granted whenever the
+authorization asks for it and the client's `allowed-scopes` permits it, never by a rule or a
+[webhook](/functional/user_authorization#delegating-to-a-third-party-through-webhook), and without asking the
+end-user, as section 11 allows where the deployment permits offline access; a `prompt=consent` beside it is ignored.
+The client reads whether it holds a refresh token from the response's `refresh_token`, not from `scope`: the
+conditions below are checked again when it exchanges its code.
 
 #### When no refresh token can be issued
 
-| Where the client asks for `offline_access` and…                                                                                                                                              | The client receives                                                                                                                                                                                                                                                     |
-|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| its `allowed-scopes` is set and does not list it                                                                                                                                              | `error=invalid_scope` on its `redirect_uri`, as for any scope outside that list. It asks without `offline_access`, or the deployment lists it.                                                                                                                         |
-| the deployment issues no refresh tokens ([`auth.token.refresh-enabled: false`](/technical/configuration/authorization#auth-token)), or the client is not allowed the [`refresh_token` grant type](/technical/configuration/client#clients-id-allowed-grant-types) | The scope is **dropped, not refused**, as section 11 has a server ignore one it cannot honour: the token response has no `refresh_token` and no `offline_access` in its `scope`, and the rest of the request is served as it would have been. |
+A refresh token needs [`auth.token.refresh-enabled`](/technical/configuration/authorization#auth-token) and the
+[`refresh_token` grant type](/technical/configuration/client#clients-id-allowed-grant-types). A client asking for
+`offline_access` gets:
 
-A client not allowed the `refresh_token` grant type cannot list `offline_access` in its `allowed-scopes` or
-`default-scopes`, so the drop reaches it only where it sets no `allowed-scopes`. An authorization whose only scope was
-a dropped `offline_access` is left with none: under the shipped
-[`features.allow-access-to-client-without-scope: false`](/technical/configuration/authorization#features), the
-end-user signs in and is sent back to the client with `access_denied`.
+| Where                                                                                     | What the client gets                                                                                  |
+|-------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
+| `refresh-enabled` is `false`                                                              | the scope **dropped**: left out of the scopes granted and of `scope`, no refresh token, the rest served |
+| the client is not allowed `refresh_token`, and neither it nor its template sets `allowed-scopes` | the scope dropped, as above                                                                     |
+| the `allowed-scopes` the client uses does not list `offline_access`                       | the request refused with `invalid_scope`                                                              |
+| the client is not allowed `refresh_token`, and the `allowed-scopes` or `default-scopes` it uses lists `offline_access` | nothing: the server refuses to start                                    |
+
+Dropping, which [RFC 6749 section 3.3](https://datatracker.ietf.org/doc/html/rfc6749#section-3.3) allows, leaves an
+authorization that asked for `offline_access` alone with no scope, which under the default
+[`features.allow-access-to-client-without-scope: false`](/technical/configuration/authorization#features) fails once
+the end-user has signed in. Either refusal reaches the client
+[when the end-user leaves the error page](/technical/api/flow#_7-cancel-endpoint); it recovers by asking for a served
+scope such as `openid` beside `offline_access`, or by leaving it out.
 
 ## Client scope
 
@@ -168,7 +176,7 @@ it is answered exactly as before. Whether the scope is served at all is the othe
 is what answers it.
 
 `openid` and `offline_access` are always advertised, whether or not the deployment issues refresh tokens, and no
-deployment can [declare](/technical/configuration/scope) either. Consentable and grantable scopes, the admin ones aside, are advertised unless the
+deployment can declare either. Consentable and grantable scopes, the admin ones aside, are advertised unless the
 deployment says otherwise: they have no value
 to keep back, and taking one out of `scopes_supported` would stop a client that configures itself from the
 document asking for something this server still serves. The [admin](#admin-scopes) and
@@ -185,7 +193,7 @@ supported by SympAuthy is the following:
 | Scope   | Type        | Origin  | Description                                                       |
 |---------|-------------|---------|-------------------------------------------------------------------|
 | openid  | Grantable   | OpenID Connect | Protocol signal for OpenID Connect. Granted automatically, without a rule. |
-| offline_access | Grantable | OpenID Connect | Asks for a [refresh token](#offline-access). Granted without a rule, where the client can be issued one. |
+| offline_access | Grantable | OpenID Connect | Asks for a [refresh token](#offline-access). Granted automatically, without a rule, where the client can be issued one. |
 | profile | Consentable | OpenID Connect |                                                                   |
 | email   | Consentable | OpenID Connect |                                                                   |
 | address | Consentable | OpenID Connect |                                                                   |

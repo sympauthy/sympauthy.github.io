@@ -97,10 +97,11 @@ for details.
 The **refresh token** is a long-lived credential whose only purpose is to let the client obtain a new access token
 when the current one expires. It is never sent to protected resources — only back to SympAuthy.
 
-A client is issued one only when it asks for it with the [`offline_access` scope](/functional/scope#offline-access).
-A client that does not ask holds none, and once its access token expires the user signs in again, credentials and all.
-Any client that must keep its user signed in longer than one access token asks for it, whether the user is present or
-away; one that only needs to know who the user is holds nothing long-lived.
+A client is issued one, when it exchanges its authorization code for tokens, only if it asked for the
+[`offline_access` scope](/functional/scope#offline-access) and can be issued one:
+[Who is issued one](#who-is-issued-one) lists the conditions. A client holding no
+refresh token sends the user through the whole sign-in again once its access token expires, since SympAuthy keeps no
+sign-in session: a client that keeps its user signed in longer than one access token asks for `offline_access`.
 
 When the client detects that its access token has expired, it sends the refresh token to SympAuthy. SympAuthy validates
 it and issues a fresh access token in return, with a fresh ID token when the grant carries the `openid` scope. The
@@ -233,14 +234,13 @@ For technical details on the endpoint, authentication requirements, and response
 ## Staying signed in
 
 From the user's perspective, being "signed in" means the client holds a valid access token. As long as the client can
-silently refresh that token using the refresh token, the user never needs to authenticate again. A client that did not
-ask for [`offline_access`](/functional/scope#offline-access), or was not granted it, holds no refresh token, and the
-user signs in again once its access token expires.
+silently refresh that token using the refresh token, the user never needs to authenticate again. A client holding no
+refresh token — it did not ask for [`offline_access`](/functional/scope#offline-access), or could not be issued one —
+sends the user through the whole sign-in again once its access token expires.
 
 The user will be prompted to sign in again when:
 
-- the access token has expired and the client holds no refresh token (controlled by
-  [`auth.token.access-expiration`](/technical/configuration/authorization#auth-token), an hour as shipped),
+- the access token has expired and the client holds no refresh token,
 - the refresh token has expired (controlled by
   [`auth.token.refresh-expiration`](/technical/configuration/authorization#auth-token)),
 - the [grant](/functional/grant) the tokens were issued under has been

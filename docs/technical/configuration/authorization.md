@@ -58,7 +58,7 @@ auth:
 | ```access-expiration```  | duration | Amount of time the end-user can be considered authenticated after the access token has been issued. Must be greater than zero.                                                                                                                                       | YES<br>```1h```     |
 | ```dpop-required```      | boolean  | When `true`, all token requests must include a [DPoP](/technical/security#dpop-demonstrating-proof-of-possession) proof. When `false`, DPoP is opt-in: clients may send a proof to receive a sender-constrained token, or omit it to receive a bearer token. | YES<br>```false```  |
 | ```id-expiration```      | duration | Amount of time an ID token is valid after it has been issued. Must be greater than zero. | NO<br>```<access-expiration>``` |
-| ```refresh-enabled```    | boolean  | If set to ```true```, this app will issue refresh tokens that can be used to obtain a new access token without the end-user having to go through the authentication flow, to a client allowed the `refresh_token` grant type, for an authorization granted the [`offline_access`](/functional/scope#offline-access) scope. | YES<br>```true```   |
+| ```refresh-enabled```    | boolean  | If set to ```true```, this app will issue refresh tokens that can be used to obtain a new access token without the end-user having to go through the authentication flow, to a client allowed the `refresh_token` grant type whose authorization was granted the [`offline_access`](/functional/scope#offline-access) scope. | YES<br>```true```   |
 | ```refresh-expiration``` | duration | Amount of time the refresh token can be used to obtain an access token after it has been issued. Must be greater than zero. Refused when a deployment's own file writes it while `refresh-enabled` is `false`; the `30d` the `default` environment ships is not. | NO<br>```30d```     |
 
 ## ```features```
@@ -136,7 +136,7 @@ Both ```user``` and ```client``` arrays share the same rule structure:
 | ```behavior```    | string          | ```grant``` to include the scopes in tokens, ```deny``` to exclude them.                                                                                                                                             | **YES**             |
 | ```expressions``` | array of string | Conditions that must all evaluate to ```true``` for the rule to match.                                                                                                                                               | **YES**             |
 | ```order```       | int             | Precedence when multiple rules affect the same scope. A matched rule with greater order overrides matched rules of lower order. A matched ```deny``` rule always wins over ```grant``` rules of same or lower order. | NO<br>```0```       |
-| ```scopes```      | array of string | Scopes affected by this rule. Only requested scopes that appear in this list are granted or denied. A ```user``` rule may not list [`offline_access`](/functional/scope#offline-access), which is granted on the request alone; one listing `openid` is accepted but has no effect on it. | **YES**             |
+| ```scopes```      | array of string | Scopes affected by this rule. Only requested scopes that appear in this list are granted or denied. A ```user``` rule may not list [`offline_access`](/functional/scope#offline-access), which is granted on the request alone. | **YES**             |
 
 **Example**:
 

@@ -172,17 +172,8 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 | `phone`       | Supported     | User phone claims                 |
 | Custom Scopes | Supported     | Application-specific [consentable or grantable scopes](/functional/scope#custom-scopes); custom client scopes are not supported |
 
-> A refresh token is issued at the code exchange only to an authorization granted `offline_access`, which a client asks
-> for with or without `openid`: this is stricter than OAuth 2.1, where the `refresh_token` grant type alone is enough.
-> `scopes_supported` lists it whatever the deployment's settings. A client whose `allowed-scopes` is set and does not
-> list it is refused with `invalid_scope`, as for any scope outside that list. Otherwise, where the deployment issues no
-> refresh token or the client is not allowed the `refresh_token` grant type, a requested `offline_access` is ignored as
-> section 11 has it: dropped from the scopes granted and from the `scope` of the token response, rather than refused,
-> so a client reads that `scope`, and the absence of `refresh_token`, to learn it got none. Section 11 has the server
-> obtain the end-user's consent, with `prompt=consent`, before issuing a refresh token for offline access; SympAuthy
-> does not ask the end-user, and does not require `prompt=consent` beside it: the deployment allowing the client to
-> refresh, and to ask for the scope, is the condition that permits it. See
-> [`offline_access`](/functional/scope#offline-access).
+> A refresh token is issued only to an authorization granted `offline_access`, without asking the end-user's consent.
+> See [`offline_access`](/functional/scope#offline-access).
 
 ## Endpoints
 
