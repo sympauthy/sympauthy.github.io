@@ -47,19 +47,26 @@ Refer to the [configuration](/technical/configuration/client) section for the fu
 ## Receivers
 
 A **receiver** is a server of the deployment's that SympAuthy calls about a client, such as the client's own
-backend. Each call is a **callback**, named after what it is for: today the one callback is `authorization`, the
-[authorization webhook](/functional/user_authorization#delegating-to-a-third-party-through-webhook) asked which
-scopes to grant while an end-user authorizes the client.
+backend. Each call is a **callback**, named after what it is for:
 
-A receiver is declared once, with its URL, the secret its callbacks are signed with and the callbacks it receives,
-and a client lists the receivers its callbacks go to. Several clients served by one backend reference one receiver:
+- `authorization`, the [authorization webhook](/functional/user_authorization#delegating-to-a-third-party-through-webhook)
+  asked which scopes to grant while an end-user authorizes the client;
+- `backchannel-logout`, the [logout token](/functional/grant#telling-the-client) posted when a
+  [grant](/functional/grant) of the client that issued it an ID token is revoked, so that the client's application
+  ends its own session with the end-user.
+
+A receiver is declared once, with the callbacks it receives and where each is sent, and a client lists the receivers
+its callbacks go to. Several clients served by one backend reference one receiver:
 
 - moving that backend is one edit, and serving one more client from it is one line;
-- they share its secret, and each call names the client it is made for;
+- they share the secret the authorization webhook is signed with, and each call names the client it is made for — a
+  logout token as its `aud`;
 - SympAuthy watches it as one [condition](/technical/monitoring/conditions): a call that fails for one of its clients
   degrades it for all of them, and `/health` lists it by its id.
 
-A client has at most one receiver of `authorization`, since an authorization waits on one answer. Refer to the
+A client has at most one receiver of `authorization`, since an authorization waits on one answer, but may reference
+several receivers of `backchannel-logout`, each posted every logout token. Both callbacks of one receiver share its
+condition: a logout endpoint that keeps failing also stops its authorization webhook calls. Refer to the
 [receivers configuration](/technical/configuration/receiver) to declare one.
 
 ## What a client can do

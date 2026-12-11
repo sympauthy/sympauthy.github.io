@@ -9,24 +9,27 @@ This section holds configuration that will change the general behavior of the se
 | Key                            | Type   | Description                                                                                                                                                                                                                                                                                                                                         | Required<br>Default         |
 |--------------------------------|--------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------|
 | ```circuit-breakers```     | object | When the server stops calling a dependency that keeps failing, and for how long. See [advanced.circuit-breakers](#advanced-circuit-breakers).                                                                                                                                                                                                       | YES                         |
+| ```client-events```        | object | Timeout bounding every post of a [logout token](/technical/security#backchannel-logout) to a receiver. See [advanced.client-events](#advanced-client-events).                                                                                                                                                                                       | NO                          |
 | ```hash```                     | object | Scrypt parameters used when hashing secrets. See [advanced.hash](#advanced-hash).                                                                                                                                                                                                                                                                   | YES                         |
 | ```invitation```               | object | [Invitation](/functional/invitation) token settings. See [advanced.invitation](#advanced-invitation).                                                                                                                                                                                                                                               | YES                         |
 | ```jwt```                      | object |                                                                                                                                                                                                                                                                                                                                                     | YES                         |
 | ```keys-generation-strategy``` | string | How the instances of a deployment agree on the cryptographic keys they share. `auto-increment`, the only strategy published, negotiates through the database: an instance needing a key looks for an existing one, inserts a newly generated key if there is none, and every instance then settles on the row with the lowest auto-increment index. | YES<br>```auto-increment``` |
 | ```pagination```               | object | Bounds every paged endpoint applies to the `page` and `size` query parameters. See [advanced.pagination](#advanced-pagination).                                                                                                                                                                                                                     | YES                         |
-| ```queue```                    | object | How the server delivers the mail it sends. See [advanced.queue](#advanced-queue).                                                                                                                                                                                                                                                                   | NO                          |
+| ```queue```                    | object | How the server delivers the mail and the logout tokens it sends. See [advanced.queue](#advanced-queue).                                                                                                                                                                                                                                                                   | NO                          |
 | ```security-context```         | object | What the server reads off a request about where it came from, how long a [place](/functional/grant#the-places-a-grant-is-used-from) a person signs in from is kept, and how many one grant holds. See [advanced.security-context](#advanced-security-context).                                                                                      | NO                          |
 | ```validation-code```          | object | See [advanced.validation-code](#advanced-validation-code).                                                                                                                                                                                                                                                                                          | YES                         |
 | ```webhooks```                 | object | Timeout bounding every call to the [authorization webhook](/technical/authorization_webhook). See [advanced.webhooks.authorization](#advanced-webhooks-authorization).                                                                                                                                                                                | NO                          |
 
 ### ```advanced.circuit-breakers```
 
-Each dependency a request waits on — the database, each [provider](/technical/configuration/provider) and each
-[receiver](/technical/configuration/receiver) — has a circuit breaker. Once `failure-threshold` calls to it have failed
-in a row, the server stops calling it for `open-duration`, and the calls it would have made fail at once without being
-sent. The first call after `open-duration` is a test: a failure stops the calls for another
+The database, each [provider](/technical/configuration/provider) and each
+[receiver](/technical/configuration/receiver) has a circuit breaker. Once `failure-threshold` calls to it have failed
+in a row, the server stops calling it for `open-duration`: the calls a request waits on fail at once without being
+sent, and the [logout tokens](/technical/security#backchannel-logout) waiting for a receiver are held until it is
+called again. The first call after `open-duration` is a test: a failure stops the calls for another
 `open-duration`, a success lets them through again. The values under `providers` hold for every provider's breaker,
-and those under `receivers` for every receiver's, whichever client a call to it is made for.
+and those under `receivers` for every receiver's, whichever client a call to it is made for and whichever callback
+it is: a receiver's authorization webhook and its logout endpoint share one breaker.
 
 | Key                                 | Type     | Description                                                                                         | Required<br>Default |
 |-------------------------------------|----------|-----------------------------------------------------------------------------------------------------|---------------------|
@@ -34,8 +37,18 @@ and those under `receivers` for every receiver's, whichever client a call to it 
 | ```database.open-duration```        | duration | How long the server stops calling the database before its test call. Must be greater than zero.     | YES<br>```30s```    |
 | ```providers.failure-threshold```   | int      | Failures in a row after which the server stops calling a provider. Must be greater than zero.       | YES<br>```5```      |
 | ```providers.open-duration```       | duration | How long the server stops calling a provider before its test call. Must be greater than zero.       | YES<br>```30s```    |
-| ```receivers.failure-threshold```   | int      | Failures in a row after which the server stops calling a receiver, counted across every client referencing it. Must be greater than zero. | YES<br>```5```      |
+| ```receivers.failure-threshold```   | int      | Failures in a row after which the server stops calling a receiver, counted across every client referencing it and both its callbacks. Must be greater than zero. | YES<br>```5```      |
 | ```receivers.open-duration```       | duration | How long the server stops calling a receiver before its test call. Must be greater than zero.       | YES<br>```30s```    |
+
+### ```advanced.client-events```
+
+| Key           | Type     | Description                                                                                                                                                                   | Required<br>Default |
+|---------------|----------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
+| ```timeout``` | duration | Time a receiver has to answer a [logout token](/technical/security#backchannel-logout) before the post is abandoned and retried. Applies to every post, whichever receiver and client it is for. Must be greater than zero. | YES<br>```5s```     |
+
+The endpoint itself is configured on the [receiver](/technical/configuration/receiver#receivers-id-backchannel-logout),
+as `backchannel-logout.uri`. The authorization webhook's timeout is
+[`advanced.webhooks.authorization.timeout`](#advanced-webhooks-authorization).
 
 ### ```advanced.hash```
 
@@ -94,16 +107,18 @@ holds, which is why it is configuration rather than a fixed value.
 
 ### ```advanced.queue```
 
-The mail the server sends goes through a queue rather than the request that asked for it. An item is attempted as soon
-as the change it reports is saved, by the instance that saved it, and retried until it goes through or until its next
-attempt would fall after its expiry, which each mail sets for itself — a validation code's mail, for instance, expires
-with the code. Every instance of a deployment takes part, so an item an instance left when it stopped is picked up by
-another.
+The mail the server sends, and the [logout tokens](/technical/security#backchannel-logout) it posts to receivers, go
+through a queue rather than the request that asked for them. A mail is attempted as soon as the change it reports is
+saved, by the instance that saved it; a logout token waits for the next poll. Each item is retried until it goes
+through or until its next attempt would fall after its expiry, which each item sets for itself — a validation code's
+mail expires with the code, and a logout token when its grant [would have lapsed on its
+own](/technical/security#backchannel-logout), or never. Every instance of a deployment takes part, so an item an
+instance left when it stopped is picked up by another.
 
 | Key                  | Type     | Description                                                                                                                                                                            | Required<br>Default |
 |----------------------|----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
 | ```batch-size```     | int      | Most items one instance attempts at once against one destination, whether just queued or found by a poll. Must be greater than zero.                                                   | YES<br>```50```     |
-| ```poll-interval```  | duration | How often each instance looks for items that are due: a retry whose time has come, or an item another instance left. Must be greater than zero and no longer than `retry.first-delay`. | YES<br>```5s```     |
+| ```poll-interval```  | duration | How often each instance looks for items that are due: a logout token just queued, a retry whose time has come, or an item another instance left. Must be greater than zero and no longer than `retry.first-delay`. | YES<br>```5s```     |
 | ```retry```          | object   | How long a failed attempt waits before the next. See [advanced.queue.retry](#advanced-queue-retry).                                                                                    | NO                  |
 | ```shutdown-grace``` | duration | How long an instance shutting down lets the attempts under way finish before handing the items it still holds back to the other instances. Must be greater than zero.                  | YES<br>```5s```     |
 
