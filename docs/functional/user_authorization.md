@@ -43,9 +43,9 @@ authorization server and look like the following:
     - CLAIM("email") = "test@example.com" && CLAIM_IS_VERIFIED("email")
 ```
 
-The ```scopes``` is the list of scopes that will be affected by the rule. A rule may not list `offline_access`, which
-no rule can decide: a deployment whose rule does is refused at startup. A rule may list `openid`, but it has no effect
-on it, since `openid` is granted whenever asked for. If multiple rules affect the same scopes, the
+The ```scopes``` is the list of scopes that will be affected by the rule. A rule may not list `openid` or
+`offline_access`, which no rule can decide since each is granted on the request alone: a deployment whose rule lists
+either is refused at startup. If multiple rules affect the same scopes, the
 order in which they will be applied will be determined by the ```behavior``` and the ```order```.
 
 A rule is **applicable** if one of the listed ```scopes``` is requested during an authorization request. However the
@@ -87,10 +87,11 @@ When one of a client's receivers declares the `authorization` callback:
 The webhook **replaces** the scope granting rules for that client. If a webhook is configured, rules are not evaluated.
 
 The webhook is not limited to the scopes requested by the client. It may grant additional grantable scopes, as long as
-they are within the client's `allowed-scopes` configuration. `openid` and `offline_access` are not among the scopes it
-is sent. An `offline_access` it answers `grant` is ignored: a client is issued a refresh token only because it asked
-for one. An `openid` it answers `grant` is granted even where the authorization did not ask for it, and the client is
-then issued an ID token.
+the client may hold them: [enabled](/technical/configuration/scope#scopes-id), of no
+[audience](/functional/scope#custom-scopes) or of the client's, and within the client's `allowed-scopes` where that is
+set. `openid` and `offline_access` are not among the scopes it is sent, and either
+answered `grant` is ignored: a client is issued an ID token only because it asked for `openid`, and a refresh token
+only because it asked for `offline_access`.
 
 Only grantable scopes are sent to the webhook. [Consentable scopes](/functional/scope#consentable-scope) are handled
 entirely by the consent flow and are never affected by the webhook.
