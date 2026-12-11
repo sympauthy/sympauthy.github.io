@@ -105,8 +105,8 @@ No way back is offered:
 
 - **On the first step of the flow.** Before it there is only whoever started the flow, and
   [leaving](#cancelling-the-flow) is the way back to them.
-- **Between the sign-in, the sign-up and the password reset reached from the sign-in.** They are a choice between ways
-  in, and each page links to the others.
+- **Between the sign-in, the sign-up and the password reset reached from either of them.** They are a choice between
+  ways in, and each page links to the others.
 - **Past a change to the account**: a second factor enrolled, or a provider linked. Undoing either is not a page's way
   back; a user who wants out cancels.
 
@@ -144,8 +144,8 @@ their password. If the credentials are valid, the flow moves to the next step.
 their email address). An identifier the [invitation](/functional/invitation#proposing-a-pre-assigned-value) proposes is
 pre-filled, and the user may keep it or type another. Once the account is created, the flow continues. The sign-up
 screen also offers the third-party providers to sign up with, and the password reset for a user who already holds an
-account. The sign-in screen links to it only where it offers a way to sign up, and a client can open the flow on it
-with [`prompt=create`](/functional/authentication#choosing-the-first-page-prompt).
+account. The sign-in screen links to the sign-up screen only where the sign-up screen offers a way to sign up, and a
+client can open the flow on it with [`prompt=create`](/functional/authentication#sending-the-user-to-sign-up).
 
 **Sign in with a third-party provider** — The user is redirected to an external service (such as Google) to authenticate
 there. Once they return, the flow resumes automatically from where it left off.

@@ -108,8 +108,10 @@ The driver assembles the `/authorize` request that starts a run.
 parameter the module does not model, such as [`max_age`](/functional/authentication#asking-for-a-recent-authentication)
 or [`claims`](/functional/claims). Call it once per parameter; the value is url-encoded, so one that
 needs it — a JSON object, a space-separated list — reaches the server intact. A parameter the server
-does not support, such as `prompt`, `login_hint` or `acr_values`, reaches it too and is ignored (see
-[OAuth 2 compatibility](/technical/oauth2_compatibility)). One whose value the server refuses — a
+does not support, such as `login_hint` or `acr_values`, reaches it too and is ignored (see
+[OAuth 2 compatibility](/technical/oauth2_compatibility)). [`prompt`](/functional/authentication#choosing-the-first-page-prompt)
+is served: `prompt=create` starts the run on the sign-up page where the container's configuration offers one, so the
+sign-up handler answers it, and `prompt=none` sends it to the callback with `login_required`, so `run()` throws. One whose value the server refuses — a
 negative `max_age`, a `claims` it cannot read — sends the run to the error page, so `run()` throws. The
 run stays an ordinary `run()`: the driver still generates the PKCE pair and the `AuthorizationResult`
 still `exchange()`s.

@@ -44,7 +44,7 @@ authorization server and look like the following:
 ```
 
 The ```scopes``` is the list of scopes that will be affected by the rule. A rule may not list `openid` or
-`offline_access`, which no rule can decide since each is granted whenever asked for: a deployment whose rule lists
+`offline_access`, which no rule can decide since each is granted on the request alone: a deployment whose rule lists
 either is refused at startup. If multiple rules affect the same scopes, the
 order in which they will be applied will be determined by the ```behavior``` and the ```order```.
 
@@ -87,8 +87,9 @@ When one of a client's receivers declares the `authorization` callback:
 The webhook **replaces** the scope granting rules for that client. If a webhook is configured, rules are not evaluated.
 
 The webhook is not limited to the scopes requested by the client. It may grant additional grantable scopes, as long as
-the client may hold them: enabled, of no [audience](/functional/audience) or of the client's, and within the client's
-`allowed-scopes` where that is set. `openid` and `offline_access` are not among the scopes it is sent, and either
+the client may hold them: [enabled](/technical/configuration/scope#scopes-id), of no
+[audience](/functional/scope#custom-scopes) or of the client's, and within the client's `allowed-scopes` where that is
+set. `openid` and `offline_access` are not among the scopes it is sent, and either
 answered `grant` is ignored: a client is issued an ID token only because it asked for `openid`, and a refresh token
 only because it asked for `offline_access`.
 

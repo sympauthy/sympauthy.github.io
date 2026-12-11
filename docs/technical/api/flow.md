@@ -359,10 +359,13 @@ specific to the client that initiated the authorize flow and to the current inte
     - `name`: Localized display name
     - `authorize_url`: URL that starts the provider's OAuth flow (already includes `state`)
 - `sign_up_redirect_url`: Link to the sign-up step, used to render the "Create an account" link. Present only when
-  the sign-up page offers this session a way to sign up: the client's [audience](/functional/audience) lets the
-  end-user sign up (in a normal, non-invitation sign-in: when open registration is enabled), the flow declares a
-  [`sign-up`](/technical/configuration/authorization#flows-id) page, and signing up with a password or with a
-  [provider](/technical/configuration/provider) is enabled. Absent otherwise
+  all of these hold, and absent otherwise:
+    - the client's [audience](/functional/audience) lets the end-user sign up: its
+      [`sign-up-enabled`](/technical/configuration/audience#audiences-id), or its `invitation-enabled` when an
+      invitation started the flow;
+    - the flow declares a [`sign-up`](/technical/configuration/authorization#flows-id) page;
+    - [`auth.by-password.enabled`](/technical/configuration/authorization#auth-by-password) is `true`, or at least one
+      [provider](/technical/configuration/provider) is configured
 - `reset_password_redirect_url`: Link to the flow's [`reset-password`](/technical/configuration/authorization#flows-id)
   page, used to render the "Forgot your password?" link — see [Password Reset Endpoints](#_10-password-reset-endpoints).
   Absent when the flow names no reset pages, when mail is not enabled, when password sign-in is disabled, and in a
@@ -472,7 +475,8 @@ collect, the third-party providers to sign up with, and the cross-links to sign-
 `redirect_url` when the user does not belong on the sign-up step.
 
 **Response Format**, in a flow started with an [invitation](/functional/invitation) that locks `email` — which is
-why it carries no `sign_in_redirect_url`:
+why it carries no `sign_in_redirect_url` — on a deployment with no provider configured and no mail, which is why it
+carries neither `providers` nor `reset_password_redirect_url`:
 
 ```json
 {
@@ -513,14 +517,16 @@ why it carries no `sign_in_redirect_url`:
           end-user submits, not this value. Absent when the invitation proposes none, and when `locked` is `true`
     - `password_rules`: The rules the chosen password is held to — see [Password Rules](#password-rules)
 - `providers`: Third-party identity providers to sign up with, as on the [sign-in step](#_1-sign-in-endpoint), absent
-  when none are enabled. Under an [invitation](/functional/invitation) with password sign-up disabled, they are the only
-  way to sign up
+  when none are configured. Where [`auth.by-password.enabled`](/technical/configuration/authorization#auth-by-password)
+  is `false`, they are the only way to sign up
     - `id`: Provider identifier
     - `name`: Localized display name
     - `authorize_url`: URL that starts the provider's OAuth flow (already includes `state`)
 - `reset_password_redirect_url`: Link to the flow's [`reset-password`](/technical/configuration/authorization#flows-id)
   page, for a user who already holds an account — see [Password Reset Endpoints](#_10-password-reset-endpoints). Absent
-  when the flow names no reset pages, when mail is not enabled, and when password sign-in is disabled
+  when the flow names no reset pages, when mail is not enabled, and when password sign-in is disabled. Present during
+  an [invitation](/functional/invitation) flow too: a user who resets their password there is signed in to the account
+  they already hold, and the invitation is consumed by that account when the authorization completes
 - `sign_in_redirect_url`: Link to the sign-in step, used to render the "Already have an account?" link. Present only
   when sign-in is allowed, and therefore **absent during an [invitation](/functional/invitation) flow** (invitations do
   not allow signing into an existing account)

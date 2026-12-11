@@ -40,21 +40,33 @@ A client may add `prompt` to the authorization request
 more values separated by spaces. Since SympAuthy keeps no session between authorizations, each value is answered as
 follows:
 
-| Value                       | What SympAuthy does                                                                                                                                       |
-|-----------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `create`                    | The user is shown the sign-up page rather than the sign-in page — see below.                                                                              |
-| `login`, `select_account`   | Nothing more: every authorization already signs the user in anew, with whichever account they choose.                                                     |
-| `none`                      | The request is answered `login_required` on the client's `redirect_uri`, since nobody can be signed in without showing a page. Beside any other value, `invalid_request`. |
-| `consent`, any other value  | Ignored.                                                                                                                                                  |
+| Value                       | What SympAuthy does                                                                                                                                        |
+|-----------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `create`                    | The user is shown the sign-up page rather than the sign-in page, where it offers a way to sign up — see [below](#sending-the-user-to-sign-up).             |
+| `login`, `select_account`   | Nothing more: every authorization already signs the user in anew, with whichever account they choose.                                                      |
+| `none`                      | The user is sent straight back to the application with the error `login_required`, since nobody can be signed in without showing a page.                  |
+| `consent`, any other value  | Ignored. SympAuthy has no page asking the user's [consent](/functional/consent) again, so `consent` changes nothing.                                         |
 
-**`create`** ([OpenID Connect Prompt Create 1.0](https://openid.net/specs/openid-connect-prompt-create-1_0.html)) suits
-a "Sign up" button. Only the first page changes: from the sign-up page the user may still go to the sign-in page and
-sign in to an account they already hold, and going back past the sign-up page shows the sign-in page. It is
-served only where the sign-up page offers a way to sign up — the client's [audience](/functional/audience) lets
-anyone sign up, the client's [flow](/technical/configuration/authorization#flows-id) declares a sign-up page, and
-signing up with a password or with a [third-party provider](#third-party-providers) is enabled. Elsewhere the sign-in
-page is shown and nothing is refused. A user arriving with an [invitation](/functional/invitation) starts on the
-sign-up page with or without it.
+`none` beside any other value is refused with `invalid_request`. Both errors reach the client's `redirect_uri` with
+its `state`, as any refused authorization does, unless the client or the `redirect_uri` itself was refused. A client
+wanting to renew its tokens without showing a page uses a [refresh token](/functional/scope#offline-access) instead,
+and otherwise sends the user through an ordinary authorization.
+
+#### Sending the user to sign up: `create` {#sending-the-user-to-sign-up}
+
+`create` ([OpenID Connect Prompt Create 1.0](https://openid.net/specs/openid-connect-prompt-create-1_0.html)) suits a
+"Sign up" button. Only the first page changes: from the sign-up page the user may still go to the sign-in page and
+sign in to an account they already hold, and a user who goes back past a completed sign-up, deleting the account it
+created, lands on the sign-in page. It is served where all of these hold:
+
+- the client's [audience](/functional/audience) lets anyone sign up:
+  [`sign-up-enabled`](/technical/configuration/audience#audiences-id);
+- the client's [flow](/technical/configuration/authorization#flows-id) declares a `sign-up` page;
+- the user can sign up with a password — [`auth.by-password.enabled`](/technical/configuration/authorization#auth-by-password)
+  — or with a [third-party provider](/technical/configuration/provider), at least one being configured.
+
+Elsewhere the sign-in page is shown and nothing is refused. A user arriving with an
+[invitation](/functional/invitation) starts on the sign-up page whether or not the client sent `prompt=create`.
 
 ### Authentication methods
 
@@ -224,7 +236,7 @@ administrator can set one.
 
 #### When it is offered
 
-The sign-in page offers the reset when all of these hold:
+The sign-in page, and the sign-up page, offer the reset when all of these hold:
 
 - the [flow](/technical/configuration/authorization#flows-id) names the three pages a reset goes through;
 - [mail](/technical/configuration/mail) is enabled, since the code travels by email;

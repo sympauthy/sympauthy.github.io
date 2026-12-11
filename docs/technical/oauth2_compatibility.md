@@ -118,7 +118,7 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 | ID Token                    | Supported     | [OpenID Connect Core 1.0](https://openid.net/specs/openid-connect-core-1_0.html)           |
 | `claims` Request Parameter  | Partial       | [OpenID Connect Core - section 5.5](https://openid.net/specs/openid-connect-core-1_0.html#ClaimsParameter) |
 | `ui_locales` Request Parameter | Supported  | [OpenID Connect Core - section 3.1.2.1](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) |
-| `prompt` Request Parameter  | Supported     | [OpenID Connect Core - section 3.1.2.1](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest), [OpenID Connect Prompt Create 1.0](https://openid.net/specs/openid-connect-prompt-create-1_0.html) |
+| `prompt` Request Parameter  | Partial       | [OpenID Connect Core - section 3.1.2.1](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest), [OpenID Connect Prompt Create 1.0](https://openid.net/specs/openid-connect-prompt-create-1_0.html) |
 | Request Object (`request`, `request_uri`) | Not Supported | [OpenID Connect Core - section 6](https://openid.net/specs/openid-connect-core-1_0.html#JWTRequests) |
 | `response_mode`             | Not Supported | [OAuth 2.0 Multiple Response Type Encoding Practices](https://openid.net/specs/oauth-v2-multiple-response-types-1_0.html#ResponseModes) |
 | RP-Initiated Logout         | Partial       | [OpenID Connect RP-Initiated Logout 1.0](https://openid.net/specs/openid-connect-rpinitiated-1_0.html) |
@@ -140,10 +140,18 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 > translate, not the server's. A custom UI reads them from the
 > [session context](/technical/api/flow#session-context).
 
-> `prompt` is answered without a session kept between authorizations: `none` is answered `login_required`, `login` and
-> `select_account` are met by every authorization, `create` opens on the sign-up page where it offers a way to sign up
-> and is ignored elsewhere, and `consent` is ignored. `prompt_values_supported` lists `none`, `login`, `select_account`
-> and `create`. See [Choosing the first page](/functional/authentication#choosing-the-first-page-prompt).
+> `prompt` is **partially** supported, answered without a session kept between authorizations: `none` is answered
+> `login_required` (and `invalid_request` beside another value), `login` and `select_account` are met by every
+> authorization, and `create` opens on the sign-up page. `prompt_values_supported` lists `none`, `login`,
+> `select_account` and `create`. Two departures:
+> - `consent`, which Core asks a server to answer by asking for consent again, and any value not listed are
+>   **ignored**, where Prompt Create section 4.1 has a server refuse an unlisted value with `invalid_request`: there is
+>   no page asking for consent again, and clients already send it.
+> - `create` is listed for the whole server, but served only where the client's audience lets anyone sign up and its
+>   flow offers a way to; elsewhere the sign-in page is shown and nothing is refused. Ask the deployment's operator
+>   before showing a "Sign up" button that relies on it.
+>
+> See [Choosing the first page](/functional/authentication#choosing-the-first-page-prompt).
 
 > The JWT request objects of section 6 are **refused**, not ignored: an authorization request carrying `request` or
 > `request_uri` fails with `authorize.request.unsupported` or `authorize.request_uri.unsupported`, and the end-user

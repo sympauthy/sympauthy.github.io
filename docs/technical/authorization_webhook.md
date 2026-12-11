@@ -8,8 +8,9 @@ client's authorization requests. The external server responds with per-scope gra
 SympAuthy uses to issue the token.
 
 The webhook receives the grantable scopes requested by the client, but is not limited to them. It may grant additional
-grantable scopes that the client did not request, as long as the client may hold them: the scope is enabled, belongs
-to no [audience](/functional/audience) or to the client's, and is within the client's `allowed-scopes` where that is
+grantable scopes that the client did not request, as long as the client may hold them: the scope is
+[enabled](/technical/configuration/scope#scopes-id), belongs to no [audience](/technical/configuration/scope#scopes-id)
+or to the client's, and is within the client's `allowed-scopes` where that is
 set. Any other scope answered `grant` is ignored, and so are `openid` and
 [`offline_access`](/functional/scope#offline-access): each is granted only because the client asked for it, so a client
 that did not ask for `openid` is never issued an ID token, nor one that did not ask for `offline_access` a refresh
