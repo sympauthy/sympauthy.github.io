@@ -121,7 +121,8 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 | Request Object (`request`, `request_uri`) | Not Supported | [OpenID Connect Core - section 6](https://openid.net/specs/openid-connect-core-1_0.html#JWTRequests) |
 | `response_mode`             | Not Supported | [OAuth 2.0 Multiple Response Type Encoding Practices](https://openid.net/specs/oauth-v2-multiple-response-types-1_0.html#ResponseModes) |
 | RP-Initiated Logout         | Partial       | [OpenID Connect RP-Initiated Logout 1.0](https://openid.net/specs/openid-connect-rpinitiated-1_0.html) |
-| Front-Channel and Back-Channel Logout | Not Supported | [Front-Channel Logout 1.0](https://openid.net/specs/openid-connect-frontchannel-1_0.html), [Back-Channel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0.html) |
+| Back-Channel Logout         | Supported     | [OpenID Connect Back-Channel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0.html) |
+| Front-Channel Logout        | Not Supported | [OpenID Connect Front-Channel Logout 1.0](https://openid.net/specs/openid-connect-frontchannel-1_0.html) |
 | Dynamic Client Registration | Not Supported | [RFC 7591](https://datatracker.ietf.org/doc/html/rfc7591)                                  |
 | Grant Management            | Not Supported | [Grant Management for OAuth 2.0](https://openid.net/specs/oauth-v2-grant-management.html)  |
 
@@ -150,6 +151,13 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 > is never asked to confirm. A logout revokes the [grant](/functional/grant) the ID token names as `sid`, and nothing
 > else. The discovery document states `frontchannel_logout_supported: false`. See
 > [Signing out of a client](/technical/security#logout).
+
+> Back-Channel Logout is sent for every revocation of a grant carrying `openid`, not only a logout: an administrator's,
+> a consent revoked, a password reset, a replayed code, and the client's own call to the revocation endpoint. The
+> client's `backchannel_logout_uri` is not client metadata: it is declared on a
+> [receiver](/functional/client#receivers) the client references, as `backchannel-logout.uri`, and a client
+> referencing several such receivers is posted a token at each. Every logout token carries `sid`. See
+> [Telling a client a grant was revoked](/technical/security#backchannel-logout).
 
 > A `response_mode` in the authorization request is **ignored**: the authorization response is always sent in the query
 > string of `redirect_uri`, and `response_modes_supported` advertises `query` alone.

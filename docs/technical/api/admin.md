@@ -429,8 +429,10 @@ The scopes, grant types, flow and webhook of a client are on [Get Client Details
 - `allowed_post_logout_redirect_uris`: The URLs a [logout](/technical/security#logout) may send the end-user back to.
   Empty when the configuration lists none, and every logout of the client is then refused
 - `receivers`: The [receivers](/functional/client#receivers) the client's callbacks are sent to, written on the client
-  or inherited from its template, each as its `id`, its `url` with `${urls.root}` resolved, and the `callbacks` it
-  receives. The receiver's secret is never returned. Empty when the client references none
+  or inherited from its template, each as its `id`, the `callbacks` it receives — `authorization` or
+  `backchannel_logout` — and where each is sent, with `${urls.root}` resolved: `url` for `authorization`, absent unless
+  the receiver receives it, and `backchannel_logout` as its `uri`, absent unless the receiver receives it. The
+  receiver's secret is never returned. Empty when the client references none
 - `on_failure`: What the client's authorizations do when its receiver of `authorization`, the
   [authorization webhook](/technical/authorization_webhook), fails: `deny_all` or `fallback_to_rules`. Absent unless
   one of `receivers` receives `authorization`

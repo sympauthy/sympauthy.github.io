@@ -85,7 +85,9 @@ between the sign-in and the exchange leaves the code unspendable.
 
 A token of a revoked grant is refused with **401** `grant.revoked`, and its refresh with `invalid_grant` — see
 [Why an access token is refused](/technical/api/client#why-an-access-token-is-refused). The client recovers by sending
-the end-user through a new authorization.
+the end-user through a new authorization. A client one of whose [receivers](/functional/client#receivers) declares
+`backchannel-logout` is also told at once, by a [logout token](/technical/security#backchannel-logout), whenever a
+grant carrying `openid` it holds is revoked this way.
 
 ## Where a grant stands
 

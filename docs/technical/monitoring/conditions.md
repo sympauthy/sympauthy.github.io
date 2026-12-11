@@ -21,7 +21,7 @@ This page covers:
 | the database             | the database the server stores its data in                                                              | a request that needs it is answered with a server error (`500`), and a retry succeeds once the database answers again.                                                                                                                                    |
 | the mail server          | the server mail is sent through, when [mail](/technical/configuration/mail) is configured               | the request that sends a mail, such as a validation code, still succeeds, but the mail is tried once and dropped: the person does not receive it, and can ask for it again with [Resend Validation Code](/technical/api/flow#resend-validation-code). |
 | a provider               | a provider people sign in with, one condition per provider                                              | signing in with that provider fails, and the person sees the flow's error page; every other way to sign in keeps working.                                                                                                                                 |
-| a receiver               | a [receiver](/functional/client#receivers), such as the server answering the [authorization webhook](/technical/authorization_webhook), one condition per receiver whichever clients reference it | each authorization whose call to it fails, for any client referencing it, follows that client's [`on-failure` policy](/technical/authorization_webhook#failure-behavior): `deny_all` by default. |
+| a receiver               | a [receiver](/functional/client#receivers), such as the server answering the [authorization webhook](/technical/authorization_webhook), one condition per receiver whichever clients reference it | each authorization whose call to it fails, for any client referencing it, follows that client's [`on-failure` policy](/technical/authorization_webhook#failure-behavior): `deny_all` by default. A [logout token](/technical/security#backchannel-logout) it fails to take is retried or given up as its answer decides, and none is attempted while its breaker is open. |
 | a brand image            | the host of an [image of the brand](/functional/branding#images) configured as a URL, one condition per image | the image answers as if it were not configured: SympAuthy's, or for `logo-dark` the deployment's `logo` when it has one; nothing else changes for callers.                                                                                                                             |
 | the collector            | the OpenTelemetry collector, when [telemetry](/technical/monitoring/#turning-telemetry-on) is on         | nothing changes for callers; the spans and log records sent meanwhile are lost.                                                                                                                                                                           |
 | the console              | the queue the server's log lines go through on their way to the console                                 | nothing changes for callers; log lines below ERROR are dropped.                                                                                                                                                                                           |
@@ -67,13 +67,14 @@ fails on a working connection does not.
 anybody degrade the server by sending bad input. The same goes for the mail server refusing one mail. While a provider
 or the mail server is degraded, such an answer starts its 30 seconds of recovery just as a success does.
 
-**For a receiver and for the collector, every answer other than a success counts**, a `4xx` included.
+**For a receiver and for the collector, every answer other than a success counts**, a `4xx` and a redirect included.
 The server composes their requests alone, so a refusal says the receiver or the collector, or the secret or address the
 server reaches it with, is wrong. A failure of a call made for one client degrades the receiver for every client
 referencing it. An authorization webhook that wants to refuse a person answers `2xx` with `deny` decisions, as
 [its response](/technical/authorization_webhook#response) describes, never a `4xx`. A webhook that does not answer
-within its [timeout](/technical/configuration/advanced#advanced-webhooks-authorization), five seconds by default, fails
-too.
+within its [timeout](/technical/configuration/advanced#advanced-webhooks-authorization), and a logout endpoint that does
+not take a logout token within [its own](/technical/configuration/advanced#advanced-client-events), five seconds by
+default each, fail too.
 
 **An OpenID Connect provider that cannot be reached at startup starts degraded.** Its discovery document is fetched at
 startup, and while it cannot be, the provider is disabled: signing in with it, or linking it from the Client API, is
