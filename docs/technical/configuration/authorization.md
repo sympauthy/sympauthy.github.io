@@ -136,7 +136,7 @@ Both ```user``` and ```client``` arrays share the same rule structure:
 | ```behavior```    | string          | ```grant``` to include the scopes in tokens, ```deny``` to exclude them.                                                                                                                                             | **YES**             |
 | ```expressions``` | array of string | Conditions that must all evaluate to ```true``` for the rule to match.                                                                                                                                               | **YES**             |
 | ```order```       | int             | Precedence when multiple rules affect the same scope. A matched rule with greater order overrides matched rules of lower order. A matched ```deny``` rule always wins over ```grant``` rules of same or lower order. | NO<br>```0```       |
-| ```scopes```      | array of string | Scopes affected by this rule. Only requested scopes that appear in this list are granted or denied. A ```user``` rule may not list [`offline_access`](/functional/scope#offline-access), which is granted on the request alone. | **YES**             |
+| ```scopes```      | array of string | Scopes affected by this rule. Only requested scopes that appear in this list are granted or denied. A ```user``` rule may not list `openid` or [`offline_access`](/functional/scope#offline-access), each granted on the request alone. | **YES**             |
 
 **Example**:
 

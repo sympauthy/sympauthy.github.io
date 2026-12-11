@@ -118,6 +118,7 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 | ID Token                    | Supported     | [OpenID Connect Core 1.0](https://openid.net/specs/openid-connect-core-1_0.html)           |
 | `claims` Request Parameter  | Partial       | [OpenID Connect Core - section 5.5](https://openid.net/specs/openid-connect-core-1_0.html#ClaimsParameter) |
 | `ui_locales` Request Parameter | Supported  | [OpenID Connect Core - section 3.1.2.1](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) |
+| `prompt` Request Parameter  | Supported     | [OpenID Connect Core - section 3.1.2.1](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest), [OpenID Connect Prompt Create 1.0](https://openid.net/specs/openid-connect-prompt-create-1_0.html) |
 | Request Object (`request`, `request_uri`) | Not Supported | [OpenID Connect Core - section 6](https://openid.net/specs/openid-connect-core-1_0.html#JWTRequests) |
 | `response_mode`             | Not Supported | [OAuth 2.0 Multiple Response Type Encoding Practices](https://openid.net/specs/oauth-v2-multiple-response-types-1_0.html#ResponseModes) |
 | RP-Initiated Logout         | Partial       | [OpenID Connect RP-Initiated Logout 1.0](https://openid.net/specs/openid-connect-rpinitiated-1_0.html) |
@@ -138,6 +139,11 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 > the request. The discovery document advertises no `ui_locales_supported`, since the languages are the pages' to
 > translate, not the server's. A custom UI reads them from the
 > [session context](/technical/api/flow#session-context).
+
+> `prompt` is answered without a session kept between authorizations: `none` is answered `login_required`, `login` and
+> `select_account` are met by every authorization, `create` opens on the sign-up page where it offers a way to sign up
+> and is ignored elsewhere, and `consent` is ignored. `prompt_values_supported` lists `none`, `login`, `select_account`
+> and `create`. See [Choosing the first page](/functional/authentication#choosing-the-first-page-prompt).
 
 > The JWT request objects of section 6 are **refused**, not ignored: an authorization request carrying `request` or
 > `request_uri` fails with `authorize.request.unsupported` or `authorize.request_uri.unsupported`, and the end-user

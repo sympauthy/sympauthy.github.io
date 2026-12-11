@@ -33,6 +33,29 @@ What the client observes is what section 3.1.2.1 asks of a server answering `max
 [`auth_time`](/functional/tokens#when-the-user-authenticated), the moment the user proved a credential. SympAuthy
 states it on every ID token, whether or not the client asked.
 
+### Choosing the first page: `prompt`
+
+A client may add `prompt` to the authorization request
+([OpenID Connect Core section 3.1.2.1](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest)), one or
+more values separated by spaces. Since SympAuthy keeps no session between authorizations, each value is answered as
+follows:
+
+| Value                       | What SympAuthy does                                                                                                                                       |
+|-----------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `create`                    | The user is shown the sign-up page rather than the sign-in page — see below.                                                                              |
+| `login`, `select_account`   | Nothing more: every authorization already signs the user in anew, with whichever account they choose.                                                     |
+| `none`                      | The request is answered `login_required` on the client's `redirect_uri`, since nobody can be signed in without showing a page. Beside any other value, `invalid_request`. |
+| `consent`, any other value  | Ignored.                                                                                                                                                  |
+
+**`create`** ([OpenID Connect Prompt Create 1.0](https://openid.net/specs/openid-connect-prompt-create-1_0.html)) suits
+a "Sign up" button. Only the first page changes: from the sign-up page the user may still go to the sign-in page and
+sign in to an account they already hold, and going back past the sign-up page shows the sign-in page. It is
+served only where the sign-up page offers a way to sign up — the client's [audience](/functional/audience) lets
+anyone sign up, the client's [flow](/technical/configuration/authorization#flows-id) declares a sign-up page, and
+signing up with a password or with a [third-party provider](#third-party-providers) is enabled. Elsewhere the sign-in
+page is shown and nothing is refused. A user arriving with an [invitation](/functional/invitation) starts on the
+sign-up page with or without it.
+
 ### Authentication methods
 
 SympAuthy supports two primary ways for an end-user to prove their identity, plus an optional multi-factor

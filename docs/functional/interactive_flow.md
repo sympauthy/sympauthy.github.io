@@ -142,7 +142,10 @@ their password. If the credentials are valid, the flow moves to the next step.
 
 **Create a new account** — The user provides a password and the basic information required to create an account (e.g.
 their email address). An identifier the [invitation](/functional/invitation#proposing-a-pre-assigned-value) proposes is
-pre-filled, and the user may keep it or type another. Once the account is created, the flow continues.
+pre-filled, and the user may keep it or type another. Once the account is created, the flow continues. The sign-up
+screen also offers the third-party providers to sign up with, and the password reset for a user who already holds an
+account. The sign-in screen links to it only where it offers a way to sign up, and a client can open the flow on it
+with [`prompt=create`](/functional/authentication#choosing-the-first-page-prompt).
 
 **Sign in with a third-party provider** — The user is redirected to an external service (such as Google) to authenticate
 there. Once they return, the flow resumes automatically from where it left off.
