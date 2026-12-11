@@ -389,8 +389,12 @@ The scopes, grant types, flow and webhook of a client are on [Get Client Details
       "id": "my-app-backend",
       "url": "https://my-app.com/sympauthy/authorize",
       "callbacks": [
-        "authorization"
-      ]
+        "authorization",
+        "backchannel_logout"
+      ],
+      "backchannel_logout": {
+        "uri": "https://my-app.com/sympauthy/backchannel-logout"
+      }
     }
   ],
   "on_failure": "deny_all"
@@ -429,10 +433,16 @@ The scopes, grant types, flow and webhook of a client are on [Get Client Details
 - `allowed_post_logout_redirect_uris`: The URLs a [logout](/technical/security#logout) may send the end-user back to.
   Empty when the configuration lists none, and every logout of the client is then refused
 - `receivers`: The [receivers](/functional/client#receivers) the client's callbacks are sent to, written on the client
-  or inherited from its template, each as its `id`, the `callbacks` it receives — `authorization` or
-  `backchannel_logout` — and where each is sent, with `${urls.root}` resolved: `url` for `authorization`, absent unless
-  the receiver receives it, and `backchannel_logout` as its `uri`, absent unless the receiver receives it. The
-  receiver's secret is never returned. Empty when the client references none
+  or inherited from its template, each with:
+    - `id`: The receiver's identifier
+    - `callbacks`: The callbacks it receives: `authorization`, `backchannel_logout`, or both — the configuration's
+      `backchannel-logout`, spelled with an underscore as every value of this API is
+    - `url`: Where the `authorization` callback is sent, with `${urls.root}` resolved. Absent unless `callbacks`
+      holds `authorization`
+    - `backchannel_logout`: An object whose `uri` is where [logout tokens](/technical/security#backchannel-logout) are
+      posted. Absent unless `callbacks` holds `backchannel_logout`
+
+  The receiver's secret is never returned. Empty when the client references none
 - `on_failure`: What the client's authorizations do when its receiver of `authorization`, the
   [authorization webhook](/technical/authorization_webhook), fails: `deny_all` or `fallback_to_rules`. Absent unless
   one of `receivers` receives `authorization`

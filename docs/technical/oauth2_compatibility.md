@@ -121,7 +121,7 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 | Request Object (`request`, `request_uri`) | Not Supported | [OpenID Connect Core - section 6](https://openid.net/specs/openid-connect-core-1_0.html#JWTRequests) |
 | `response_mode`             | Not Supported | [OAuth 2.0 Multiple Response Type Encoding Practices](https://openid.net/specs/oauth-v2-multiple-response-types-1_0.html#ResponseModes) |
 | RP-Initiated Logout         | Partial       | [OpenID Connect RP-Initiated Logout 1.0](https://openid.net/specs/openid-connect-rpinitiated-1_0.html) |
-| Back-Channel Logout         | Supported     | [OpenID Connect Back-Channel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0.html) |
+| Back-Channel Logout         | Partial       | [OpenID Connect Back-Channel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0.html) |
 | Front-Channel Logout        | Not Supported | [OpenID Connect Front-Channel Logout 1.0](https://openid.net/specs/openid-connect-frontchannel-1_0.html) |
 | Dynamic Client Registration | Not Supported | [RFC 7591](https://datatracker.ietf.org/doc/html/rfc7591)                                  |
 | Grant Management            | Not Supported | [Grant Management for OAuth 2.0](https://openid.net/specs/oauth-v2-grant-management.html)  |
@@ -152,12 +152,19 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 > else. The discovery document states `frontchannel_logout_supported: false`. See
 > [Signing out of a client](/technical/security#logout).
 
-> Back-Channel Logout is sent for every revocation of a grant carrying `openid`, not only a logout: an administrator's,
-> a consent revoked, a password reset, a replayed code, and the client's own call to the revocation endpoint. The
-> client's `backchannel_logout_uri` is not client metadata: it is declared on a
-> [receiver](/functional/client#receivers) the client references, as `backchannel-logout.uri`, and a client
-> referencing several such receivers is posted a token at each. Every logout token carries `sid`. See
-> [Telling a client a grant was revoked](/technical/security#backchannel-logout).
+> Back-Channel Logout is **partially** supported:
+> - `sid` names the [grant](/functional/grant) — one client's session with the end-user — not a session SympAuthy
+>   keeps across clients, so a revocation notifies only the client whose grant it was, never the other clients the
+>   end-user is signed in to. Every logout token carries it.
+> - A token is sent for every revocation of a grant that issued an ID token, not only a logout: an administrator's, a
+>   consent revoked, a password reset, a replayed code, and the client's own call to the revocation endpoint.
+> - A `400` from the endpoint, which section 2.8 has it answer for a token it could not process, gives the token up
+>   and counts as the receiver failing. Answer `2xx` to every token you can read.
+> - The client's `backchannel_logout_uri` is not client metadata: it is declared on a
+>   [receiver](/functional/client#receivers) the client references, as `backchannel-logout.uri`, must use `https`,
+>   and a client referencing several such receivers is posted a token at each.
+>
+> See [Telling a client a grant was revoked](/technical/security#backchannel-logout).
 
 > A `response_mode` in the authorization request is **ignored**: the authorization response is always sent in the query
 > string of `redirect_uri`, and `response_modes_supported` advertises `query` alone.

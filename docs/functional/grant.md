@@ -8,7 +8,7 @@ stands under the one grant, so taking that grant out of service takes every one 
 instant. This page covers:
 
 - what a grant records, and when one is opened;
-- how long a grant lives, what takes it out of service, and where a grant stands;
+- how long a grant lives, what takes it out of service, how the client is told, and where a grant stands;
 - how a grant follows its client and, for a delegation, the actor's grant;
 - the places a grant is used from;
 - what a grant is not.
@@ -85,9 +85,24 @@ between the sign-in and the exchange leaves the code unspendable.
 
 A token of a revoked grant is refused with **401** `grant.revoked`, and its refresh with `invalid_grant` — see
 [Why an access token is refused](/technical/api/client#why-an-access-token-is-refused). The client recovers by sending
-the end-user through a new authorization. A client one of whose [receivers](/functional/client#receivers) declares
-`backchannel-logout` is also told at once, by a [logout token](/technical/security#backchannel-logout), whenever a
-grant carrying `openid` it holds is revoked this way.
+the end-user through a new authorization.
+
+### Telling the client a grant was revoked {#telling-the-client}
+
+A client's application often keeps a session of its own with the end-user — the cookie it set once they signed in —
+and that session knows nothing of the grant. Without being told, the application keeps the end-user signed in until
+it next tries to refresh a token and is refused.
+
+A **logout token** tells it. It is a short signed message SympAuthy posts to the client's backend shortly after a
+grant is revoked, naming the end-user and the grant, so that the application ends that session at once. This is
+[OpenID Connect Back-Channel Logout](/technical/security#backchannel-logout). It is sent only:
+
+- to a client one of whose [receivers](/functional/client#receivers) declares the `backchannel-logout` callback;
+- for a grant that issued the client an ID token — one whose authorization asked for `openid`, and whose code was
+  exchanged.
+
+Any revocation above sends one, the client's own included. A grant that ends without being revoked — past its
+lifetime, or whose client was removed — sends none.
 
 ## Where a grant stands
 

@@ -111,3 +111,8 @@ client a call is made for: the operator sees it on the console and on `/health` 
 [`failure-threshold`](/technical/configuration/advanced#advanced-circuit-breakers) calls in a row have failed, counted
 across every client referencing the receiver, the server stops calling it for `open-duration`, and each authorization
 meanwhile follows its client's `on-failure` policy at once.
+
+A receiver that also declares `backchannel-logout` counts the [logout tokens](/technical/security#backchannel-logout)
+its endpoint fails to take among those failures, a `4xx` included: a logout endpoint refusing tokens opens the
+breaker the webhook shares, and the client's authorizations then follow `on-failure`. Where that matters, declare the
+logout endpoint on a receiver of its own.

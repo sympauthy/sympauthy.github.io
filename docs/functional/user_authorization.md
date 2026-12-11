@@ -79,7 +79,7 @@ When one of a client's receivers declares the `authorization` callback:
 2. SympAuthy determines the set of grantable scopes to evaluate: the grantable scopes the authorization asks for,
    `openid` and `offline_access` aside. Each is within the client's `allowed-scopes`, since a request naming any other
    is refused with `invalid_scope`.
-3. SympAuthy makes a synchronous HTTP POST to the receiver's URL, forwarding that scope list along with
+3. SympAuthy makes a synchronous HTTP POST to the receiver's `url`, forwarding that scope list along with
    context about the user.
 4. The external server evaluates its own business logic and responds with a grant or deny decision for each scope.
 5. SympAuthy issues the token using those decisions.

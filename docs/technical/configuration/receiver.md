@@ -19,7 +19,7 @@ through the client's template. A receiver that no client references is refused a
 
 | Key        | Type   | Description                                                                                                                                                                                                                                                           | Required<br>Default |
 |------------|--------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
-| ```uri```  | string | The endpoint each logout token is POSTed to, for every client referencing the receiver. Must be an absolute `https` URL naming a host, with no fragment. Accepts `${urls.root}`, but no `${client.uris.<key>}`. Read again at each attempt, so a token still waiting goes to the new endpoint once this changes. | **YES**             |
+| ```uri```  | string | The endpoint each logout token is POSTed to, for every client referencing the receiver — `uri`, as the specification names it, not `url`. Must be an absolute `https` URL naming a host, with no fragment; `http` is refused, `localhost` included. Accepts `${urls.root}`, but no `${client.uris.<key>}`. | **YES**             |
 
 ## Example
 
@@ -40,19 +40,30 @@ clients:
       - orders-backend
 ```
 
-A receiver declaring only `backchannel-logout` writes no `url` or `secret`: a logout token is signed with
-SympAuthy's own key, so the receiver needs nothing of its own to check where it comes from.
+One backend receiving both callbacks declares the keys of each. A logout token needs no `secret`: it is signed with
+SympAuthy's own key, which the backend checks against the keys the discovery document publishes — see
+[Telling a client a grant was revoked](/technical/security#backchannel-logout).
 
 ```yaml
 receivers:
   orders-backend:
+    url: https://orders.example.com/sympauthy/authorize
+    secret: "a3f1b9c7e2d84f6a9b0c1d2e3f4a5b6c"
+    backchannel-logout:
+      uri: https://orders.example.com/sympauthy/backchannel-logout
+    callbacks:
+      - authorization
+      - backchannel-logout
+```
+
+Both callbacks of one receiver share its condition and its circuit breaker, so a logout endpoint that keeps failing
+also stops the authorization webhook calls. Declaring the logout endpoint as a receiver of its own keeps them apart:
+
+```yaml
+receivers:
+  orders-logout:
     backchannel-logout:
       uri: https://orders.example.com/sympauthy/backchannel-logout
     callbacks:
       - backchannel-logout
-
-clients:
-  orders-web:
-    receivers:
-      - orders-backend
 ```

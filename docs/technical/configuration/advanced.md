@@ -22,12 +22,14 @@ This section holds configuration that will change the general behavior of the se
 
 ### ```advanced.circuit-breakers```
 
-Each dependency a request waits on — the database, each [provider](/technical/configuration/provider) and each
-[receiver](/technical/configuration/receiver) — has a circuit breaker. Once `failure-threshold` calls to it have failed
-in a row, the server stops calling it for `open-duration`, and the calls it would have made fail at once without being
-sent. The first call after `open-duration` is a test: a failure stops the calls for another
+The database, each [provider](/technical/configuration/provider) and each
+[receiver](/technical/configuration/receiver) has a circuit breaker. Once `failure-threshold` calls to it have failed
+in a row, the server stops calling it for `open-duration`: the calls a request waits on fail at once without being
+sent, and the [logout tokens](/technical/security#backchannel-logout) waiting for a receiver are held until it is
+called again. The first call after `open-duration` is a test: a failure stops the calls for another
 `open-duration`, a success lets them through again. The values under `providers` hold for every provider's breaker,
-and those under `receivers` for every receiver's, whichever client a call to it is made for.
+and those under `receivers` for every receiver's, whichever client a call to it is made for and whichever callback
+it is: a receiver's authorization webhook and its logout endpoint share one breaker.
 
 | Key                                 | Type     | Description                                                                                         | Required<br>Default |
 |-------------------------------------|----------|-----------------------------------------------------------------------------------------------------|---------------------|
@@ -35,7 +37,7 @@ and those under `receivers` for every receiver's, whichever client a call to it 
 | ```database.open-duration```        | duration | How long the server stops calling the database before its test call. Must be greater than zero.     | YES<br>```30s```    |
 | ```providers.failure-threshold```   | int      | Failures in a row after which the server stops calling a provider. Must be greater than zero.       | YES<br>```5```      |
 | ```providers.open-duration```       | duration | How long the server stops calling a provider before its test call. Must be greater than zero.       | YES<br>```30s```    |
-| ```receivers.failure-threshold```   | int      | Failures in a row after which the server stops calling a receiver, counted across every client referencing it. Must be greater than zero. | YES<br>```5```      |
+| ```receivers.failure-threshold```   | int      | Failures in a row after which the server stops calling a receiver, counted across every client referencing it and both its callbacks. Must be greater than zero. | YES<br>```5```      |
 | ```receivers.open-duration```       | duration | How long the server stops calling a receiver before its test call. Must be greater than zero.       | YES<br>```30s```    |
 
 ### ```advanced.client-events```
@@ -43,6 +45,10 @@ and those under `receivers` for every receiver's, whichever client a call to it 
 | Key           | Type     | Description                                                                                                                                                                   | Required<br>Default |
 |---------------|----------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
 | ```timeout``` | duration | Time a receiver has to answer a [logout token](/technical/security#backchannel-logout) before the post is abandoned and retried. Applies to every post, whichever receiver and client it is for. Must be greater than zero. | YES<br>```5s```     |
+
+The endpoint itself is configured on the [receiver](/technical/configuration/receiver#receivers-id-backchannel-logout),
+as `backchannel-logout.uri`. The authorization webhook's timeout is
+[`advanced.webhooks.authorization.timeout`](#advanced-webhooks-authorization).
 
 ### ```advanced.hash```
 
@@ -103,15 +109,16 @@ holds, which is why it is configuration rather than a fixed value.
 
 The mail the server sends, and the [logout tokens](/technical/security#backchannel-logout) it posts to receivers, go
 through a queue rather than the request that asked for them. A mail is attempted as soon as the change it reports is
-saved, by the instance that saved it; a logout token waits for the next poll, so that a revocation reaching many grants
-does not post every token to one receiver at once. Each item is retried until it goes through or until its next attempt
-would fall after its expiry, which each item sets for itself — a validation code's mail, for instance, expires with the
-code. Every instance of a deployment takes part, so an item an instance left when it stopped is picked up by another.
+saved, by the instance that saved it; a logout token waits for the next poll. Each item is retried until it goes
+through or until its next attempt would fall after its expiry, which each item sets for itself — a validation code's
+mail expires with the code, and a logout token when its grant [would have lapsed on its
+own](/technical/security#backchannel-logout), or never. Every instance of a deployment takes part, so an item an
+instance left when it stopped is picked up by another.
 
 | Key                  | Type     | Description                                                                                                                                                                            | Required<br>Default |
 |----------------------|----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
 | ```batch-size```     | int      | Most items one instance attempts at once against one destination, whether just queued or found by a poll. Must be greater than zero.                                                   | YES<br>```50```     |
-| ```poll-interval```  | duration | How often each instance looks for items that are due: a retry whose time has come, or an item another instance left. Must be greater than zero and no longer than `retry.first-delay`. | YES<br>```5s```     |
+| ```poll-interval```  | duration | How often each instance looks for items that are due: a logout token just queued, a retry whose time has come, or an item another instance left. Must be greater than zero and no longer than `retry.first-delay`. | YES<br>```5s```     |
 | ```retry```          | object   | How long a failed attempt waits before the next. See [advanced.queue.retry](#advanced-queue-retry).                                                                                    | NO                  |
 | ```shutdown-grace``` | duration | How long an instance shutting down lets the attempts under way finish before handing the items it still holds back to the other instances. Must be greater than zero.                  | YES<br>```5s```     |
 
