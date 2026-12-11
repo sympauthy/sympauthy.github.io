@@ -203,7 +203,9 @@ administrator can set one.
 
 The sign-in page offers the reset when all of these hold:
 
-- the [flow](/technical/configuration/authorization#flows-id) names the three pages a reset goes through;
+- the flow names the three pages a reset goes through: the [built-in interface](/functional/interactive_flow) does,
+  and a [custom one](/technical/configuration/authorization#flows-id) names them with `reset-password`,
+  `reset-password-validate` and `reset-password-choose`;
 - [mail](/technical/configuration/mail) is enabled, since the code travels by email;
 - [password authentication](#identifier-and-password) is enabled.
 
