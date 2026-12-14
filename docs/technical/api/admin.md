@@ -1412,7 +1412,9 @@ admin-initiated MFA enrollment on a user's behalf. Requires `admin:users:read` f
 
 **Authentication**: Access token with `admin:users:read` scope
 
-**Purpose**: Retrieves a paginated list of the MFA methods a user has registered.
+**Purpose**: Retrieves a paginated list of the MFA methods a user has registered: their TOTP enrollments and their
+[passkeys](/functional/authentication#passkeys), whether or not the configuration enables each. A TOTP enrollment the
+user has not confirmed yet is not listed.
 
 **Path Parameters**:
 
@@ -1464,8 +1466,9 @@ This listing names no searchable field, so it accepts no `q`, and one sent to it
 
 - `mfa_methods`: Array of registered MFA method records
     - `mfa_id`: Unique identifier of the MFA registration
-    - `type`: Type of MFA method. Possible values: `"totp"`
-    - `registered_at`: When the MFA method was registered
+    - `type`: Type of MFA method. Possible values: `"totp"`, `"passkey"`
+    - `registered_at`: When the MFA method was registered: when the user confirmed a TOTP enrollment with a first code,
+      or registered a passkey
 - `page`: Current page number
 - `size`: Number of results per page
 - `total`: Total number of MFA methods registered by the user
@@ -1487,7 +1490,14 @@ This listing names no searchable field, so it accepts no `q`, and one sent to it
 **Authentication**: Access token with `admin:users:write` scope
 
 **Purpose**: Revokes a specific MFA method registered by a user. The user can no longer use it as a second factor.
-Returns 404 if no MFA registration matches the given identifier.
+Returns 404 if no MFA registration matches the given identifier. Where `mfa.required` is `true`, a user left with no
+method enrolls a new one the next time they sign in.
+
+Revoking a [passkey](/functional/authentication#removing-a-passkey) also revokes every grant opened by signing in with
+it, as one change: each is then [listed](#list-grants) as `revoked`, with `revoked_by` `passkey_removed` and
+`revoked_by_user_id` naming the administrator, and its clients are
+[told](/functional/grant#telling-the-client) as of any revocation. A grant opened with a password or a provider, whose
+challenge the passkey answered, is not touched. Revoking a TOTP enrollment revokes no grant.
 
 **Path Parameters**:
 
@@ -1506,7 +1516,7 @@ Returns 404 if no MFA registration matches the given identifier.
 
 **Use Cases**:
 
-- Remove a lost or compromised authenticator from a user's account
+- Remove a lost or compromised authenticator from a user's account, signing out whoever signed in with a lost passkey
 - Help a user locked out of their second factor recover access
 - Clean up stale MFA registrations during account maintenance
 
@@ -1525,7 +1535,7 @@ returns a `redirect_url` to hand or send to that user. When the enrollment compl
 [returned to a page of the client](/technical/api/client#returning-to-the-client) named by `client_id`; when it fails,
 they are shown the flow's error page first. Because the enrollment is initiated by an administrator rather than the
 user, the flow is gated by a confirmation the user must approve — shown as initiated by "an
-administrator."
+administrator." The enrollment offers TOTP alone, never a passkey.
 
 This is the administrator counterpart to the client-driven
 [Start MFA Enrollment](/technical/api/client#start-mfa-enrollment) endpoint. Unlike that endpoint, it requires no
@@ -1574,12 +1584,12 @@ the [`default` client template](/technical/configuration/client#templates-client
 
 | Error code | Description |
 |------------|-------------|
-| `admin.users.mfa.enrollment.mfa_disabled` | This authorization server is not configured to support multi-factor authentication, so an enrollment cannot be started. |
+| `admin.users.mfa.enrollment.mfa_disabled` | This authorization server does not offer TOTP, the only method an enrollment started by an administrator offers, so an enrollment cannot be started. |
 | `not_found` | The resource you are looking for is not available on this authorization server. |
 
-- Returns **400 Bad Request** with `admin.users.mfa.enrollment.mfa_disabled` when no MFA method is enabled in the server
-  configuration ([`mfa.totp.enabled`](/technical/configuration/authorization#mfa)). The check happens up front, before
-  any enrollment session is created.
+- Returns **400 Bad Request** with `admin.users.mfa.enrollment.mfa_disabled` when TOTP is not enabled in the server
+  configuration ([`mfa.totp.enabled`](/technical/configuration/authorization#mfa)), whatever `mfa.passkey.enabled`
+  says. The check happens up front, before any enrollment session is created.
 - Returns **400 Bad Request** with `client.return_uri.missing`, `client.return_uri.invalid`,
   `client.return_uri.not_allowed` or `client.return_state.too_long` when the client cannot be returned to as asked —
   see [Returning to the client](/technical/api/client#returning-to-the-client).
@@ -2000,7 +2010,7 @@ within fifteen minutes — once no authorization code names it.
 | `grant_type` | `enum` — `authorization_code`, `client_credentials`, `urn:ietf:params:oauth:grant-type:token-exchange` | — | — |
 | `id` | `uuid` | — | — |
 | `revoked_at` | `date_time` | Yes | — |
-| `revoked_by` | `enum` — `client`, `admin`, `consent_revoked`, `authorization_code_replayed`, `password_reset`, `logout` | — | — |
+| `revoked_by` | `enum` — `client`, `admin`, `consent_revoked`, `authorization_code_replayed`, `password_reset`, `passkey_removed`, `logout` | — | — |
 | `scope` | `enum` — the scopes this deployment enables | — | — |
 | `status` | `enum` — `live`, `revoked`, `expired`, `lapsed` | — | — |
 | `user` | `uuid` — the account the grant was opened for | — | — |
@@ -2075,7 +2085,8 @@ it. The [capability document](/technical/api/collections#capabilities) shows eac
     - `revoked_at`, `revoked_by`: When the grant was revoked, and what revoked it — `client` through the
       [revocation endpoint](/technical/security#token-revocation), `admin`, `consent_revoked`,
       `authorization_code_replayed`, `password_reset` when the password it was opened with was replaced by a
-      [reset](/functional/authentication#resetting-a-forgotten-password), or `logout` when the end-user
+      [reset](/functional/authentication#resetting-a-forgotten-password), `passkey_removed` when an administrator
+      [removed](#revoke-mfa-method) the passkey it was opened with, or `logout` when the end-user
       [signed out](/technical/security#logout) of its client. Absent unless `status` is `revoked`
     - `actor_grant_id`: On a grant obtained through a [token exchange](/functional/delegation), the grant of the token
       the acting client presented
@@ -2162,7 +2173,8 @@ A grant already collected is answered `not_found` too.
 
 **Properties** — besides those of [List Grants](#list-grants):
 
-- `revoked_by_user_id`: The administrator who revoked the grant. Absent unless `revoked_by` is `admin`
+- `revoked_by_user_id`: The administrator who revoked the grant, or who removed the passkey it was opened with. Absent
+  unless `revoked_by` is `admin` or `passkey_removed`
 - `granted_at`, `granted_by`: When the scopes in `granted_scopes` were granted, and how:
     - `auto`: every one of them is a scope SympAuthy grants by itself whenever it is requested, as `openid` is
     - `rule`: a [scope granting rule](/functional/user_authorization#scope-granting-rules), or
@@ -2651,7 +2663,7 @@ it stands on, the account it identified, and the place it was last driven from.
 | `session_date` | `date_time` | Yes | — |
 | `signed_up` | `boolean` — whether the account was created during this session | Yes | — |
 | `status` | `enum` — `ongoing`, `completed`, `cancelled`, `failed`, `expired` | Yes | — |
-| `step` | `enum` — `confirm`, `sign_in`, `sign_up`, `claims`, `claims_validation`, `mfa_enrollment`, `totp_enrollment`, `mfa_challenge`, `totp_challenge`, `reauthentication`, `link_provider`, `password_reset`, `password_reset_validation`, `password_reset_choice` — every step the session carries | — | — |
+| `step` | `enum` — `confirm`, `sign_in`, `sign_up`, `claims`, `claims_validation`, `mfa_enrollment`, `totp_enrollment`, `passkey_enrollment`, `mfa_challenge`, `totp_challenge`, `passkey_challenge`, `reauthentication`, `link_provider`, `password_reset`, `password_reset_validation`, `password_reset_choice` — every step the session carries | — | — |
 | `user` | `uuid` — the account the session identified | — | — |
 | `user_agent` | `string` — every user agent the session was driven with | — | Yes |
 
@@ -2895,7 +2907,9 @@ codes, each with no `value`: what went wrong is on `error_details_id` and `error
 | `confirm`                   | `action`, `initiated_by` (`client` or `admin`), `client_id` (absent where an administrator started it), `confirmed_at` |
 | `link_provider`             | `target_provider_id`, `target_subject` (absent unless only one identity at that provider may be linked), `authorizing_provider_id` |
 | `mfa_challenge`             | `mfa_passed_at`, `challengeable_methods`                                                                               |
-| `mfa_enrollment`            | `enrolled_methods`, `mfa_passed_at`                                                                                    |
+| `mfa_enrollment`            | `enrolled_methods`, `mfa_passed_at`, `second_choice_skipped_at`                                                        |
+| `passkey_challenge`         | `mfa_passed_at`                                                                                                        |
+| `passkey_enrollment`        | `mfa_passed_at`                                                                                                        |
 | `password_reset`            | `code_sent_to_user_id` (absent where no code was sent), `requested_at`                                                 |
 | `password_reset_choice`     | `password_chosen_at`                                                                                                   |
 | `password_reset_validation` | `code_proven_at`                                                                                                       |

@@ -242,7 +242,7 @@ an ID token is taken out of service, SympAuthy posts a **logout token** to each 
 [receivers](/functional/client#receivers) declaring the `backchannel-logout` callback, at its
 [`backchannel-logout.uri`](/technical/configuration/receiver#receivers-id-backchannel-logout). Every
 [revocation](/functional/grant#what-takes-a-grant-out-of-service) sends one: an administrator's, a consent revoked, a
-password reset, a replayed authorization code, a [logout](#logout), and the client's own call to the
+password reset, a passkey removed, a replayed authorization code, a [logout](#logout), and the client's own call to the
 [revocation endpoint](#token-revocation).
 
 No token is sent for a grant that issued no ID token: one whose authorization did not ask for
@@ -546,9 +546,8 @@ Flow API (`/api/v1/flow/**`). Only requests whose `Origin` header matches an ori
 blocked by the browser.
 
 The allowed origins are computed at startup by extracting the `scheme://host:port` from every URI declared in each
-configured `flows.<id>` entry (sign-in, collect-claims, validate-claims, and error URIs). The result is an immutable
-set cached for the lifetime of the application. The other pages a flow names — sign-up, MFA and password reset — add
-no origin of their own: serve them from an origin one of those four URIs already uses.
+configured `flows.<id>` entry — every page it names, sign-up, MFA and password reset included. The result is an
+immutable set cached for the lifetime of the application.
 
 This policy is **fail-secure**: if no flows are configured, the allowed-origins set is empty and no CORS headers are
 ever added.
@@ -768,6 +767,28 @@ Several safeguards are in place:
   new sign-in session requires a fresh MFA verification — passing MFA once does not carry over to future sessions.
 - **Server-side secrets**: TOTP secrets are stored in the `totp_enrollments` database table. They are never exposed to
   the client after the initial enrollment.
+
+## Passkeys
+
+When [passkeys are enabled](/technical/configuration/authorization#mfa), a user may register one as a second factor
+and sign in with it alone — see [Passkeys](/functional/authentication#passkeys). The safeguards:
+
+- **One domain**: every passkey is created for [`mfa.passkey.rp-id`](/technical/configuration/authorization#mfa), and
+  the browser refuses to use it from a page of any other domain. SympAuthy refuses to start where a flow's sign-in or
+  passkey pages sit outside it.
+- **User verification required**: every registration and every use asks the user to unlock the passkey with a
+  fingerprint, their face or a PIN, and one made without it is refused. That is what lets a passkey sign-in pass the
+  second factor: the device held is one factor, the gesture unlocking it the other.
+- **The flow's own pages only**: a passkey is accepted only from the origins of the pages of the flow serving the
+  session, narrower than the [CORS policy](#cors-restriction-on-the-flow-api), which admits the pages of every flow.
+- **One challenge per session**: what a passkey signs is issued on the first page needing it and answered again on
+  every reload and second tab, until a passkey verifies with it or the session ends.
+- **Nothing said of accounts**: the sign-in page asks for a passkey before any identifier is typed, and refuses every
+  passkey it does not accept with the same `flow.passkey.sign_in.invalid`, an account that is not enabled included.
+- **No attestation, no counter**: the server asks for no attestation, so any authenticator may register a passkey, and
+  it does not check the signature counter, which a passkey synced between devices reports as 0 on every use.
+- **Server-side**: only the passkey's public key is stored. Removing a passkey
+  [revokes the grants](/functional/authentication#removing-a-passkey) opened by signing in with it.
 
 ## Third-party authentication
 

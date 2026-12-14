@@ -126,9 +126,9 @@ user enroll a second factor **on their own initiative** — for example, from an
 without sending them through a full sign-in.
 
 The client asks SympAuthy to start an enrollment on behalf of one of its users and gets back a URL to send that user
-to. The user goes through the same enrollment steps as during sign-in — choosing a method, then setting up TOTP — and
-once finished, or if they decline, is redirected back to the application. An enrollment started this way cannot be
-skipped.
+to. The user goes through the same TOTP enrollment step as during sign-in, and once finished, or if they decline, is
+redirected back to the application. An enrollment started this way cannot be skipped, and offers TOTP alone: a
+[passkey](/functional/authentication#passkeys) is only ever registered while signing in or up.
 
 Because the action is performed for a specific user, the client identifies **both itself and the user** when making the
 request. The address the user is returned to must be one the client declared for that purpose in its
