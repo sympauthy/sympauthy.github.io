@@ -11,7 +11,7 @@ The webhook receives the grantable scopes requested by the client, but is not li
 grantable scopes that the client did not request, as long as the client may hold them: the scope is
 [enabled](/technical/configuration/scope#scopes-id), belongs to no [audience](/technical/configuration/scope#scopes-id)
 or to the client's, and is within the client's `allowed-scopes` where that is
-set. Any other scope answered `grant` is ignored, and so are `openid` and
+set. Any other scope answered `grant` is ignored, and so are [`openid`](/functional/scope#openid-connect-scopes) and
 [`offline_access`](/functional/scope#offline-access): each is granted only because the client asked for it, so a client
 that did not ask for `openid` is never issued an ID token, nor one that did not ask for `offline_access` a refresh
 token. This is consistent with
@@ -89,7 +89,8 @@ The external server must respond with HTTP 2xx and a JSON body:
 
 ### Properties
 
-- `scopes`: An object mapping scope names to decisions. Each value must be either `"grant"` or `"deny"`.
+- `scopes`: An object mapping scope names to decisions. Each value must be either `"grant"` or `"deny"`; any other
+  string, `"Grant"` included, is treated as `deny`.
 
 Any scope present in `requested_scopes` but absent from the response is treated as `deny`.
 
@@ -99,20 +100,25 @@ handled as the next section describes.
 ## Failure behavior
 
 If the external server is unreachable, does not answer within its
-[`timeout`](/technical/configuration/advanced#advanced-webhooks-authorization) (five seconds by default), or returns a
-non-2xx status, SympAuthy applies the [`on-failure`](/technical/configuration/client#clients-id-webhooks-authorization)
+[`timeout`](/technical/configuration/advanced#advanced-webhooks-authorization) (five seconds by default), returns a
+non-2xx status, or returns a `2xx` whose body is not the JSON described in [Response](#response), SympAuthy applies the [`on-failure`](/technical/configuration/client#clients-id-webhooks-authorization)
 policy configured on the client the call was made for:
 
 | Value                  | Behavior                                                                                                                                                                                                |
 |------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `deny_all` *(default)* | All requested grantable scopes are denied, `openid` and `offline_access` aside. The authorization flow completes but no other grantable scope is granted. Fail-safe: users may lose access but the system does not grant unintended permissions. |
-| `fallback_to_rules`    | SympAuthy evaluates scope granting rules as if no webhook were configured. Keeps users working during outages, but may grant permissions that the external server would have denied.                    |
+| `deny-all` *(default)* | All requested grantable scopes are denied, `openid` and `offline_access` aside. The authorization flow completes but no other grantable scope is granted: the client receives tokens whose `scope` lacks them, with no error saying why. Fail-safe: users may lose access but the system does not grant unintended permissions. |
+| `fallback-to-rules`    | SympAuthy evaluates scope granting rules as if no webhook were configured. Keeps users working during outages, but may grant permissions that the external server would have denied.                    |
 
 The first failure degrades the receiver's [condition](/technical/monitoring/conditions), one for the receiver whichever
-client a call is made for: the operator sees it on the console and on `/health` until the receiver answers again. Once
+client a call is made for: the console gets one ERROR line, and `/health` lists the receiver until it has answered again and 30 seconds have
+passed without a new failure. Once
 [`failure-threshold`](/technical/configuration/advanced#advanced-circuit-breakers) calls in a row have failed, counted
 across every client referencing the receiver, the server stops calling it for `open-duration`, and each authorization
 meanwhile follows its client's `on-failure` policy at once.
+
+The webhook is called only while the end-user authorizes the client. Refreshing a token keeps the scopes its grant was
+given, so scopes denied during an outage come back only when the end-user authorizes the client again once the
+receiver answers.
 
 A receiver that also declares `backchannel-logout` counts the [logout tokens](/technical/security#backchannel-logout)
 its endpoint fails to take among those failures, a `4xx` included: a logout endpoint refusing tokens opens the

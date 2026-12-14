@@ -125,6 +125,7 @@ The following errors may be returned by any endpoint:
 | `method.unsupported`    | 405    | The route does not answer the request's method.                                |
 | `accept.unsupported`    | 406    | The operation answers with none of the media types the request accepts.         |
 | `internal_server_error` | 500    | Internal server error.                                                         |
+| `temporarily_unavailable` | 503  | The server cannot serve this request for now. Please try again shortly. Answered while the database is not called after failing repeatedly, as its [condition](/technical/monitoring/conditions#the-conditions) describes; the `Retry-After` header gives the seconds to wait before sending the request again. |
 
 An endpoint taking a JSON body may also answer:
 

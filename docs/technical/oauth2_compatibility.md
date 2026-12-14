@@ -227,6 +227,13 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 > `features.print-details-in-error` is enabled, a technical `details` member is added beside them — an extension of
 > this server's own. This is **not** the body the rest of the APIs answer: everything under `/api/v1/...` uses the
 > [error format](/technical/api/client#error-format) with `status`, `error_code` and `description`.
+>
+> While the database is not called after failing repeatedly, as its
+> [condition](/technical/monitoring/conditions#the-conditions) describes, the token, revocation and introspection
+> endpoints answer `503` with `temporarily_unavailable` and a `Retry-After` header giving the seconds to wait, and the
+> authorization endpoint sends the browser back to the client's `redirect_uri` with it. RFC 6749 defines that code for
+> the authorization redirect alone, not among the token endpoint's errors in section 5.2: a client library may not
+> recognise it there, and should treat it as a server error to retry.
 
 ### OpenID Connect Endpoints
 

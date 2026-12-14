@@ -18,10 +18,10 @@ This page covers:
 
 | Condition                | What it is                                                                                              | While it is degraded                                                                                                                                                                                                                                       |
 |--------------------------|---------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| the database             | the database the server stores its data in                                                              | a request that needs it is answered with a server error (`500`), and a retry succeeds once the database answers again.                                                                                                                                    |
+| the database             | the database the server stores its data in                                                              | a request that needs it is answered with a server error (`500`: `server_error` on the [OAuth 2 endpoints](/technical/oauth2_compatibility#error-responses), `internal_server_error` on the [APIs](/technical/api/client#error-format)), and a retry succeeds once the database answers again; discovery and the key set need no database and keep answering. While its [circuit breaker](/technical/configuration/advanced#advanced-circuit-breakers) is open — after `failure-threshold` failures in a row, five by default — or making its test call, such a request is refused at once with `503` and the error `temporarily_unavailable`, and the response's `Retry-After` header gives the seconds to wait before sending it again. An authorization request whose [client](/functional/client) and `redirect_uri` are valid is sent back to that `redirect_uri` with `error=temporarily_unavailable` and its `state`, with no retry delay, and the client starts it again later; one whose client or `redirect_uri` is not, or that is cut once the person reached the sign-in pages, shows the `503` in the browser. |
 | the mail server          | the server mail is sent through, when [mail](/technical/configuration/mail) is configured               | the request that sends a mail, such as a validation code, still succeeds, but the mail is tried once and dropped: the person does not receive it, and can ask for it again with [Resend Validation Code](/technical/api/flow#resend-validation-code). |
 | a provider               | a provider people sign in with, one condition per provider                                              | signing in with that provider fails, and the person sees the flow's error page; every other way to sign in keeps working.                                                                                                                                 |
-| a receiver               | a [receiver](/functional/client#receivers), such as the server answering the [authorization webhook](/technical/authorization_webhook), one condition per receiver whichever clients reference it | each authorization whose call to it fails, for any client referencing it, follows that client's [`on-failure` policy](/technical/authorization_webhook#failure-behavior): `deny_all` by default. A [logout token](/technical/security#backchannel-logout) it fails to take is [retried or given up](/technical/security#backchannel-logout) as its answer decides; while its [breaker](/technical/configuration/advanced#advanced-circuit-breakers) is open, its logout tokens wait and are posted once it lets calls through again, unless they expire first. A failing logout endpoint opens the breaker its authorization webhook shares. |
+| a receiver               | a [receiver](/functional/client#receivers), such as the server answering the [authorization webhook](/technical/authorization_webhook), one condition per receiver whichever clients reference it | each authorization whose call to it fails, for any client referencing it, follows that client's [`on-failure` policy](/technical/authorization_webhook#failure-behavior): `deny-all` by default, which completes the authorization without any of the scopes the receiver decides. A [logout token](/technical/security#backchannel-logout) it fails to take is [retried or given up](/technical/security#backchannel-logout) as its answer decides; while its [breaker](/technical/configuration/advanced#advanced-circuit-breakers) is open, its logout tokens wait and are posted once it lets calls through again, unless the grant they are for would have lapsed first. A failing logout endpoint opens the breaker its authorization webhook shares. |
 | a brand image            | the host of an [image of the brand](/functional/branding#images) configured as a URL, one condition per image | the image answers as if it were not configured: SympAuthy's, or for `logo-dark` the deployment's `logo` when it has one; nothing else changes for callers.                                                                                                                             |
 | the collector            | the OpenTelemetry collector, when [telemetry](/technical/monitoring/#turning-telemetry-on) is on         | nothing changes for callers; the spans and log records sent meanwhile are lost.                                                                                                                                                                           |
 | the console              | the queue the server's log lines go through on their way to the console                                 | nothing changes for callers; log lines below ERROR are dropped.                                                                                                                                                                                           |
@@ -34,7 +34,7 @@ Each condition has a name, used both on `/health` and on the metric:
 | the mail server          | `mail`                                                          | `mail`                |
 | a provider               | `<provider id>`, nested under `providers`                       | `provider:<id>`       |
 | a receiver               | `<receiver id>`, nested under `receivers`                       | `receiver:<id>`       |
-| a brand image            | `icon`, `logo` or `logo-dark`                                   | the same name         |
+| a brand image            | `icon`, `logo` or `logo-dark`, nested under `brand-images`      | `icon`, `logo` or `logo-dark` |
 | the collector            | `collector`                                                     | `collector`           |
 | the console              | `console`                                                       | `console`             |
 
@@ -52,7 +52,8 @@ degraded and how many failures it absorbed, and, where something was lost, how m
 the spans and log records the collector did not receive. The 30 seconds keep a dependency that fails one call in two
 from flipping back and forth, so a condition writes at most one ERROR line every 30 seconds.
 
-**Each instance watches its conditions on its own.** Two instances of one deployment may disagree for up to the
+**Each instance — each running copy of the server, where several serve one deployment — watches its conditions on
+its own.** Two instances of one deployment may disagree for up to the
 30 seconds of a recovery, each answering for the calls it made.
 
 ### What counts as a failure
@@ -101,23 +102,54 @@ is dropping lines always reaches it.
 ## On `/health`
 
 **`/health` is the endpoint at the root of the server, on the same port as every other request**
-(`http://localhost:8080/health` in the [getting started guide](/getting-started/)), and anybody may read it. Its
-status is `UP` while every condition is operational. **While a condition is degraded, it answers `DEGRADED`, with a
-`200`**: `DEGRADED` is a status of SympAuthy's own, beside the usual `UP` and `DOWN`, so a check that reads the body
-must accept it. Every degraded condition is listed by name, with the moment it degraded, under `conditions`. Trimmed to
-that entry, the answer reads:
+(`http://localhost:8080/health` in the [getting started guide](/getting-started/)), and anybody may read it. It lists
+each kind of condition as an **indicator** of its own: `database`, `mail`, `console` and `collector` under the names
+the table above gives them, and `providers`, `receivers` and `brand-images` for the kinds the table nests by name.
+`database` and `console` always appear, and every other once the configuration declares a dependency of its kind. One
+more indicator, `config`, is not a condition: always present, it reports `DOWN` while the
+[configuration is invalid](/technical/configuration/#a-key-that-binds-to-nothing), `UP` otherwise, and carries no
+`impact`.
+
+**Each condition's indicator says, under `impact`, what an outage of its kind does to serving.** The server sets it
+for each indicator; no configuration changes it:
+
+| `impact`   | Indicators                                       | While one of them is degraded                                                                              |
+|------------|--------------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| `none`     | `collector`, `console`                           | requests are served as before                                                                              |
+| `feature`  | `mail`, `providers`, `receivers`, `brand-images` | a feature that uses it stops working as configured; [the conditions](#the-conditions) say what each does instead |
+| `requests` | `database`                                       | the requests that need it fail                                                                             |
+
+`database`, `mail`, `console` and `collector`, each a single dependency, carry `degraded-since` in their `details`,
+beside `impact`, while degraded. `providers`, `receivers` and `brand-images` list each degraded one by its id, or by
+the name the image is configured under, with its own `degraded-since`. A provider or a receiver named `impact` would be
+hidden by the indicator's own key, so the configuration refuses that id.
+
+**An indicator reports one of these statuses, and every one but `DOWN` is answered with a `200`:**
+
+| Status        | When                                                                                                                                                                                | HTTP  |
+|---------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------|
+| `UP`          | every condition of its kind is operational, or for `config`, the configuration is valid                                                                                            | `200` |
+| `DEGRADED`    | one of them is degraded, or for `providers` and `receivers`, its breaker is open; the server keeps answering, though a request needing that dependency may fail as [the conditions](#the-conditions) describe | `200` |
+| `UNAVAILABLE` | `database` alone: its breaker is open or making its test call, and the requests that need it are refused with `temporarily_unavailable`, as [its row](#the-conditions) describes | `200` |
+| `DOWN`        | `config` alone: the configuration is invalid                                                                                                                                        | `503` |
+
+`/health` reports the most severe status among its indicators: `DOWN`, then `UNAVAILABLE`, then `DEGRADED`.
+`DEGRADED` and `UNAVAILABLE` are SympAuthy's own, beside the usual `UP` and `DOWN`, so a check that reads the body must
+accept them. Trimmed to two indicators, with a provider degraded, the answer reads:
 
 ```json
 {
   "status": "DEGRADED",
   "details": {
-    "conditions": {
+    "database": {
+      "status": "UP",
+      "details": { "impact": "requests" }
+    },
+    "providers": {
       "status": "DEGRADED",
       "details": {
-        "database": { "degraded-since": "2026-10-29T09:12:44.120Z" },
-        "providers": {
-          "google": { "degraded-since": "2026-10-29T09:14:02.511Z" }
-        }
+        "google": { "degraded-since": "2026-10-29T09:14:02.511Z" },
+        "impact": "feature"
       }
     }
   }
@@ -128,24 +160,41 @@ that entry, the answer reads:
 `/health`:
 
 - **readiness**, `/health/readiness`, which a load balancer or Kubernetes polls to decide whether to send the instance
-  traffic. It answers `DEGRADED` and `200` too, so the instance keeps receiving traffic.
+  traffic. It reports what `/health` reports: `DEGRADED` and `UNAVAILABLE` with a `200` too, so the instance keeps
+  receiving traffic, and `DOWN` with a `503`.
 - **liveness**, `/health/liveness`, which Kubernetes polls to decide whether to restart the instance. It does not report
   conditions at all, so the instance is not restarted.
 
 A dependency that is down — a provider, the database every instance shares — is down for every instance at once:
 taking readiness down would pull them all out of the load balancer and turn one broken dependency into an outage, and
-a restart fixes nothing. What takes readiness down is an
-[invalid configuration](/technical/configuration/#a-key-that-binds-to-nothing), which no restart without a fix can
+a restart fixes nothing. What takes readiness down is an invalid configuration, which no restart without a fix can
 recover from.
 
+A deployment that would rather have its load balancer stop sending traffic while `database` is `UNAVAILABLE` writes
+Micronaut's own mapping, in its [configuration](/technical/configuration/) like any other key:
+
+```yaml
+endpoints:
+  health:
+    status:
+      http-mapping:
+        unavailable: 503
+```
+
+`/health` and readiness then both answer `503` while the database cuts requests, and every instance is taken out at
+once: callers get the load balancer's error instead of `temporarily_unavailable`, and an authorization request is no
+longer sent back to its client. An instance receiving no traffic still makes the database's test call through its own
+background work, and is put back once the database answers it.
+
 **The failure itself is not published.** `/health` is visible to anonymous callers, and a failure carries hostnames,
-internal addresses and response bodies. The names say nothing the sign-in pages do not, except a receiver's id, which
-the deployment chooses as a name it publishes; what went wrong is in the ERROR line.
+internal addresses and response bodies. The names say nothing the sign-in pages do not, except which kinds of
+dependency the deployment configures — a mail server, telemetry, an image fetched from a host — and a receiver's id,
+which the deployment chooses as a name it publishes; what went wrong is in the ERROR line.
 
 ## As a metric
 
 Once [telemetry is on](/technical/monitoring/#turning-telemetry-on), `sympauthy.condition.degraded` is `1` exactly
-while `/health` lists a condition and `0` otherwise, one series per condition, with the condition's name in its
+while a condition is degraded — while `/health` gives it a `degraded-since` — and `0` otherwise, one series per condition, with the condition's name in its
 `condition` attribute. A condition gets its series once its dependency has first answered or failed: the console,
 an OpenID Connect provider and a brand image configured as a URL at startup, the collector at its first export, the database at its first connection, and a
 provider without discovery once somebody signs in with it.
