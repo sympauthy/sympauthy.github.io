@@ -106,7 +106,7 @@ secret the request is signed with are the receiver's, under [`receivers.<id>`](/
 
 | Key          | Type   | Description                                                                                                                                                                                                                                                                                                                                                       | Required<br>Default  |
 |--------------|--------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------|
-| `on-failure` | string | Behaviour when the receiver is unreachable or returns an error. `deny_all` (default): all grantable scopes are denied, `openid` and `offline_access` aside. `fallback_to_rules`: scope granting rules are evaluated as if no webhook were configured. Accepted only where one of the client's receivers declares `authorization`; a template that writes no `receivers` may set it for every client using it. | NO<br>```deny_all``` |
+| `on-failure` | string | Behaviour when the receiver is unreachable or returns an error. `deny-all` (default): all grantable scopes are denied, `openid` and `offline_access` aside. `fallback-to-rules`: scope granting rules are evaluated as if no webhook were configured. Accepted only where one of the client's receivers declares `authorization`; a template that writes no `receivers` may set it for every client using it. | NO<br>```deny-all``` |
 
 Example:
 
@@ -117,7 +117,7 @@ clients:
       - my-app-backend
     webhooks:
       authorization:
-        on-failure: deny_all
+        on-failure: deny-all
 ```
 
 ### Removing a client

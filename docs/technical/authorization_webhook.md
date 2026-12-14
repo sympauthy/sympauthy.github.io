@@ -105,8 +105,8 @@ policy configured on the client the call was made for:
 
 | Value                  | Behavior                                                                                                                                                                                                |
 |------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `deny_all` *(default)* | All requested grantable scopes are denied, `openid` and `offline_access` aside. The authorization flow completes but no other grantable scope is granted. Fail-safe: users may lose access but the system does not grant unintended permissions. |
-| `fallback_to_rules`    | SympAuthy evaluates scope granting rules as if no webhook were configured. Keeps users working during outages, but may grant permissions that the external server would have denied.                    |
+| `deny-all` *(default)* | All requested grantable scopes are denied, `openid` and `offline_access` aside. The authorization flow completes but no other grantable scope is granted. Fail-safe: users may lose access but the system does not grant unintended permissions. |
+| `fallback-to-rules`    | SympAuthy evaluates scope granting rules as if no webhook were configured. Keeps users working during outages, but may grant permissions that the external server would have denied.                    |
 
 The first failure degrades the receiver's [condition](/technical/monitoring/conditions), one for the receiver whichever
 client a call is made for: the operator sees it on the console and on `/health` until the receiver answers again. Once

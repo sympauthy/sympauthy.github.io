@@ -7,7 +7,7 @@ authenticate itself.
 
 | Key             | Type   | Description                                                                                                                   | Required<br>Default                         |
 |-----------------|--------|-------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------|
-| ```id```        | string | Identifier of the provider. **ex.** ```google```                                                                              | **YES**                                     |
+| ```id```        | string | Identifier of the provider. `/health` lists a degraded provider under it. Cannot be `impact`, a key `/health` publishes beside the providers it lists. **ex.** ```google``` | **YES**                                     |
 | ```name```      | string | Name of the provider that will be displayed to users by UI. **ex.** ```Google```                                              | **YES**                                     |
 | ```oauth2```    | object | Info to initiate an OAuth2 authorization code grant flow with the provider. See [OAuth2 keys](#oauth2-keys) for more details. | NO                                          |
 | ```oidc```      | object | Info to initiate an OpenID Connect flow with the provider. See [OIDC keys](#oidc-keys) for more details.                      | NO                                          |
