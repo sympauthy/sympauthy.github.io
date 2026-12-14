@@ -153,6 +153,7 @@ They follow the naming convention `{resource}:{action}`.
 |----------------------|------------------------------------------------------|
 | `invitations:read`   | List and view [invitations](/functional/invitation) created by this client |
 | `invitations:write`  | Create and revoke [invitations](/functional/invitation) |
+| `ssf:stream:read`    | Read the client's [Shared Signals stream](/technical/security#shared-signals) and ask for a verification event |
 | `users:read`         | List users with consented scopes                     |
 | `users:claims:read`  | Read, through the Client API, the claims whose [`readable-by-client` door](/technical/configuration/claim#claims-id-acl) asks for it — by default, every [application claim](/functional/claim_kinds#an-application-claim) on the shipped `application` template |
 | `users:claims:write` | Write, through the Client API, the claims whose [`writable-by-client` door](/technical/configuration/claim#claims-id-acl) asks for it — by default, every application claim on the shipped `application` template |

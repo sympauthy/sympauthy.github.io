@@ -124,6 +124,7 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 | RP-Initiated Logout         | Partial       | [OpenID Connect RP-Initiated Logout 1.0](https://openid.net/specs/openid-connect-rpinitiated-1_0.html) |
 | Back-Channel Logout         | Partial       | [OpenID Connect Back-Channel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0.html) |
 | Front-Channel Logout        | Not Supported | [OpenID Connect Front-Channel Logout 1.0](https://openid.net/specs/openid-connect-frontchannel-1_0.html) |
+| Shared Signals (transmitter) | Partial     | [OpenID Shared Signals Framework 1.0](https://openid.net/specs/openid-sharedsignals-framework-1_0.html), [CAEP 1.0](https://openid.net/specs/openid-caep-1_0.html), [RFC 8935](https://www.rfc-editor.org/rfc/rfc8935) |
 | Dynamic Client Registration | Not Supported | [RFC 7591](https://datatracker.ietf.org/doc/html/rfc7591)                                  |
 | Grant Management            | Not Supported | [Grant Management for OAuth 2.0](https://openid.net/specs/oauth-v2-grant-management.html)  |
 
@@ -179,6 +180,18 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 >   and a client referencing several such receivers is posted a token at each.
 >
 > See [Telling a client a grant was revoked](/technical/security#backchannel-logout).
+
+> Shared Signals is **partially** supported, as a transmitter only:
+> - Events are pushed (RFC 8935), never polled (RFC 8936). The CAEP events sent are `session-revoked` and
+>   `credential-change`; no RISC event is sent.
+> - A stream is declared in the configuration, on a [receiver](/functional/client#receivers) the client references,
+>   one per client, with the client's id as its `stream_id`. Creating, updating, replacing, deleting a stream and
+>   changing its status are answered `403`, and the subject endpoints are not served: a stream reports every end-user
+>   who consented to its client's [audience](/functional/audience), and its status is always `enabled`.
+> - The stream endpoints take the client's own `client_credentials` token carrying `ssf:stream:read`.
+> - A `400`, `401` or `403` from the push endpoint gives the event up and counts as the receiver failing.
+>
+> See [Pushing Shared Signals events to a risk platform](/technical/security#shared-signals).
 
 > A `response_mode` in the authorization request is **ignored**: the authorization response is always sent in the query
 > string of `redirect_uri`, and `response_modes_supported` advertises `query` alone.

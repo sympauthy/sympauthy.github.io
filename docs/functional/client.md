@@ -53,20 +53,23 @@ backend. Each call is a **callback**, named after what it is for:
   asked which scopes to grant while an end-user authorizes the client;
 - `backchannel-logout`, the [logout token](/functional/grant#telling-the-client) posted when a
   [grant](/functional/grant) of the client that issued it an ID token is revoked, so that the client's application
-  ends its own session with the end-user.
+  ends its own session with the end-user;
+- `shared-signals`, the [Shared Signals events](/technical/security#shared-signals) pushed to the risk platform that
+  watches the client's users: a grant of the client revoked, a password reset, a second factor enrolled or removed.
 
 A receiver is declared once, with the callbacks it receives and where each is sent, and a client lists the receivers
 its callbacks go to. Several clients served by one backend reference one receiver:
 
 - moving that backend is one edit, and serving one more client from it is one line;
 - they share the secret the authorization webhook is signed with, and each call names the client it is made for — a
-  logout token as its `aud`;
+  logout token and a Shared Signals event as its `aud`;
 - SympAuthy watches it as one [condition](/technical/monitoring/conditions): a call that fails for one of its clients
   degrades it for all of them, and `/health` lists it by its id.
 
 A client has at most one receiver of `authorization`, since an authorization waits on one answer, but may reference
-several receivers of `backchannel-logout`, each posted every logout token. Both callbacks of one receiver share its
-condition: a logout endpoint that keeps failing also stops its authorization webhook calls. Refer to the
+several receivers of `backchannel-logout`, each posted every logout token. It has at most one receiver of
+`shared-signals` too, the stream its events are pushed on. Every callback of one receiver shares its condition: a
+logout endpoint that keeps failing also stops its authorization webhook calls. Refer to the
 [receivers configuration](/technical/configuration/receiver) to declare one.
 
 ## What a client can do

@@ -88,7 +88,7 @@ SympAuthy needs to know its own public URL so it can build correct redirect URIs
 
 | Key        | Type         | Description                                                           | Required<br>Default |
 |------------|--------------|-----------------------------------------------------------------------|---------------------|
-| ```root``` | absolute url | The url at which the end-user can access the root of the application. | **YES**             |
+| ```root``` | absolute url | The url at which the end-user can access the root of the application. Must be `https` while a [receiver](/technical/configuration/receiver) declares the `shared-signals` callback. | **YES**             |
 
 **Example**:
 

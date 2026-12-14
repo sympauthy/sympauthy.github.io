@@ -120,7 +120,8 @@ The webhook is called only while the end-user authorizes the client. Refreshing 
 given, so scopes denied during an outage come back only when the end-user authorizes the client again once the
 receiver answers.
 
-A receiver that also declares `backchannel-logout` counts the [logout tokens](/technical/security#backchannel-logout)
-its endpoint fails to take among those failures, a `4xx` included: a logout endpoint refusing tokens opens the
-breaker the webhook shares, and the client's authorizations then follow `on-failure`. Where that matters, declare the
-logout endpoint on a receiver of its own.
+A receiver that also declares `backchannel-logout` or `shared-signals` counts the
+[logout tokens](/technical/security#backchannel-logout) and [Shared Signals events](/technical/security#shared-signals)
+its endpoints fail to take among those failures, a `4xx` included: an endpoint refusing them opens the breaker the
+webhook shares, and the client's authorizations then follow `on-failure`. Where that matters, declare those endpoints
+on a receiver of their own.
