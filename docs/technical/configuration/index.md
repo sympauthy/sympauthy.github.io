@@ -88,7 +88,7 @@ SympAuthy needs to know its own public URL so it can build correct redirect URIs
 
 | Key        | Type         | Description                                                           | Required<br>Default |
 |------------|--------------|-----------------------------------------------------------------------|---------------------|
-| ```root``` | absolute url | The url at which the end-user can access the root of the application. Must be `https` while a [receiver](/technical/configuration/receiver) declares the `shared-signals` callback. | **YES**             |
+| ```root``` | absolute url | The url at which the end-user can access the root of the application. Must be `https` while a [receiver](/technical/configuration/receiver) declares the `shared-signals` callback, since every endpoint a [Shared Signals](/technical/security#shared-signals) transmitter publishes is reached over TLS; and, unless [`auth.issuer`](/technical/configuration/authorization#auth) is set, carry no path, since the issuer defaults to it. | **YES**             |
 
 **Example**:
 

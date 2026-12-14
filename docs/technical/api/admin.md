@@ -447,17 +447,18 @@ The scopes, grant types, flow and webhook of a client are on [Get Client Details
 - `receivers`: The [receivers](/functional/client#receivers) the client's callbacks are sent to, written on the client
   or inherited from its template, each with:
     - `id`: The receiver's identifier
-    - `callbacks`: The callbacks it receives: `authorization`, `backchannel_logout` and `shared_signals` — the
-      configuration's `backchannel-logout` and `shared-signals`, spelled with an underscore as every value of this API is
+    - `callbacks`: The callbacks it receives, one or more of `authorization`, `backchannel_logout` and
+      `shared_signals` — the configuration's `backchannel-logout` and `shared-signals`, spelled with an underscore as
+      every value of this API is
     - `url`: Where the `authorization` callback is sent, with `${urls.root}` resolved. Absent unless `callbacks`
       holds `authorization`
     - `backchannel_logout`: An object whose `uri` is where [logout tokens](/technical/security#backchannel-logout) are
       posted. Absent unless `callbacks` holds `backchannel_logout`
     - `shared_signals`: An object whose `endpoint` is where [Shared Signals events](/technical/security#shared-signals)
-      are pushed, and whose `events` lists the URIs of the event types pushed. Absent unless `callbacks` holds
-      `shared_signals`
+      are pushed, and whose `events` lists the URIs of the event types pushed — every one when the configuration lists
+      none. Absent unless `callbacks` holds `shared_signals`
 
-  The receiver's secret and its `authorization-header` are never returned. Empty when the client references none
+  The receiver's `secret` and its `shared-signals.authorization-header` are never returned. Empty when the client references none
 - `on_failure`: What the client's authorizations do when its receiver of `authorization`, the
   [authorization webhook](/technical/authorization_webhook), fails: `deny_all` or `fallback_to_rules`, the
   configuration's `deny-all` and `fallback-to-rules`. Absent unless one of `receivers` receives `authorization`

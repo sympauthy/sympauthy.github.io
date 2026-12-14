@@ -183,15 +183,20 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 
 > Shared Signals is **partially** supported, as a transmitter only:
 > - Events are pushed (RFC 8935), never polled (RFC 8936). The CAEP events sent are `session-revoked` and
->   `credential-change`; no RISC event is sent.
+>   `credential-change`; no RISC (account-security) event is sent.
 > - A stream is declared in the configuration, on a [receiver](/functional/client#receivers) the client references,
->   one per client, with the client's id as its `stream_id`. Creating, updating, replacing, deleting a stream and
+>   at most one per client, with the client's id as its `stream_id`. Creating, updating, replacing, deleting a stream and
 >   changing its status are answered `403`, and the subject endpoints are not served: a stream reports every end-user
 >   who consented to its client's [audience](/functional/audience), and its status is always `enabled`.
-> - The stream endpoints take the client's own `client_credentials` token carrying `ssf:stream:read`.
-> - A `400`, `401` or `403` from the push endpoint gives the event up and counts as the receiver failing.
+> - The stream endpoints take the client's own `client_credentials` token carrying `ssf:stream:read`, not a credential
+>   of the risk platform's: whoever reads a stream authenticates as its client.
+> - `auth.issuer` must have no path: the metadata is served at `/.well-known/ssf-configuration` alone, never at the
+>   path-inserted location section 7.2 allows.
+> - A redirect, never followed, and any `4xx` but `408` and `429` — `400`, `401` and `403` included — give the event
+>   up. Every answer but a `2xx` counts as the receiver failing.
 >
-> See [Pushing Shared Signals events to a risk platform](/technical/security#shared-signals).
+> See [Pushing Shared Signals events to a risk platform](/technical/security#shared-signals) and
+> [Reading a Shared Signals stream](/technical/security#shared-signals-stream).
 
 > A `response_mode` in the authorization request is **ignored**: the authorization response is always sent in the query
 > string of `redirect_uri`, and `response_modes_supported` advertises `query` alone.

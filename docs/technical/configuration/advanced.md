@@ -112,8 +112,8 @@ The mail the server sends, and the [logout tokens](/technical/security#backchann
 request that asked for them. A mail is attempted as soon as the change it reports is saved, by the instance that saved
 it; a logout token or an event waits for the next poll. Each item is retried until it goes through or until its next
 attempt would fall after its expiry, which each item sets for itself — a validation code's mail expires with the code,
-a logout token when its grant [would have lapsed on its own](/technical/security#backchannel-logout), or never, and a
-Shared Signals event [as its type has it](/technical/security#shared-signals). Every instance of a deployment takes part, so an item an
+a logout token when its grant [would have lapsed on its own](/technical/security#backchannel-logout) (or never), and
+a Shared Signals event [as its type allows](/technical/security#shared-signals-answer). Every instance of a deployment takes part, so an item an
 instance left when it stopped is picked up by another.
 
 | Key                  | Type     | Description                                                                                                                                                                            | Required<br>Default |

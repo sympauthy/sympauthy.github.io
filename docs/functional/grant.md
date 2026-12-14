@@ -104,8 +104,9 @@ grant is revoked, naming the end-user and the grant, so that the application end
 Any revocation above sends one, the client's own included. A grant that ends without being revoked — past its
 lifetime, or whose client was removed — sends none.
 
-A client may also be told through the risk platform it runs: on the same revocations, a receiver declaring
-`shared-signals` is pushed a [`session-revoked` event](/technical/security#shared-signals) naming the grant.
+A [risk platform](/functional/client#risk-platforms) watching the client's users may be told too: on the same
+revocations, a receiver of the client declaring `shared-signals`, whose `events` lists `session-revoked` as it does by
+default, is pushed a [`session-revoked` event](/technical/security#shared-signals) naming the grant.
 
 ## Where a grant stands
 
