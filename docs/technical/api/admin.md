@@ -444,8 +444,8 @@ The scopes, grant types, flow and webhook of a client are on [Get Client Details
 
   The receiver's secret is never returned. Empty when the client references none
 - `on_failure`: What the client's authorizations do when its receiver of `authorization`, the
-  [authorization webhook](/technical/authorization_webhook), fails: `deny_all` or `fallback_to_rules`. Absent unless
-  one of `receivers` receives `authorization`
+  [authorization webhook](/technical/authorization_webhook), fails: `deny_all` or `fallback_to_rules`, the
+  configuration's `deny-all` and `fallback-to-rules`. Absent unless one of `receivers` receives `authorization`
 
 **Use Cases**:
 

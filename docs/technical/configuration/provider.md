@@ -1,17 +1,17 @@
 # Provider
 
-This section holds the configuration of a third-party provider (identified by ```id```) the end-user can go through to
+This section holds the configuration of a third-party provider (identified by ```<id>```) the end-user can go through to
 authenticate itself.
 
 ## ```providers.<id>```
 
 | Key             | Type   | Description                                                                                                                   | Required<br>Default                         |
 |-----------------|--------|-------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------|
-| ```id```        | string | Identifier of the provider. `/health` lists a degraded provider under it. Cannot be `impact`, a key `/health` publishes beside the providers it lists. **ex.** ```google``` | **YES**                                     |
+| ```<id>```      | string | Identifier of the provider: the key it is written under in `providers`, not a key inside it. [`/health`](/technical/monitoring/conditions#on-health) lists a provider by it while the provider is failing. Refused at startup when it is `impact`, a key `/health` publishes beside the providers it lists, or `capabilities`, in any case. **ex.** ```google``` | **YES**                                     |
 | ```name```      | string | Name of the provider that will be displayed to users by UI. **ex.** ```Google```                                              | **YES**                                     |
 | ```oauth2```    | object | Info to initiate an OAuth2 authorization code grant flow with the provider. See [OAuth2 keys](#oauth2-keys) for more details. | NO                                          |
 | ```oidc```      | object | Info to initiate an OpenID Connect flow with the provider. See [OIDC keys](#oidc-keys) for more details.                      | NO                                          |
-| ```ui```        | object |                                                                                                                               | NO                                          |
+| ```ui```        | object | Accepts `button-background` and `button-text`, CSS colours for the provider's sign-in button. The server reads neither today. | NO                                          |
 | ```user-info``` | object | Endpoint called to obtain end-user info from the provider. See [user info keys](#user-info-keys) for more details.            | - OAuth2: ***YES***<br>- OpenID Connect: NO |
 
 > Each provider must have exactly one of `oauth2` or `oidc` configured — not both.
@@ -54,3 +54,18 @@ authenticate itself.
 |-------------|--------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
 | ```url```   | url    | Endpoint URL to get end-user information from the provider.                                                                                                                                                                                                                                                                                                                                                                                  | **YES**             |
 | ```paths``` | object | Object containing [JSONPath](https://goessner.net/articles/JsonPath/) to use to extract the end-user info from the response of the [UserInfo endpoint](https://openid.net/specs/openid-connect-core-1_0.html#UserInfo) of the provider. The **key** is one of the [OpenID defined claims](https://openid.net/specs/openid-connect-core-1_0.html#StandardClaims). The **value** is the [JSONPath](https://goessner.net/articles/JsonPath/) used to extract the claim value from the response. Must contain `sub` and, while [`auth.user-merging-enabled`](/technical/configuration/authorization#auth) is `true`, every [identifier claim](/functional/claims#identifier-claims). | **YES**             |
+
+## Example
+
+```yaml
+providers:
+  example-idp:
+    name: Example IdP
+    oidc:
+      issuer: https://idp.example.com
+      client-id: ${EXAMPLE_IDP_CLIENT_ID}
+      client-secret: ${EXAMPLE_IDP_CLIENT_SECRET}
+```
+
+`example-idp` is the provider's `<id>`. For providers SympAuthy already knows, such as Google, see
+[well-known providers](/technical/well-known_providers).

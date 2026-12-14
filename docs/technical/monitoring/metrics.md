@@ -177,7 +177,7 @@ is not counted when it expires.
 
 | Metric                           | Unit | Type      | Description                                                                                                                                       |
 |----------------------------------|------|-----------|---------------------------------------------------------------------------------------------------------------------------------------------------|
-| `sympauthy.condition.degraded`   | `1`  | gauge     | `1` while a dependency's [condition](/technical/monitoring/conditions) is degraded and listed by `/health`, `0` otherwise. One series per dependency, such as the database, the mail server, a provider, a receiver or the collector. |
+| `sympauthy.condition.degraded`   | `1`  | gauge     | `1` while a dependency's [condition](/technical/monitoring/conditions) is degraded, which `/health` shows as its `degraded-since`, `0` otherwise. One series per dependency, such as the database, the mail server, a provider, a receiver or the collector. |
 | `sympauthy.remote_call.duration` | `s`  | histogram | Duration of each call the server makes outside its process, to a provider, a receiver, the mail server or the host of a brand image, and how it ended.          |
 
 `sympauthy.remote_call.duration` times the whole operation and says what it did to the dependency's condition, the
