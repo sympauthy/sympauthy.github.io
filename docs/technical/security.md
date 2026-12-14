@@ -230,7 +230,8 @@ keeps no session of its own between authorizations, so there is nothing else to 
 this client or another, stay live. They are never asked to confirm, since whoever holds an ID token of the grant may
 sign them out of it, and no page of SympAuthy's is shown — the specification's own logout page, and front-channel
 logout, are not served. A client one of whose receivers declares the `backchannel-logout` callback is told through
-[back-channel logout](#backchannel-logout), as it is of every other revocation.
+[back-channel logout](#backchannel-logout), and one whose receiver of `shared-signals` lists `session-revoked`
+through [Shared Signals](#shared-signals), as it is of every other revocation.
 
 ## Telling a client a grant was revoked {#backchannel-logout}
 
@@ -297,6 +298,106 @@ own (no `auth.grant.expiration`), sends a token retried until it is delivered or
 client the configuration no longer holds, or whose client no longer references the receiver, is given up; one still
 waiting when the deployment restarts with a new `backchannel-logout.uri` goes to the new one. The discovery document
 advertises `backchannel_logout_supported` and `backchannel_logout_session_supported`, both `true`.
+
+## Pushing Shared Signals events to a risk platform {#shared-signals}
+
+A [risk platform](/functional/client#risk-platforms) needs to hear when something happens to an account it watches.
+SympAuthy tells it as a transmitter of [OpenID Shared Signals Framework 1.0](https://openid.net/specs/openid-sharedsignals-framework-1_0.html):
+shortly after the change, it POSTs a signed **Security Event Token** ([RFC 8417](https://www.rfc-editor.org/rfc/rfc8417))
+carrying a [CAEP](https://openid.net/specs/openid-caep-1_0.html) event to the platform's endpoint, as
+[RFC 8935](https://www.rfc-editor.org/rfc/rfc8935) push delivery has it. The platform is declared as a
+[receiver](/functional/client#receivers) declaring the `shared-signals` callback, at its
+[`shared-signals.endpoint`](/technical/configuration/receiver#receivers-id-shared-signals). The platform is what the
+specification calls the *Receiver*; on this page, a receiver is SympAuthy's configuration entry. SympAuthy only
+transmits, and only by push: it neither receives events nor delivers them by poll ([RFC 8936](https://www.rfc-editor.org/rfc/rfc8936)).
+
+What is pushed about one client is its **stream**. A client has at most one, carried by the one receiver it references
+that declares `shared-signals`: its `stream_id`, and the `aud` of every event on it, is the client's id. A receiver
+referenced by several clients carries one stream for each. A receiver is pushed the event types its `events` lists,
+every one by default:
+
+| Event                                                                     | Sent when                                                                                                                                                          | To the stream of                                                                    |
+|---------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| `https://schemas.openid.net/secevent/caep/event-type/session-revoked`     | a grant that issued the client an ID token is revoked: on exactly the revocations a [logout token](#backchannel-logout) is sent on, beside it where the client has both | the client of the grant, and no other                                               |
+| `https://schemas.openid.net/secevent/caep/event-type/credential-change`   | a [password reset](#password-reset) replaces a password, or a [second factor](/functional/authentication#multi-factor-authentication-mfa) is enrolled or [revoked](/technical/api/admin#revoke-mfa-method) | every client of each [audience](/functional/audience) the end-user has consented to — a consent written by the sign-in that enrolled the factor or completed the reset included |
+| `https://schemas.openid.net/secevent/ssf/event-type/verification`         | the client asks for one to check that delivery works, [below](#shared-signals-stream); never listed in `events`                                                    | the client asking                                                                   |
+
+To connect a platform, declare the URL it takes events at and the `Authorization` value it expects on a receiver the
+client references ([example](/technical/configuration/receiver#example)), and give the platform the issuer: it finds
+the rest at `<issuer>/.well-known/ssf-configuration`. [Reading the stream](#shared-signals-stream) is optional.
+
+### What the endpoint receives {#shared-signals-receives}
+
+Each event is POSTed at the next poll of the [queue](/technical/configuration/advanced#advanced-queue) — within five
+seconds by default — as the body itself, `Content-Type: application/secevent+jwt`, with the receiver's
+[`authorization-header`](/technical/configuration/receiver#receivers-id-shared-signals) as `Authorization` when it
+declares one. It is a JWT under the header `typ` `secevent+jwt`, signed with the key ID tokens are signed with:
+
+| Claim     | Value                                                                                                                                                                            |
+|-----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `iss`     | the issuer, [`auth.issuer`](/technical/configuration/authorization#auth)                                                                                                         |
+| `aud`     | the client's `client_id`: a platform watching several clients tells their streams apart by it                                                                                    |
+| `iat`     | when the event was written                                                                                                                                                       |
+| `jti`     | the event's identifier, the same at every attempt                                                                                                                                |
+| `txn`     | on a CAEP event, the change it reports: every event one change sends, to whichever client, carries the same                                                                      |
+| `sub_id`  | on a `credential-change`, `{"format": "iss_sub", "iss": …, "sub": …}` with the `sub` of the client's ID tokens; on a `session-revoked`, `{"format": "complex", "user": …, "session": {"format": "opaque", "id": …}}`, the end-user as above and the `sid` of the grant's ID tokens; on a verification event, `{"format": "opaque", "id": …}` with the `stream_id` |
+| `events`  | the event's URI, holding the `state` the client sent on a verification event, if any, and on a CAEP event `event_timestamp` and `initiating_entity`: `admin` for an administrator's change; `user` for the end-user's own — a password reset, a factor they enrolled, a logout, the client's call to the revocation endpoint, a consent they revoked; `policy` for SympAuthy enforcing a rule — a replayed code, or a revocation nobody is recorded for. A `credential-change` adds `change_type` — `update` for a password, `create` and `delete` for a second factor — and `credential_type`: `password`, `app` for a TOTP authenticator, `fido2-roaming` for a passkey on a security key or a phone apart from the device, `fido2-platform` for any other passkey |
+
+The platform checks the signature against `jwks_uri`, then `typ`, `iss` and `aud`; there is no `exp` and no `sub`. It
+answers `2xx` — RFC 8935's `202` — to every event it can read, and treats a `jti` it has seen as handled.
+
+### What its answer does {#shared-signals-answer}
+
+The answer is read [as a logout endpoint's is](#what-its-answer-does): a `2xx` delivers the event; a `408`, `429`,
+`5xx`, a timeout past [`advanced.client-events.timeout`](/technical/configuration/advanced#advanced-client-events) or an
+endpoint out of reach retries it; a redirect, never followed, or any other `4xx` gives it up — a `400`, which RFC 8935
+has the platform answer for an event it cannot accept, and a `401` or `403`, which the same header would get again.
+Every answer but a `2xx` degrades the receiver's [condition](/technical/monitoring/conditions) and counts toward the
+breaker every callback of the receiver shares.
+
+An event is retried until it is delivered or given up, for as long as its type allows: a `session-revoked` as long as
+the logout token of its grant, a verification event ten minutes, and a `credential-change` without end — once retries
+have slowed, every [`retry.max-delay`](/technical/configuration/advanced#advanced-queue-retry). An event given up is
+never sent again, and cannot be fetched: when the platform changes the `Authorization` value it accepts, change
+`authorization-header` first, and watch the receiver's condition on [`/health`](/technical/monitoring/conditions#on-health).
+An event whose receiver, callback, client or reference the configuration no longer holds, or whose receiver no longer
+lists its type, is given up at its next attempt; one waiting when the deployment restarts with a new endpoint or header
+goes to the new one.
+
+## Reading a Shared Signals stream {#shared-signals-stream}
+
+While some client has a [stream](#shared-signals), SympAuthy publishes its transmitter metadata at
+`/.well-known/ssf-configuration`, and answers `404` there otherwise: `spec_version` `1_0`, `issuer`, `jwks_uri`,
+`delivery_methods_supported` `["urn:ietf:rfc:8935"]`, `configuration_endpoint`, `status_endpoint` and
+`verification_endpoint` — the three paths below —, `default_subjects` `ALL`, and `authorization_schemes`
+`[{"spec_urn": "urn:ietf:rfc:6749"}]`.
+
+The stream endpoints answer the client itself, about its own stream alone. Whoever calls them — the client's backend,
+or the platform given the client's credentials — authenticates as the client, where the specification has the platform
+present a credential of its own. The client needs:
+
+- to be confidential and allowed [`client_credentials`](/technical/configuration/client#clients-id-allowed-grant-types),
+  through which it [obtains its token](/technical/api/client#obtaining-an-access-token);
+- the [client scope](/functional/scope#client-scope) `ssf:stream:read`, granted by a
+  [client scope granting rule](/functional/client_authorization#scope-granting-rules) — none grants it out of the box.
+
+A token refused, or lacking the scope, is answered [as by the Client API](/technical/api/client#authorization). To a
+token it accepts, each endpoint answers `404` `not_found` while no client has a stream:
+
+| Request                                       | Answer                                                                                                                                                                                                                                                                                   |
+|-----------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `GET /api/ssf/stream`                         | a list holding the client's stream, empty where it has none; with `?stream_id=`, that stream: `stream_id`, `iss`, `aud`, `events_supported` (every event type SympAuthy pushes), `events_requested` and `events_delivered` (the receiver's `events`), `delivery` with `method` `urn:ietf:rfc:8935` and `endpoint_url`, and `min_verification_interval` `60`. Never the header |
+| `GET /api/ssf/status?stream_id=`              | `{"stream_id": …, "status": "enabled"}`: a stream is never paused nor disabled                                                                                                                                                                                                           |
+| `POST /api/ssf/verify`                        | `204`, a verification event queued. One per stream every 60 seconds, whichever instance is asked: earlier is `429` `ssf.verification.too_early` with the seconds left in `Retry-After`                                                                                                   |
+| `POST`, `PUT`, `PATCH`, `DELETE /api/ssf/stream`, `POST /api/ssf/status` | `403` `ssf.stream.read_only`: a stream is the configuration's, and the platform neither creates, changes nor pauses one                                                                                                                                      |
+
+The verification request sends a JSON body, `{"stream_id": "orders-web", "state": "…"}`, whose `state`, at most 512
+characters (`400` `ssf.verification.state_too_long`), comes back in the event; a body too large is answered `413`. A `stream_id` naming another client's
+stream, or sent by a client with no stream, is answered `404` `not_found`, and a status read or verification request
+naming none `400` `ssf.stream_id.missing`. Every refusal is the Client API's [JSON error
+object](/technical/api/client#error-format), with `status`, `error_code` and `description`. The endpoints a platform
+would use to choose which end-users it hears about are neither published nor served: a stream reports every end-user
+who consented to its client's audience.
 
 ## Token introspection
 

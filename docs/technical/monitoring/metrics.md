@@ -59,7 +59,7 @@ These attributes mean the same on every metric that carries them:
 
 | Metric                         | Unit | Type      | Description                                                                                                           |
 |--------------------------------|------|-----------|-----------------------------------------------------------------------------------------------------------------------|
-| `http.client.request.duration` | `s`  | histogram | Duration of each request the server's HTTP client sends, to a [provider](/technical/configuration/provider), to a [receiver](/functional/client#receivers) — its [authorization webhook](/technical/authorization_webhook) or its [back-channel logout](/technical/security#backchannel-logout) endpoint — or to the host of a [brand image](/functional/branding#images). A provider's key set (`jwks`) is fetched outside that client and the exports to the collector use a client of their own, so neither is in it. |
+| `http.client.request.duration` | `s`  | histogram | Duration of each request the server's HTTP client sends, to a [provider](/technical/configuration/provider), to a [receiver](/functional/client#receivers) — its [authorization webhook](/technical/authorization_webhook), its [back-channel logout](/technical/security#backchannel-logout) endpoint or its [Shared Signals](/technical/security#shared-signals) endpoint — or to the host of a [brand image](/functional/branding#images). A provider's key set (`jwks`) is fetched outside that client and the exports to the collector use a client of their own, so neither is in it. |
 | `http.server.request.duration` | `s`  | histogram | Duration of each request the server answers, on any route but those `otel.exclusions` names: `/health` and the paths under it, as shipped, have no series. |
 
 Both carry the attributes of OpenTelemetry's
@@ -186,11 +186,11 @@ is not counted when it expires.
 | Attribute   | On                               | Value                                                                                                                                                                                       |
 |-------------|----------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `condition` | every metric above               | the condition the dependency reports to.                                                                                                                                                    |
-| `operation` | `sympauthy.remote_call.duration` | what the call was for: to a provider `discovery`, `jwks`, `token` or `user_info`; to a receiver's [authorization webhook](/technical/authorization_webhook) `authorize`, and to its [back-channel logout](/technical/security#backchannel-logout) endpoint `logout`; to the mail server `send`; to the host of a brand image `fetch`.                                         |
+| `operation` | `sympauthy.remote_call.duration` | what the call was for: to a provider `discovery`, `jwks`, `token` or `user_info`; to a receiver's [authorization webhook](/technical/authorization_webhook) `authorize`, to its [back-channel logout](/technical/security#backchannel-logout) endpoint `logout`, and to its [Shared Signals](/technical/security#shared-signals) endpoint `push`; to the mail server `send`; to the host of a brand image `fetch`.                                         |
 
 `sympauthy.remote_call.duration` also carries `outcome` and `error.type`. `error` is a call that counts as a failure of
 its condition, as [Conditions](/technical/monitoring/conditions#what-counts-as-a-failure) defines it — for a
-receiver, a `4xx` included, and for its logout endpoint a redirect — and `refused` an answer turning down what was
+receiver, a `4xx` included, and for its logout and Shared Signals endpoints a redirect — and `refused` an answer turning down what was
 sent, which does not count.
 `error.type` is:
 

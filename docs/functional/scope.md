@@ -145,14 +145,15 @@ Client scopes are granted through
 Their granting rules evaluate client attributes rather than user claims.
 
 Client scopes are defined by SympAuthy and protect operations of the
-[Client API](/technical/api/client), or let a client through a claim's [door](/functional/claim_access#doors) whose
-expression asks for the scope.
+[Client API](/technical/api/client) and the [Shared Signals stream endpoints](/technical/security#shared-signals-stream),
+or let a client through a claim's [door](/functional/claim_access#doors) whose expression asks for the scope.
 They follow the naming convention `{resource}:{action}`.
 
 | Scope                | Description                                          |
 |----------------------|------------------------------------------------------|
 | `invitations:read`   | List and view [invitations](/functional/invitation) created by this client |
 | `invitations:write`  | Create and revoke [invitations](/functional/invitation) |
+| `ssf:stream:read`    | Read the client's [Shared Signals stream](/technical/security#shared-signals-stream) and ask for a verification event, a test of delivery |
 | `users:read`         | List users with consented scopes                     |
 | `users:claims:read`  | Read, through the Client API, the claims whose [`readable-by-client` door](/technical/configuration/claim#claims-id-acl) asks for it — by default, every [application claim](/functional/claim_kinds#an-application-claim) on the shipped `application` template |
 | `users:claims:write` | Write, through the Client API, the claims whose [`writable-by-client` door](/technical/configuration/claim#claims-id-acl) asks for it — by default, every application claim on the shipped `application` template |

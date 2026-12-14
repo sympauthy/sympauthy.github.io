@@ -17,6 +17,7 @@ are granted.
 |----------------------|----------------------------------------------------------|
 | `invitations:read`   | List and view [invitations](/functional/invitation) created by this client |
 | `invitations:write`  | Create and revoke [invitations](/functional/invitation)  |
+| `ssf:stream:read`    | Read the client's [Shared Signals stream](/technical/security#shared-signals-stream) and ask for a verification event, a test of delivery, at `/api/ssf` rather than under `/api/v1/client/` |
 | `users:read`         | List users with consented scopes                         |
 | `users:claims:read`  | Read, through the [claim endpoints](#claims), the claims whose `readable-by-client` door asks for it — as the shipped `application` [template](/technical/configuration/claim#templates-claims-id)'s door does |
 | `users:claims:write` | Write, through the [claim endpoints](#claims), the claims whose `writable-by-client` door asks for it — as the shipped `application` template's door does |

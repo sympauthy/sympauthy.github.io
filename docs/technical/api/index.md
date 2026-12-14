@@ -12,6 +12,9 @@ Standard OAuth 2.1 and OpenID Connect endpoints for authorization and authentica
 - **Introspection Endpoint**: `/api/oauth2/introspect` - Validates tokens and returns metadata
 - **End Session Endpoint**: `/api/openid/logout` - [Signs the end-user out](/technical/security#logout) of a client
 - **Discovery Endpoint**: `/.well-known/openid-configuration` - OpenID Connect metadata
+- **Shared Signals Endpoints**: `/.well-known/ssf-configuration` and `/api/ssf/` - A client's
+  [Shared Signals stream](/technical/security#shared-signals-stream), served while some client has one, and read with
+  the client's own `client_credentials` token
 
 This API supports the Authorization Code Grant and Refresh Token flows, with Client Secret Basic and Client Secret Post
 authentication methods. See the [OAuth 2.1 & OpenID Compatibility Matrix](/technical/oauth2_compatibility) for full

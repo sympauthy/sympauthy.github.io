@@ -5,7 +5,7 @@ covers:
 
 - the kinds of client, and confidential and public clients;
 - how a client is registered;
-- the receivers a client's callbacks are sent to;
+- the receivers a client's callbacks are sent to, and the risk platform that may watch its users;
 - what a client can do through the Client API: look up its users, read and write their claims, manage invitations,
   and start MFA enrollment or provider linking on demand.
 
@@ -46,28 +46,50 @@ Refer to the [configuration](/technical/configuration/client) section for the fu
 
 ## Receivers
 
-A **receiver** is a server of the deployment's that SympAuthy calls about a client, such as the client's own
-backend. Each call is a **callback**, named after what it is for:
+A **receiver** is a server SympAuthy calls about a client, such as the client's own backend or a
+[risk platform](#risk-platforms) watching its users. Each call is a **callback**, named after what it is for:
 
 - `authorization`, the [authorization webhook](/functional/user_authorization#delegating-to-a-third-party-through-webhook)
   asked which scopes to grant while an end-user authorizes the client;
 - `backchannel-logout`, the [logout token](/functional/grant#telling-the-client) posted when a
   [grant](/functional/grant) of the client that issued it an ID token is revoked, so that the client's application
-  ends its own session with the end-user.
+  ends its own session with the end-user;
+- `shared-signals`, the [events](#risk-platforms) pushed to a risk platform watching the client's users: a grant of
+  the client that issued it an ID token revoked, a password reset, a second factor enrolled or revoked.
 
 A receiver is declared once, with the callbacks it receives and where each is sent, and a client lists the receivers
 its callbacks go to. Several clients served by one backend reference one receiver:
 
 - moving that backend is one edit, and serving one more client from it is one line;
-- they share the secret the authorization webhook is signed with, and each call names the client it is made for — a
-  logout token as its `aud`;
+- they share its credentials — the secret the authorization webhook is signed with, the `Authorization` header
+  events are pushed to a risk platform with — and each call names the client it is made for, by its id;
 - SympAuthy watches it as one [condition](/technical/monitoring/conditions): a call that fails for one of its clients
   degrades it for all of them, and `/health` lists it by its id.
 
 A client has at most one receiver of `authorization`, since an authorization waits on one answer, but may reference
-several receivers of `backchannel-logout`, each posted every logout token. Both callbacks of one receiver share its
-condition: a logout endpoint that keeps failing also stops its authorization webhook calls. Refer to the
-[receivers configuration](/technical/configuration/receiver) to declare one.
+several receivers of `backchannel-logout`, each posted every logout token. It has at most one receiver of
+`shared-signals`, since its events form one [stream](#risk-platforms). Every callback of one receiver shares its
+condition: a logout or risk platform endpoint that keeps failing also stops its authorization webhook calls. Refer to
+the [receivers configuration](/technical/configuration/receiver) to declare one.
+
+### Risk platforms
+
+A **risk platform** is a security service, often a product of its own, that watches the users of an application for
+signs of an account taken over or misused, and acts on them — signing a person out elsewhere, asking them to prove
+who they are again. To do so it needs to hear when something happens to an account, and SympAuthy tells it, through a
+receiver declaring the `shared-signals` callback:
+
+- when a grant of the client that issued it an ID token is revoked, a `session-revoked` event naming the end-user and
+  the grant, beside the client's [logout token](/functional/grant#telling-the-client) if it has one;
+- when a password is [reset](/functional/authentication#resetting-a-forgotten-password), or a
+  [second factor](/functional/authentication#multi-factor-authentication-mfa) is enrolled or revoked, a
+  `credential-change` event, to every client of each audience the end-user has consented to.
+
+Each event is a short message signed by SympAuthy, pushed to the platform shortly after the change. Everything pushed
+about one client is that client's **stream**: the platform tells the clients it watches apart by it. A receiver
+chooses which of the events it is pushed, every one by default. This is
+[OpenID Shared Signals](/technical/security#shared-signals), which says what each event carries and how the client
+reads its stream.
 
 ## What a client can do
 
