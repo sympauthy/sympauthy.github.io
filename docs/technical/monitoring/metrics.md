@@ -78,9 +78,9 @@ rather than the path, and a request sent by `server.address`. No query string is
 
 | Attribute    | On                                     | Value                                                                                                                                                         |
 |--------------|----------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `client_id`  | every metric above                     | on a token check, present only when the check succeeded; on a revocation, absent when it spans grants of several clients.                                    |
+| `client_id`  | every metric above                     | on a token check, present only when the check succeeded; on a revocation, present where one grant was revoked on its own, and absent where grants were revoked together: by `password_reset`, `passkey_removed` or `consent_revoked`, or through the Admin API's [Revoke Grants](/technical/api/admin#revoke-grants), even when they all belong to one client.                                    |
 | `grant_type` | `sympauthy.token.request.duration`     | the `grant_type` of the request, such as `authorization_code`, `refresh_token` or `client_credentials`.                                                       |
-| `revoked_by` | `sympauthy.grant.revocations`          | what revoked the grants: `client` through the revocation endpoint, `admin` through the Admin API, `consent_revoked` when the person's consent was revoked, `authorization_code_replayed` when its authorization code was presented again, `password_reset` when the password it was opened with was replaced by a [reset](/functional/authentication#resetting-a-forgotten-password), `logout` when the end-user [signed out](/technical/security#logout) of the client. |
+| `revoked_by` | `sympauthy.grant.revocations`          | what revoked the grants: `client` through the revocation endpoint, `admin` through the Admin API, `consent_revoked` when the person's consent was revoked, `authorization_code_replayed` when its authorization code was presented again, `password_reset` when the password it was opened with was replaced by a [reset](/functional/authentication#resetting-a-forgotten-password), `passkey_removed` when an administrator removed the [passkey](/functional/authentication#removing-a-passkey) it was opened with, `logout` when the end-user [signed out](/technical/security#logout) of the client. |
 | `scheme`     | the token request and the token check  | how the token is bound: `bearer`, or `dpop` for a token bound to a key with [DPoP](/technical/security#dpop-demonstrating-proof-of-possession).               |
 
 `sympauthy.token.request.duration` and `sympauthy.access_token.validation.duration` also carry `outcome` and
@@ -99,7 +99,7 @@ rather than the path, and a request sent by `server.address`. No query string is
 |---------------|-------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
 | `kind`        | `sympauthy.authentication.attempts` | what the attempt was for: `sign_in`, `sign_up`, `second_factor`, `enrollment` for setting up a second factor, or `reset` for a code typed to [reset a password](/functional/authentication#resetting-a-forgotten-password), with `method` `password`. |
 | `media`       | `sympauthy.validation_code.checks`  | how the code was sent: `email` or `sms`.                                                                                                    |
-| `method`      | `sympauthy.authentication.attempts` | how the person proved who they are: `password`, `provider`, or `totp` for a code from an authenticator app.                                |
+| `method`      | `sympauthy.authentication.attempts` | how the person proved who they are: `password`, `provider`, `totp` for a code from an authenticator app, or `passkey` for a [passkey](/functional/authentication#passkeys), whether it signs in, answers a second factor or is registered. |
 | `operation`   | `sympauthy.password.hash.duration`  | `create` when a password is set, `verify` when one is checked at sign-in.                                                                  |
 | `provider_id` | `sympauthy.authentication.attempts` | the [provider](/technical/configuration/provider) the person signed in with, present only when `method` is `provider`.                     |
 
@@ -147,8 +147,10 @@ The steps a session goes through:
 | `claims_validation`         | validating a claim with a code, such as an email address  |
 | `mfa_enrollment`            | picking a second factor to set up                         |
 | `totp_enrollment`           | setting up an authenticator app                           |
+| `passkey_enrollment`        | registering a passkey                                     |
 | `mfa_challenge`             | picking a second factor to check                          |
 | `totp_challenge`            | entering an authenticator app code                        |
+| `passkey_challenge`         | unlocking a passkey as a second factor                    |
 | `reauthentication`          | proving the account again before a sensitive step         |
 | `link_provider`             | linking a provider                                        |
 | `password_reset`            | asking to reset a forgotten password                      |

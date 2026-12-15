@@ -15,6 +15,10 @@ This means that if you serve your custom flow from a different server than SympA
 `flows.<id>` configuration. OPTIONS preflight requests from an allowed origin are handled automatically before
 authentication, so no additional setup is needed on your side.
 
+A passkey is held to a narrower rule: it is accepted only from the origin of a page the flow serving the session
+declares, so a UI that serves several flows passes CORS for all of them, yet a passkey answered on the pages of one is
+refused in a session of another — see [Passkeys](/technical/security#passkeys).
+
 See the [Security](/technical/security#cors-restriction-on-the-flow-api) page for a full description of this policy.
 
 #### State Management
@@ -32,11 +36,12 @@ How you transmit the state on those requests depends on the HTTP method:
 | `GET /flow/**` (page navigation) | `?state=` query parameter           |
 | `GET /api/v1/flow/**` (AJAX)     | `?state=` query parameter           |
 | `POST /api/v1/flow/**` (AJAX)    | `Authorization: State <jwt>` header |
+| `PATCH /api/v1/flow/**` (AJAX)   | `Authorization: State <jwt>` header |
 
 For GET requests, the state is passed as a URL query parameter so that browsers can follow server-side redirects and
 single-page applications can read it on page load.
 
-For POST requests, the state must be sent in the `Authorization` header using the custom `State` scheme:
+For POST and PATCH requests, the state must be sent in the `Authorization` header using the custom `State` scheme:
 
 ```http
 Authorization: State <jwt>
@@ -47,7 +52,7 @@ included in a cross-origin request without triggering a CORS preflight. Combined
 strict [CORS policy](/technical/security#cors-restriction-on-the-flow-api) that allows only registered flow origins, a forged
 cross-origin POST is rejected before it can execute.
 
-See the [Security](/technical/security#csrf-protection-on-flow-post-endpoints) page for a full description of this mechanism.
+See the [Security](/technical/security#csrf-protection-on-flow-post-and-patch-endpoints) page for a full description of this mechanism.
 
 #### Redirect Pattern
 
@@ -111,17 +116,20 @@ The endpoints served beside a step:
 | [Re-authentication](#re-authentication)                  | A provider's authorize endpoint                                                                                                                    |
 | [Sign-up](#_2-sign-up-endpoint)                          | Sign-in, where the flow declares no [`sign-up`](/technical/configuration/authorization#flows-id) page; Request a Code; a provider's authorize endpoint |
 | [Enter the Code](#enter-the-code) of a password reset    | Sign-in, except under an [invitation](/functional/invitation) whose flow declares a `sign-up` page; sign-up; Request a Code; a provider's authorize endpoint |
-| The [MFA enrollment selection](#mfa-enrollment-selection) | [TOTP Enrollment](#totp-enrollment); [MFA Skip](#mfa-skip)                                                                                        |
-| The [MFA challenge selection](#mfa-challenge-selection)  | [TOTP Challenge](#totp-challenge)                                                                                                                  |
+| The [MFA enrollment selection](#mfa-enrollment-selection) | The enrollment of each method it may offer: [TOTP Enrollment](#totp-enrollment), [Passkey Enrollment](#passkey-enrollment); [MFA Skip](#mfa-skip) |
+| The [MFA challenge selection](#mfa-challenge-selection)  | The challenge of each method it may offer: [TOTP Challenge](#totp-challenge), [Passkey Challenge](#passkey-challenge)                              |
 | [Claims validation](#_6-claims-validation-endpoints)     | The [claims endpoint](#_5-claims-endpoint)                                                                                                         |
 
+A method is served beside a selection only while it is enabled and the browser [can use it](#session-context). Beside
+the enrollment selection, it is also served only until it is enrolled in the session, and a passkey is never served in
+an enrollment a client or an administrator started.
 Every other step serves its own endpoint only, so a page left behind once its step is completed is sent on too.
 
 An endpoint's own refusals still apply on its step: a sign-up the client's [audience](/functional/audience) does not
 allow, a reset the flow does not offer. A `media` the [claims validation endpoints](#_6-claims-validation-endpoints) do
 not know is refused on any step. A session that has ended is answered as the endpoint describes, not sent to a step: a
 redirect, or a **400** `ctrl.flow.not_ongoing` from the resends and the `GET`s of the MFA enrollment and challenge
-selections, TOTP enrollment and TOTP challenge.
+selections, and the TOTP and passkey enrollments and challenges.
 
 #### Error Format
 
@@ -158,7 +166,8 @@ step. A page reads it once, before drawing any step, from `GET /api/v1/flow/cont
     "id": "my-app",
     "display_name": "My App"
   },
-  "ui_locales": ["fr-CA", "fr", "en"]
+  "ui_locales": ["fr-CA", "fr", "en"],
+  "passkey": false
 }
 ```
 
@@ -173,11 +182,36 @@ step. A page reads it once, before drawing any step, from `GET /api/v1/flow/cont
   `ui_locales` the [authorization request](/technical/oauth2_compatibility#features) sent, as the client wrote them
   and in its order. Absent when it sent none, and on a session no authorization request started, such as a provider
   link — see [Choosing the Language](#choosing-the-language)
+- `passkey`: Whether the browser can use a [passkey](/functional/authentication#passkeys), as the page last said it —
+  see below. Absent when no page said it, which is taken as a browser that can
 
 The context answers whatever the session has become — running, completed, cancelled, expired or failed — so the
 [error page](#_9-error-endpoint) reads it as much as any step does, and a `state` resolving to no session is answered
 with `{}` rather than refused. It advances nothing and never answers a `redirect_url`. A request with no `state` is
 refused with **401** `unauthorized`.
+
+##### Saying the browser cannot use a passkey
+
+Only the page knows whether its browser can use a passkey: one without WebAuthn, or without any of
+`PublicKeyCredential.parseRequestOptionsFromJSON`, `PublicKeyCredential.parseCreationOptionsFromJSON` and the
+credential's `toJSON()`, cannot. A page not served over `https://` or from `localhost` cannot either. Say it once per session, before drawing the first step, with
+`PATCH /api/v1/flow/context` and the state in the `Authorization: State` header:
+
+```json
+{
+  "passkey": false
+}
+```
+
+The answer is the context as it now stands. `{}`, or `{"passkey": null}`, changes nothing, `{"passkey": true}` says
+the browser can again, and a session that has ended is refused with **400** `ctrl.flow.not_ongoing`. A session whose
+pages never say is offered passkeys.
+
+Where `passkey` is `false`, no step decided afterwards offers one: the [sign-in](#_1-sign-in-endpoint) carries no
+`passkey`, the [MFA selections](#_4-mfa-endpoints) list none, and the passkey enrollment and challenge are never put
+on the session. A passkey enrollment or challenge the session already stands on stays. What the account counts as enrolled in does not change,
+so an account whose only second factor is a passkey fails the session with `flow.mfa.no_method_for_browser` — see
+[MFA Endpoints](#_4-mfa-endpoints).
 
 #### Choosing the Language
 
@@ -219,8 +253,8 @@ a browser loading the URL for a preview must not trigger it. When the end-user a
 as it was given, with the `Authorization: State` header, and follow the `redirect_url` the
 [Back Endpoint](#_11-back-endpoint) answers.
 
-`back_url` is carried by the sign-in, the MFA enrollment and challenge selections, TOTP enrollment and challenge, the
-claims, the claims validation and the three password reset steps. It is absent where there is no step to go back to:
+`back_url` is carried by the sign-in, the MFA enrollment and challenge selections, the TOTP and passkey enrollments and
+challenges, the claims, the claims validation and the three password reset steps. It is absent where there is no step to go back to:
 the first step of the session, a sign-in or a password reset reached by a link from the page before, and a step after
 a change to the account, such as an MFA method enrolled or a provider linked. Like every other field, it is also absent
 beside a `redirect_url`.
@@ -307,14 +341,15 @@ work seamlessly — no further token handling is needed by the flow UI.
 
 **Authentication**: GET requires `?state=` query parameter; POST requires `Authorization: State <jwt>` header
 
-**Purpose**: Renders the sign-in step and authenticates existing users with login and password credentials. The same
+**Purpose**: Renders the sign-in step and authenticates existing users with login and password credentials, or with a
+[passkey](#passkey-sign-in). The same
 endpoint also serves the **re-authentication** step, which makes the end-user prove one account the flow names — see
 [Re-authentication](#re-authentication) below.
 
 #### GET Request
 
-Returns the configuration needed to render the sign-in screen — the available password and provider sign-in methods and
-the cross-link to sign-up — **or** a `redirect_url` when the user does not belong on the sign-in step. The response is
+Returns the configuration needed to render the sign-in screen — the available password, provider and passkey sign-in
+methods and the cross-link to sign-up — **or** a `redirect_url` when the user does not belong on the sign-in step. The response is
 specific to the client that initiated the authorize flow and to the current interactive flow session.
 
 **Response Format**:
@@ -339,6 +374,11 @@ specific to the client that initiated the authorize flow and to the current inte
       "authorize_url": "/api/v1/flow/providers/google/authorize?state=..."
     }
   ],
+  "passkey": {
+    "challenge": "c2lnbi1pbi1jaGFsbGVuZ2U",
+    "rpId": "example.com",
+    "userVerification": "required"
+  },
   "sign_up_redirect_url": "/sign-up?state=...",
   "reset_password_redirect_url": "/reset-password?state=...",
   "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
@@ -358,6 +398,11 @@ specific to the client that initiated the authorize flow and to the current inte
     - `id`: Provider identifier
     - `name`: Localized display name
     - `authorize_url`: URL that starts the provider's OAuth flow (already includes `state`)
+- `passkey`: The [request options](#passkey-request-options) asking the browser for a passkey to sign in with, before
+  any identifier is typed: any passkey the browser holds for this server, so `allowCredentials` is absent. Absent when
+  [`mfa.passkey.enabled`](/technical/configuration/authorization#mfa) is not `true`, when the page said its browser
+  [cannot use a passkey](#saying-the-browser-cannot-use-a-passkey), and in a [re-authentication](#re-authentication)
+  of an account holding none
 - `sign_up_redirect_url`: Link to the sign-up step, used to render the "Create an account" link. Present only when
   all of these hold, and absent otherwise:
     - the client's [audience](/functional/audience) lets the end-user sign up: its
@@ -417,6 +462,67 @@ Validates user credentials and establishes an authenticated session.
 A password posted while the session [stands on a step](#the-step-the-session-stands-on) the sign-in is not served on is
 not checked: it is neither refused nor counted as a sign-in attempt, and the answer is the `redirect_url` of that step.
 
+#### Passkey Sign-In
+
+**Path**: `/api/v1/flow/sign-in/passkey`
+
+**Method**: POST, with the `Authorization: State <jwt>` header
+
+Signs the end-user in with the [passkey](/functional/authentication#passkeys) the browser answered the sign-in's
+`passkey` options with. Hand those options to `PublicKeyCredential.parseRequestOptionsFromJSON`, pass the result to
+`navigator.credentials.get`, and post what the credential's `toJSON()` returns, untouched. The server asks for neither
+way of calling it: from a "Sign in with a passkey" button, or with `mediation: "conditional"` and
+`autocomplete="username webauthn"` on the identifier field, so the browser lists the passkeys among its autofill
+suggestions. Where the browser call is rejected — the end-user cancelled or let it time out (`NotAllowedError`) —
+nothing is posted: keep the end-user on the page, free to try again or sign in another way.
+
+The example leaves out members `toJSON()` adds, such as `clientExtensionResults` and `authenticatorAttachment`, which
+the server ignores:
+
+```json
+{
+  "id": "Xx1c2VyLXBhc3NrZXk",
+  "rawId": "Xx1c2VyLXBhc3NrZXk",
+  "type": "public-key",
+  "response": {
+    "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0Ii...",
+    "authenticatorData": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2MFAAAAAQ",
+    "signature": "MEUCIQDf...",
+    "userHandle": "AZPa1b2c3d4e5f6a7b8c9d0e1f"
+  }
+}
+```
+
+**Response Format**: `{"redirect_url": "..."}`, as the password `POST` answers. The passkey names the account, so no
+identifier is sent, and it passes the second factor too: the `redirect_url` never leads to the
+[MFA challenge](#_4-mfa-endpoints), even where the account also holds TOTP and `mfa.required` is `true`.
+
+**Errors**, each a recoverable **400** — show the message and let the end-user try again or sign in another way:
+
+| Error code                            | When                                                                                                                                 |
+|---------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
+| `flow.passkey.disabled`               | `mfa.passkey.enabled` is not `true`                                                                                                  |
+| `flow.passkey.sign_in.invalid`        | The passkey is not one the server holds for an enabled account, or it does not verify: used from a page [outside the flow](#cors), without user verification, or for another challenge; or the body misses a member or holds one not in base64url |
+| `flow.reauthentication.wrong_account` | In a [re-authentication](#re-authentication), the passkey belongs to another account. Its challenge is spent: `GET` the sign-in again for fresh `passkey` options before the end-user retries |
+
+Every refusal of a passkey the server does not accept answers `flow.passkey.sign_in.invalid` alike, so the page says
+nothing of which accounts exist. A passkey posted while the session stands on a step the sign-in is not served on is not
+checked, as a password is not.
+
+#### Passkey Request Options
+
+The `passkey` the sign-in and the [passkey challenge](#passkey-challenge) answer asks the browser for a passkey. Its
+members are those of WebAuthn's JSON serialization, spelled as it spells them rather than in this API's `snake_case`,
+and every binary value is base64url without padding, so the page hands it to the browser untouched:
+
+- `challenge`: What the passkey signs. The session keeps one challenge until a passkey verifies with it, so a reload or
+  a second tab is answered the same one
+- `rpId`: The domain passkeys are created for, [`mfa.passkey.rp-id`](/technical/configuration/authorization#mfa)
+- `allowCredentials`: The passkeys the browser may use, each a `type` and an `id`. Absent where it may use any it holds
+  for this server
+- `userVerification`: Always `required`: the end-user unlocks the passkey with a fingerprint, their face or a PIN, and
+  a passkey used without it is refused
+
 #### Re-authentication
 
 This endpoint does not only sign in whoever comes. It also renders the **re-authentication** step — the gate that
@@ -435,9 +541,9 @@ makes the end-user prove they own one account the flow names before a provider i
 Do not build the screen from what the end-user did before reaching it; build it from the `GET` response, which differs
 in a re-authentication:
 
-- **Only the named account's own methods are returned.** `password` is absent unless that account has a password, and
+- **Only the named account's own methods are returned.** `password` is absent unless that account has a password,
   `providers` lists only the providers **already linked** to it — not every provider the server offers, and not the
-  one about to be linked.
+  one about to be linked — and `passkey` asks for that account's passkeys alone, listed in `allowCredentials`.
 - **`link_provider` names the provider about to be linked**, while the link is still ahead. Say on the screen that
   signing in attaches it to the account: on a sign-in that found an existing account, nothing else tells the end-user
   why they are asked for a password after choosing the provider.
@@ -445,14 +551,18 @@ in a re-authentication:
   no "Create an account" link.
 - **`reset_password_redirect_url` is always absent.** The account is already known, so render no "Forgot your
   password?" link.
-- **`POST` refuses a different account.** Credentials that are valid for another user are rejected with a
+- **`POST` refuses a different account.** Credentials that are valid for another user, a passkey included, are
+  rejected with a
   **recoverable** **400** `flow.reauthentication.wrong_account` rather than switching the session to that user, and the
   [provider endpoints](#_3-providers-endpoints) refuse a provider identity not linked to it with
   `provider.not_linked`. Handle it like a wrong password: show the message on the same screen and
-  let the end-user retry as the account the flow is about.
+  let the end-user retry as the account the flow is about — after a passkey, with the `passkey` of a fresh `GET`, since
+  the one refused spent its challenge.
 - **An enrolled second factor is challenged again.** When the account has an MFA method enrolled, the `redirect_url`
-  returned by a successful `POST` leads to the [MFA challenge](#_4-mfa-endpoints), so the proof is at least as strong
-  as an ordinary sign-in to that account.
+  returned by a successful password `POST` leads to the [MFA challenge](#_4-mfa-endpoints), so the proof is at least as
+  strong as an ordinary sign-in to that account. A passkey passes it at once.
+- **An account with no method left fails the session.** An account with no password, no passkey offered and no enabled
+  provider linked fails it with `flow.reauthentication.no_method`.
 
 On a link a client or an administrator started, the [Confirm Endpoint](#_8-confirm-endpoint) announces the gate up
 front through `requires_reauthentication`, so a UI rendering the confirmation step can warn the end-user that a
@@ -725,11 +835,19 @@ A session reaches its second factor on one of two selection steps. The server se
 
 | Step                                                   | Flow page                      | The session stands on it when                                                                                                                                   |
 |--------------------------------------------------------|--------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [MFA enrollment selection](#mfa-enrollment-selection)  | `mfa-selection-for-enrollment` | The account has no MFA method enrolled, and it signed up in this flow, `mfa.required` is `true`, or the flow is an [MFA enrollment](/technical/api/client#start-mfa-enrollment) a client or an administrator started |
-| [MFA challenge selection](#mfa-challenge-selection)    | `mfa-selection-for-challenge`  | The account has an MFA method enrolled, once it is signed in or [re-authenticated](#re-authentication)                                                          |
+| [MFA enrollment selection](#mfa-enrollment-selection)  | `mfa-selection-for-enrollment` | The account has no MFA method enrolled, and it signed up in this flow or `mfa.required` is `true`; the flow is an [MFA enrollment](/technical/api/client#start-mfa-enrollment) a client or an administrator started, whatever the account holds; and again once a method is enrolled in the session, while another is left to offer |
+| [MFA challenge selection](#mfa-challenge-selection)    | `mfa-selection-for-challenge`  | The account has an MFA method enrolled, once it is signed in or [re-authenticated](#re-authentication) with a password, a provider or a [password reset](#_10-password-reset-endpoints) code |
 
-An account signing in with no method enrolled while `mfa.required` is `false` stands on neither: the flow goes on to the
-next step.
+An account signing in with no method enrolled while `mfa.required` is `false` stands on neither, and neither does one
+signing in with a [passkey](#passkey-sign-in), which passes the second factor itself: the flow goes on to the next
+step.
+
+An account counts as enrolled only in the methods enabled: one whose only second factor is a passkey counts as
+enrolled in none while `mfa.passkey.enabled` is `false`. Which methods the browser can use does not change it, so
+where the page said its browser [cannot use a passkey](#saying-the-browser-cannot-use-a-passkey), the selection of an
+account whose only second factor is a passkey — or of a required enrollment where passkeys are the only method enabled
+— fails the session, and the browser is sent to the [error page](#_9-error-endpoint) with
+`flow.mfa.no_method_for_browser`.
 
 #### MFA Enrollment Selection
 
@@ -741,12 +859,17 @@ next step.
 
 **Purpose**: Returns the MFA methods the end-user can enroll, or the `redirect_url` of the one method to enroll.
 
-**Routing Logic**:
+**Routing Logic**: The methods offered are those enabled that the browser can use — TOTP alone in an enrollment a
+client or an administrator started, which never offers a passkey.
 
 | The enrollment                                                                                       | Response                                                                       |
 |------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
 | Is optional: `mfa.required` is `false`, and no client or administrator started the flow              | `methods`, `skip_redirect_url` and `cancel_url`                                |
-| Is not optional                                                                                      | Only `redirect_url`, to the flow's `mfa-totp-enroll` page                     |
+| Is not optional, with one method to offer                                                            | Only `redirect_url`, to that method's enrollment page: `mfa-totp-enroll` or `mfa-passkey-enroll` |
+| Is not optional, with several                                                                        | `methods` and `cancel_url`                                                     |
+| Comes back once a method is enrolled — the **second choice**                                         | The methods not enrolled yet, `skip_redirect_url` and `cancel_url`, whatever `mfa.required` says |
+| Is optional, or the second choice, with nothing the browser can use                                  | Only `redirect_url`, to the next step: it is skipped                           |
+| Is not optional, with nothing the browser can use                                                    | The session fails: the browser is sent to the [error page](#_9-error-endpoint) with `flow.mfa.no_method_for_browser` |
 
 **Response Format**:
 
@@ -758,6 +881,10 @@ When the enrollment is optional:
     {
       "method": "totp",
       "redirect_url": "https://auth.example.com/flow/mfa/totp/enroll?state=..."
+    },
+    {
+      "method": "passkey",
+      "redirect_url": "https://auth.example.com/flow/mfa/passkey/enroll?state=..."
     }
   ],
   "skip_redirect_url": "https://auth.example.com/api/v1/flow/mfa/enrollment/skip?state=...",
@@ -765,7 +892,7 @@ When the enrollment is optional:
 }
 ```
 
-When it is not:
+When it is not, with one method to offer:
 
 ```json
 {
@@ -775,12 +902,13 @@ When it is not:
 
 **Properties**:
 
-- `redirect_url`: The page to send the browser to instead of rendering a choice: the flow's `mfa-totp-enroll` page, or
-  the step the session [stands on](#the-step-the-session-stands-on) when it is not this one. When set, every other
-  property is absent.
-- `methods`: The MFA methods the end-user can choose between. Each entry carries the method's `method` — `totp` is the
-  only one today — and the `redirect_url` of its enrollment page.
-- `skip_redirect_url`: The [MFA Skip](#mfa-skip) URL. Present only when the enrollment is optional.
+- `redirect_url`: The page to send the browser to instead of rendering a choice: the one method's enrollment page, the
+  next step when the enrollment is skipped, or the step the session [stands on](#the-step-the-session-stands-on) when
+  it is not this one. When set, every other property is absent.
+- `methods`: The MFA methods the end-user can choose between. Each entry carries the method's `method` — `totp` or
+  `passkey` — and the `redirect_url` of its enrollment page.
+- `skip_redirect_url`: The [MFA Skip](#mfa-skip) URL. Present only when the enrollment is optional, or on the second
+  choice.
 - `cancel_url`: The link leaving the flow, beside `methods` — see [Leaving the Flow](#leaving-the-flow)
 - `back_url`: The way back to the step before, beside `methods` — see [Going Back](#going-back)
 
@@ -795,12 +923,13 @@ When it is not:
 **Purpose**: Returns the MFA methods the end-user can prove themselves with, or the `redirect_url` of the one method
 they hold. The challenge cannot be skipped: the response never carries `skip_redirect_url`.
 
-**Routing Logic**:
+**Routing Logic**: The methods counted are those the account holds among the methods enabled, that the browser can use.
 
-| Methods enrolled | Response                                                     |
-|------------------|--------------------------------------------------------------|
-| One              | Only `redirect_url`, to the flow's `mfa-totp-challenge` page |
-| More than one    | `methods` and `cancel_url`                                   |
+| Methods enrolled | Response                                                                                          |
+|------------------|---------------------------------------------------------------------------------------------------|
+| None the browser can use | The session fails: the browser is sent to the [error page](#_9-error-endpoint) with `flow.mfa.no_method_for_browser` |
+| One              | Only `redirect_url`, to that method's challenge page: `mfa-totp-challenge` or `mfa-passkey-challenge` |
+| More than one    | `methods` and `cancel_url`                                                                        |
 
 **Response Format**: The same properties as the [MFA enrollment selection](#mfa-enrollment-selection), without
 `skip_redirect_url`; each entry of `methods` carries the `redirect_url` of its challenge page.
@@ -933,6 +1062,139 @@ Returns what the challenge screen shows beside the code input: the link leaving 
 A code posted while the session stands on a step the challenge is not served on is not checked, nor counted as an
 attempt: the answer is the `redirect_url` of the step the session stands on.
 
+#### Passkey Enrollment
+
+**Path**: `/api/v1/flow/mfa/passkey/enroll`
+
+**Authentication**: GET requires `?state=` query parameter; POST requires `Authorization: State <jwt>` header
+
+**Purpose**: Registers a [passkey](/functional/authentication#passkeys) as the end-user's second factor. The browser
+creates it on their device, and the end-user unlocks it to confirm.
+
+##### GET Request
+
+Returns the options creating a passkey, **or** a `redirect_url`.
+
+**Response Format**:
+
+```json
+{
+  "passkey": {
+    "rp": { "id": "example.com", "name": "auth.example.com" },
+    "user": { "id": "AZPa1b2c3d4e5f6a7b8c9d0e1f", "name": "user@example.com", "displayName": "user@example.com" },
+    "challenge": "ZW5yb2xsbWVudC1jaGFsbGVuZ2U",
+    "pubKeyCredParams": [
+      { "type": "public-key", "alg": -7 },
+      { "type": "public-key", "alg": -8 },
+      { "type": "public-key", "alg": -257 }
+    ],
+    "excludeCredentials": [],
+    "authenticatorSelection": {
+      "residentKey": "required",
+      "requireResidentKey": true,
+      "userVerification": "required"
+    },
+    "attestation": "none"
+  },
+  "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
+}
+```
+
+**Properties**:
+
+- `passkey`: The options to hand to `PublicKeyCredential.parseCreationOptionsFromJSON`, then to
+  `navigator.credentials.create`, untouched. They are spelled as the [request options](#passkey-request-options) are,
+  and ask for a discoverable passkey, unlocked by the end-user, with ES256 (`-7`), EdDSA (`-8`) or RS256 (`-257`):
+    - `rp`: This server: `id` is [`mfa.passkey.rp-id`](/technical/configuration/authorization#mfa), and `name` the host
+      of `auth.issuer`, which the device shows
+    - `user`: The account: `id` is an opaque identifier the device hands back at every sign-in, and `name` and
+      `displayName` the first value it holds among the
+      [identifier claims](/technical/configuration/authorization#auth), or its id
+    - `excludeCredentials`: The passkeys the account already holds, which the device does not create again
+- `cancel_url`: The link leaving the flow — see [Leaving the Flow](#leaving-the-flow).
+- `back_url`: The way back to the step before — see [Going Back](#going-back).
+- `redirect_url`: Set when the session [stands on a step](#the-step-the-session-stands-on) the enrollment is not served
+  on. When set, every other property is absent; follow it.
+
+A **400** `flow.passkey.disabled` answers a session still standing on this step once `mfa.passkey.enabled` is no
+longer `true`, as after a restart that turned passkeys off; a session standing elsewhere gets its `redirect_url`.
+
+##### POST Request
+
+Registers the passkey the browser created. Post what the credential's `toJSON()` returns, untouched. The example
+leaves out members `toJSON()` adds, such as `clientExtensionResults`, `response.publicKey` and
+`response.authenticatorData`, which the server ignores. Where the browser call is rejected — the end-user cancelled
+(`NotAllowedError`), or the device already holds one of `excludeCredentials` (`InvalidStateError`) — nothing is
+posted: keep the end-user on the page, free to try again, [go back](#going-back) or skip where they may.
+
+```json
+{
+  "id": "Xx1c2VyLXBhc3NrZXk",
+  "rawId": "Xx1c2VyLXBhc3NrZXk",
+  "type": "public-key",
+  "authenticatorAttachment": "platform",
+  "response": {
+    "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIi...",
+    "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YVi...",
+    "transports": ["internal", "hybrid"]
+  }
+}
+```
+
+**Response Format**: `{"redirect_url": "..."}`. A registration passes the second factor of the session too, as a
+confirmed TOTP enrollment does; the `redirect_url` may lead back to the
+[MFA enrollment selection](#mfa-enrollment-selection), offering the methods left.
+
+A registration that does not verify is refused with a recoverable **400** `flow.passkey.enrollment.invalid`, and the
+end-user stays on the page to try again: created for another domain, from a page [outside the flow](#cors), without
+user verification, with another algorithm or for another challenge, a passkey the account already holds, or a body
+missing a member, holding one not in base64url, or an `authenticatorAttachment` other than `platform` and
+`cross-platform`. Attestation is
+not verified: the server trusts no authenticator more than another. A passkey posted while the session stands on a step
+the enrollment is not served on registers nothing.
+
+#### Passkey Challenge
+
+**Path**: `/api/v1/flow/mfa/passkey`
+
+**Authentication**: GET requires `?state=` query parameter; POST requires `Authorization: State <jwt>` header
+
+**Purpose**: Passes the second factor with one of the passkeys the account holds, after a password or a provider
+sign-in.
+
+##### GET Request
+
+Returns the options asking for a passkey, **or** a `redirect_url`.
+
+```json
+{
+  "passkey": {
+    "challenge": "Y2hhbGxlbmdlLW9mLXNlc3Npb24",
+    "rpId": "example.com",
+    "allowCredentials": [
+      { "type": "public-key", "id": "Xx1c2VyLXBhc3NrZXk" }
+    ],
+    "userVerification": "required"
+  },
+  "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=..."
+}
+```
+
+- `passkey`: The [request options](#passkey-request-options), listing the account's own passkeys in `allowCredentials`.
+- `cancel_url`, `back_url` and `redirect_url`: as on the [Passkey Enrollment](#passkey-enrollment) `GET`.
+
+A **400** `flow.passkey.disabled` answers a session still standing on this step once `mfa.passkey.enabled` is no
+longer `true`, as after a restart that turned passkeys off; a session standing elsewhere gets its `redirect_url`.
+
+##### POST Request
+
+Post the credential's `toJSON()` as the [Passkey Sign-In](#passkey-sign-in) does. The answer is the `redirect_url` of
+the next step. A passkey that is not one of the account's, or does not verify — used from a page
+[outside the flow](#cors), without user verification, or for another challenge — or a body missing a member or holding
+one not in base64url, is refused with a recoverable **400**
+`flow.passkey.challenge.invalid`, and the end-user can try again. A passkey posted while the session stands on a step
+the challenge is not served on is not checked.
+
 #### MFA Skip
 
 **Path**: `/api/v1/flow/mfa/enrollment/skip`
@@ -945,11 +1207,11 @@ attempt: the answer is the `redirect_url` of the step the session stands on.
 [MFA enrollment selection](#mfa-enrollment-selection) and the browser navigates to it.
 
 **Response**: HTTP 303 redirect to the next step. It skips only while the session stands on the MFA enrollment
-selection — a step an account already enrolled in a method never stands on. There, the flow fails and the browser is
-sent to the [error page](#_9-error-endpoint) when `mfa.required` is `true`, or when the flow is an
+selection. On the second choice, offered once a method is enrolled in the session, the skip always succeeds, whatever
+`mfa.required` says. On the first choice, the flow fails and the browser is sent to the
+[error page](#_9-error-endpoint) when `mfa.required` is `true`, or when the flow is an
 [MFA enrollment](/technical/api/client#start-mfa-enrollment) a client or an administrator started. Anywhere else it
-skips nothing, and the 303 leads to the page of the step the session
-[stands on](#the-step-the-session-stands-on).
+skips nothing, and the 303 leads to the page of the step the session [stands on](#the-step-the-session-stands-on).
 
 ---
 
@@ -1719,12 +1981,20 @@ points rather than assuming the next screen.
 
 ### Recommended Implementation Steps
 
+0. **Say Whether the Browser Can Use a Passkey**, before any step's `GET`
+   ```http
+   PATCH /api/v1/flow/context
+   Authorization: State {state}
+   ```
+    - Only where it cannot: send `{"passkey": false}` — see
+      [Saying the browser cannot use a passkey](#saying-the-browser-cannot-use-a-passkey)
+
 1. **Render the Sign-In Step**
    ```http
    GET /api/v1/flow/sign-in?state={state}
    ```
     - Requires the `state` obtained from the authorize redirect
-    - Returns the sign-in config (`password`, `providers`, `sign_up_redirect_url`) **or** a `redirect_url`
+    - Returns the sign-in config (`password`, `providers`, `passkey`, `sign_up_redirect_url`) **or** a `redirect_url`
     - If `redirect_url` is set, follow it — e.g. an invitation flow sends the user to the sign-up step
     - Otherwise build the UI from the returned config and determine the available authentication methods
 
@@ -1748,7 +2018,16 @@ points rather than assuming the next screen.
    (the URL already includes the state)
    ```
 
-   **Option D - Password Reset** (when the sign-in response carries `reset_password_redirect_url`):
+   **Option D - Passkey Sign-In** (when the sign-in response carries `passkey`):
+   ```http
+   POST /api/v1/flow/sign-in/passkey
+   Authorization: State {state}
+   ```
+    - Hand `passkey` to `navigator.credentials.get` and post the credential — see
+      [Passkey Sign-In](#passkey-sign-in)
+    - The second factor is passed: the flow continues at step 4
+
+   **Option E - Password Reset** (when the sign-in response carries `reset_password_redirect_url`):
    ```http
    POST /api/v1/flow/password-reset
    POST /api/v1/flow/password-reset/validation
@@ -1766,10 +2045,12 @@ points rather than assuming the next screen.
    ```
     - When the account calls for a second factor, the step that signed it in answers the `redirect_url` of the flow's
       `mfa-selection-for-enrollment` or `mfa-selection-for-challenge` page; each calls its own route above
-    - Follow the returned `redirect_url` — it points to the TOTP enrollment or challenge page
-    - On the enrollment page: display QR code and secret from `GET /api/v1/flow/mfa/totp/enroll`, then POST the
+    - Follow the returned `redirect_url` — it points to the TOTP or passkey enrollment or challenge page
+    - On the TOTP enrollment page: display QR code and secret from `GET /api/v1/flow/mfa/totp/enroll`, then POST the
       confirmation code
-    - On the challenge page: display code input, POST to `/api/v1/flow/mfa/totp`
+    - On the TOTP challenge page: display code input, POST to `/api/v1/flow/mfa/totp`
+    - On the passkey pages: hand the `passkey` options of `GET /api/v1/flow/mfa/passkey/enroll` or
+      `GET /api/v1/flow/mfa/passkey` to the browser, then POST the credential it answers
     - If `methods` is returned: show the available methods, and a skip button when `skip_redirect_url` is present
 
 4. **Collect Additional Claims**
@@ -1906,6 +2187,9 @@ The Flow API implements two types of error handling:
 - A sign-in whose password a [password reset](/functional/authentication#resetting-a-forgotten-password) in another
   flow replaced before this one completed: `flow.authorization_flow.complete.password_replaced`, and the end-user signs
   in again with the new password
+- A sign-in whose passkey an administrator [removed](/technical/api/admin#revoke-mfa-method) before it completed:
+  `flow.authorization_flow.complete.passkey_removed`, and the end-user signs in again another way
+- A second factor the browser cannot use: `flow.mfa.no_method_for_browser` — see [MFA Endpoints](#_4-mfa-endpoints)
 - User automatically redirected to error page
 - Flow must be restarted from the beginning
 
@@ -1916,7 +2200,7 @@ The Flow API implements two types of error handling:
    the step it stands on
 2. **Check for auto-skip**: Some GET endpoints may return only `redirect_url` if the step can be skipped
 3. **Preserve state**: Attach the state token to every request your UI originates — as `?state=` query parameter for
-   GET requests, and as `Authorization: State <jwt>` header for POST requests. URLs the server returns
+   GET requests, and as `Authorization: State <jwt>` header for POST and PATCH requests. URLs the server returns
    (`redirect_url`, cross-links, provider `authorize_url`) already include the state, so follow them as-is
 4. **Handle dynamic claims**: Claims are configuration-driven; don't hardcode which claims to collect
 5. **Respect resend limits**: Honor the `resend_date` to prevent spam and improve deliverability
@@ -1928,3 +2212,6 @@ The Flow API implements two types of error handling:
    [leave the flow](#leaving-the-flow) from any page
 9. **Offer a way back**: Render a step's `back_url`, when it carries one, as a button sending a `POST` to it, so the
    end-user can [go back](#going-back) to the step before
+10. **Say what the browser cannot do**: Before drawing the first page, send `PATCH /api/v1/flow/context` with
+    `{"passkey": false}` where the browser [cannot use a passkey](#saying-the-browser-cannot-use-a-passkey), so no
+    step offers one

@@ -25,11 +25,11 @@ specification compliance details.
 Low-level endpoints for building custom authentication flows, providing fine-grained control over the authentication
 experience. All endpoints are under `/api/v1/flow/`:
 
-- **Sign-In/Sign-Up**: Password-based authentication and registration
+- **Sign-In/Sign-Up**: Password and passkey sign-in, and password registration
 - **Provider OAuth**: Third-party authentication via OAuth providers
 - **Claims Collection**: Gather additional user information
 - **Claim Validation**: Verify claims via EMAIL/SMS validation codes
-- **MFA**: TOTP enrollment, challenge, and method routing
+- **MFA**: TOTP and passkey enrollment, challenge, and method routing
 - **Cancellation**: Let the end-user abandon the flow and hand them back to the initiator
 
 The Flow API uses state-based session management and a redirect-driven pattern where each step returns a `redirect_url`

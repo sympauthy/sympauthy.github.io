@@ -95,7 +95,8 @@ its page again: the account they signed in to, the approval they gave, the secon
 reset they asked for. What that action brought into the flow goes with it — the second factor a sign-in called for,
 the [proof and the link](#linking-a-third-party-provider) a provider sign-in added when it met an existing account —
 and what the next action calls for is worked out afresh. A step the user did nothing on, such as a choice of second
-factor that was never shown because there was only one, is passed over.
+factor that was never shown because there was only one, or an optional enrollment skipped because the browser could
+use none of its methods, is passed over.
 
 Going back past a sign-up deletes the account it created, and the user can sign up again with the same identifier.
 What the user gave on the claims page stays on the account: going back to that page shows it filled in, to be
@@ -150,6 +151,10 @@ client can open the flow on it with [`prompt=create`](/functional/authentication
 **Sign in with a third-party provider** — The user is redirected to an external service (such as Google) to authenticate
 there. Once they return, the flow resumes automatically from where it left off.
 
+**Sign in with a passkey** — Where [passkeys](/functional/authentication#passkeys) are enabled, the browser offers the
+passkeys it holds for the server before anything is typed, and the user unlocks one. The passkey names the account and
+passes its second factor too, so the flow goes on past the multi-factor step.
+
 **Reset a forgotten password** — The user types their identifier, then the code emailed to their account, then a new
 password, each on a screen of its own. They are then signed in, and the flow continues as after a password sign-in. See
 [Resetting a forgotten password](/functional/authentication#resetting-a-forgotten-password).
@@ -162,21 +167,38 @@ collected next shows and changes what the account holds, so a user who has its p
 neither sees nor changes it. The server decides what happens next based on the MFA configuration, the user's
 enrollment state, and whether the account was created in this flow:
 
-- If MFA is disabled, this step is **skipped automatically**.
+- If no MFA method is enabled, or the user signed in with a [passkey](/functional/authentication#passkeys), this step is
+  **skipped automatically**.
 - If the user has already enrolled in an MFA method, they are **challenged** — regardless of whether MFA is required or
-  optional — and the challenge cannot be skipped. With exactly one method enrolled, they are **redirected directly to
-  the challenge screen** where they enter the code from their authenticator app; with more than one, a **method
-  selection screen** lets them pick which one to answer.
+  optional — and the challenge cannot be skipped. With exactly one method they can use, they are **redirected directly
+  to its challenge screen**, where they enter the code from their authenticator app or unlock their passkey; with more
+  than one, a **method selection screen** lets them pick which one to answer.
 - If MFA is required and the user has not yet enrolled, they are shown an **enrollment screen**, which cannot be
-  skipped. For TOTP, this means scanning a QR code with an authenticator app and confirming the setup by entering a
-  first valid code.
+  skipped: the one method their browser can use, or a method selection screen with no option to skip when there are
+  several. For TOTP, this means scanning a QR code with an authenticator app and confirming the setup by entering a
+  first valid code; for a passkey, creating one on their device.
 - If MFA is optional and the user has not enrolled, enrollment is offered only **right after a sign-up** — with a
   password or with a third-party provider — on a **method selection screen** with the option to skip. An existing account signing in with no method enrolled is not asked to enroll: the flow goes straight on to
   the next step. Such a user enrolls when an application or an administrator
-  [starts an enrollment on their behalf](#an-action-started-on-the-user-s-behalf).
+  [starts an enrollment on their behalf](#an-action-started-on-the-user-s-behalf), which offers TOTP alone, never a
+  passkey.
 
 As with every other step, the UI does not decide which screen to show — it follows the pointer returned by the server.
 The [Flow API](/technical/api/flow#_4-mfa-endpoints) lists which screen the server points to in each case.
+
+#### Adding a second method right after the first
+
+Right after the user enrolls one method, in the same flow, the method selection screen comes back with the methods
+they have not enrolled, and the option to skip — even when MFA is required, since the account now has a second factor.
+A user who set up an authenticator app can add a passkey there, and the other way round. A later sign-in does not
+offer it again: it only challenges the account.
+
+#### A browser that cannot use a passkey
+
+The UI [tells the server](/technical/api/flow#saying-the-browser-cannot-use-a-passkey) once per flow whether its
+browser can use a passkey, and where it cannot, the sign-in page and
+the selection screens offer none. A user whose only second factor is a passkey cannot go on in that browser, and the
+flow fails — [Authentication](/functional/authentication#a-browser-that-cannot-use-one) says what else changes.
 
 ### Collecting additional information (optional)
 
@@ -242,7 +264,8 @@ complete, why, so it can say so.
 Two actions can be started this way today: enrolling in
 [multi-factor authentication](/functional/authentication#multi-factor-authentication-mfa), and
 [linking a third-party provider](#linking-a-third-party-provider). Note that an enrollment started this way cannot be
-skipped, even when MFA is optional, unlike the enrollment offered right after a sign-up.
+skipped, even when MFA is optional, unlike the enrollment offered right after a sign-up, and that it offers TOTP alone:
+a passkey is never enrolled through it.
 
 ## Proving you still own the account
 
@@ -253,15 +276,15 @@ screen they already know, to prove they control the account.
 It looks like a sign-in, but it confirms rather than establishes — the account is named before the step runs, and the
 step cannot change it:
 
-- **Only that account's own methods are offered** — its password if it has one, and the providers already linked to it.
-  Nothing else appears.
+- **Only that account's own methods are offered** — its password if it has one, the providers already linked to it,
+  and its [passkeys](/functional/authentication#passkeys) if it holds any. Nothing else appears.
 - **There is no way to register.** The "create an account" link is absent, because creating an account would be
   answering a different question.
 - **Authenticating as a different account is refused.** Valid credentials belonging to somebody else do not switch the
   flow over to that account: they are rejected on the same screen, like a wrong password, and the user can try again as
   the right one.
 - **A second factor is asked for again** when the account has one enrolled, so the proof is at least as strong as an
-  ordinary sign-in to that account.
+  ordinary sign-in to that account. A passkey passes it at once, as it does at sign-in.
 
 Users are asked for this while they are already signed in, or just after signing in with a provider, which is
 surprising unless it is explained: an interface should say that the action ahead is one only the account holder should
@@ -326,8 +349,9 @@ completed — changes nothing about how it ended; they are only sent back. Two s
 If the user makes a mistake at any step — entering a wrong password, typing an incorrect verification code — they
 receive an error message on the same screen and can try again. The session remains active and the flow does not restart.
 
-In more serious situations (for example if the session has expired, or the password the user signed in with was
-[reset](/functional/authentication#resetting-a-forgotten-password) elsewhere before the flow completed), the user is
+In more serious situations (for example if the session has expired, the password the user signed in with was
+[reset](/functional/authentication#resetting-a-forgotten-password) elsewhere before the flow completed, or the passkey
+they signed in with was [removed](/functional/authentication#removing-a-passkey) meanwhile), the user is
 automatically redirected to an error page. The flow must then be restarted from the beginning. A session expires once
 [`auth.interactive-flow.expiration`](/technical/configuration/authorization#auth-interactive-flow) has passed since it
 started, 30 minutes by default.

@@ -75,12 +75,27 @@ This section holds configuration related to features that can be enabled or disa
 ## ```mfa```
 
 This section controls multi-factor authentication (MFA). MFA adds an extra verification step after the user has
-authenticated with their primary method (password or third-party provider).
+authenticated with their primary method (password or third-party provider). A
+[passkey](/functional/authentication#passkeys) is both a second factor and a way to sign in, so `passkey.enabled` also
+offers one on the sign-in page. The built-in interface serves every page MFA needs, so a deployment using it sets only
+the keys below; a [`flows.<id>`](#flows-id) of its own names the pages itself.
 
-| Key                | Type    | Description                                                                                                                                                                                                                                                                                             | Required<br>Default |
-|--------------------|---------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
-| ```required```     | boolean | When ```true```, every user must complete MFA before the flow can proceed. When ```false```, users may skip MFA.                                                                                                                                                                                        | YES<br>```false```  |
-| ```totp.enabled``` | boolean | Enable TOTP (Time-based One-Time Password, [RFC 6238](https://datatracker.ietf.org/doc/html/rfc6238)) as an MFA method. When `true`, the `mfa-selection-for-enrollment`, `mfa-selection-for-challenge`, `mfa-totp-enroll` and `mfa-totp-challenge` URLs of every [`flows.<id>`](#flows-id) must be set. | YES<br>```false```  |
+| Key                 | Type    | Description                                                                                                                                                                                                                                                                                                                                                                                                  | Required<br>Default             |
+|---------------------|---------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------|
+| ```passkey.enabled``` | boolean | Enable [passkeys](/functional/authentication#passkeys) as an MFA method and as a way to sign in. When `true`, the `mfa-selection-for-enrollment`, `mfa-selection-for-challenge`, `mfa-passkey-enroll` and `mfa-passkey-challenge` URLs of every [`flows.<id>`](#flows-id) must be set.                     | YES<br>```false```              |
+| ```passkey.rp-id```   | string  | The domain every passkey is created for — the WebAuthn *relying party ID* — as a bare host name with no scheme, port or path, such as `example.com`. Browsers refuse an IP address here, the default included where `urls.root` names one. A passkey is used only from a page on that domain or under it, so the `sign-in`, `mfa-passkey-enroll` and `mfa-passkey-challenge` pages of every [`flows.<id>`](#flows-id), the built-in one included, must be served from it or a subdomain of it. Must not be set while `passkey.enabled` is `false`. | NO<br>The host of [`urls.root`](/technical/configuration/#urls) |
+| ```required```        | boolean | When ```true```, every user must complete MFA before the flow can proceed. When ```false```, enrollment is offered only right after signing up, and may be skipped; an account enrolled in a method is still challenged. Cannot be `true` while neither `totp.enabled` nor `passkey.enabled` is.                                                                                                                                                                                                                       | YES<br>```false```              |
+| ```totp.enabled```    | boolean | Enable TOTP (Time-based One-Time Password, [RFC 6238](https://datatracker.ietf.org/doc/html/rfc6238)) as an MFA method. When `true`, the `mfa-selection-for-enrollment`, `mfa-selection-for-challenge`, `mfa-totp-enroll` and `mfa-totp-challenge` URLs of every [`flows.<id>`](#flows-id) must be set.                                                                                                       | YES<br>```false```              |
+
+**Example**: passkeys on the built-in interface, served from `https://auth.example.com`, with passkeys created for
+`example.com` so that they keep working if SympAuthy moves to another subdomain:
+
+```yaml
+mfa:
+  passkey:
+    enabled: true
+    rp-id: example.com
+```
 
 ## ```flows.<id>```
 
@@ -92,7 +107,8 @@ includes a complete [authentication flow](https://github.com/sympauthy/sympauthy
 The flow may be completely customized and served by a completely different server than the authorization server.
 
 > SympAuthy derives the allowed CORS origins for the Flow API (`/api/v1/flow/**`) from the URIs declared here. For each
-> URI, the origin (`scheme://host:port`) is extracted and whitelisted. Requests from any other origin are refused. See
+> URI, the origin (`scheme://host:port`) is extracted and whitelisted. Requests from any other origin get no CORS headers,
+> so the browser blocks them. See
 > the [Security](/technical/security#cors-restriction-on-the-flow-api) documentation for details.
 
 | Key                      | Type | Description                                                                                                                                                                                                       | Required<br>Default |
@@ -100,15 +116,17 @@ The flow may be completely customized and served by a completely different serve
 | ```collect-claims```     | uri  | The URL of the page where the end-user provides the claims the flow still needs ([collecting additional information](/functional/interactive_flow#collecting-additional-information-optional)). | YES |
 | ```confirm```            | uri  | The URL of the page where the end-user approves or declines an [action a client or an administrator started](/functional/interactive_flow#an-action-started-on-the-user-s-behalf) for them. | NO |
 | ```error```              | uri  | The URL where the end-user will be redirected if an error occurs during the authentication.                                                                                                                       | YES<br>/error       |
-| ```mfa-selection-for-challenge``` | uri | The URL of the page where the end-user picks the second factor answering a challenge. Required when [`mfa.totp.enabled`](#mfa) is `true`. | NO |
-| ```mfa-selection-for-enrollment``` | uri | The URL of the page where the end-user picks the second factor to enrol. Required when [`mfa.totp.enabled`](#mfa) is `true`. | NO |
+| ```mfa-passkey-challenge``` | uri | The URL of the page where the end-user answers a challenge with a passkey. Required when [`mfa.passkey.enabled`](#mfa) is `true`, and then served from the domain of [`mfa.passkey.rp-id`](#mfa) or under it. | NO |
+| ```mfa-passkey-enroll``` | uri | The URL of the page where the end-user registers a passkey. Required when [`mfa.passkey.enabled`](#mfa) is `true`, and then served from the domain of [`mfa.passkey.rp-id`](#mfa) or under it. | NO |
+| ```mfa-selection-for-challenge``` | uri | The URL of the page where the end-user picks the second factor answering a challenge. Required when [`mfa.totp.enabled`](#mfa) or [`mfa.passkey.enabled`](#mfa) is `true`. | NO |
+| ```mfa-selection-for-enrollment``` | uri | The URL of the page where the end-user picks the second factor to enrol. Required when [`mfa.totp.enabled`](#mfa) or [`mfa.passkey.enabled`](#mfa) is `true`. | NO |
 | ```mfa-totp-challenge``` | uri  | The URL of the TOTP challenge page. Required when [`mfa.totp.enabled`](#mfa) is `true`. | NO                  |
 | ```mfa-totp-enroll```    | uri  | The URL of the TOTP enrollment page. Required when [`mfa.totp.enabled`](#mfa) is `true`. | NO                  |
 | ```reset-password```     | uri  | The URL of the page where the end-user types the identifier of the account whose [password they forgot](/functional/authentication#resetting-a-forgotten-password). Named with `reset-password-choose` and `reset-password-validate`, or not at all. | NO                  |
 | ```reset-password-choose``` | uri | The URL of the page where the end-user chooses the new password of a reset. Named with `reset-password` and `reset-password-validate`, or not at all. | NO                  |
 | ```reset-password-validate``` | uri | The URL of the page where the end-user types the code a reset emailed them. Named with `reset-password` and `reset-password-choose`, or not at all. | NO                  |
 | ```root```               | uri  | The URL the flow's relative URLs are resolved against. When absent, the server's own [`urls.root`](/technical/configuration/#urls). | NO |
-| ```sign-in```            | uri  | The URL where the end-user will be enabled to sign-in using any supported methods (password or third party providers).                                                                                            | YES<br>/sign-in     |
+| ```sign-in```            | uri  | The URL where the end-user will be enabled to sign-in using any supported methods (password, third party providers or passkey). Served from the domain of [`mfa.passkey.rp-id`](#mfa) or under it when `mfa.passkey.enabled` is `true`. | YES<br>/sign-in     |
 | ```sign-up```            | uri  | The URL of the sign-up page. Required when [`sign-up-enabled`](/technical/configuration/audience) or [`invitation-enabled`](/technical/configuration/audience) is `true` on any [audience](/functional/audience). | NO                  |
 | ```type```               | string | The kind of flow: `web`. | YES |
 | ```validate-claims```    | uri  | The URL of the page where the end-user enters the code sent to [verify an email address or a phone number](/functional/interactive_flow#verifying-the-user-s-contact-details-optional). | YES |

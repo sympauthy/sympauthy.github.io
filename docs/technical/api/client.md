@@ -683,8 +683,8 @@ user, is rejected.
 
 | Error code | Description |
 |------------|-------------|
-| `client.mfa.enrollment.mfa_disabled` | This authorization server is not configured to support multi-factor authentication, so an enrollment cannot be started. Please contact the support of the application to report this issue. |
-| `client.mfa.enrollment.invalid_access_token` | The access token identifying the end-user is missing, expired, issued under a revoked [grant](/functional/grant), not associated with an end-user, or was not issued to your client. Obtain a fresh access token for the end-user and try again. |
+| `client.mfa.enrollment.mfa_disabled` | This authorization server does not offer TOTP, the only method an enrollment started by an application offers, so an enrollment cannot be started. Please contact the support of the application to report this issue. |
+| `client.mfa.enrollment.invalid_access_token` | The access token identifying the end-user is missing, expired, revoked, not associated with an end-user, not issued to your client, or issued for another audience than the one your client belongs to. Obtain a fresh access token for the end-user and try again. |
 
 A `return_uri` or `return_state` the server cannot return the end-user with is refused with **400** too: see
 [Returning to the client](#returning-to-the-client).
@@ -700,11 +700,15 @@ than issuing a `303` redirect because the caller is a client backend holding an 
 
 **Important Notes**:
 
-- The MFA-not-enabled check happens up front: if no MFA method is enabled in the server configuration
+- The enrollment offers TOTP alone, never a [passkey](/functional/authentication#passkeys): the approval proves
+  nothing about who is at the browser, and a passkey would hand them a way to sign in. Your application cannot offer
+  one at all: a passkey is registered only in the flow where an account enrolls its first second factor. A user who
+  already holds TOTP adds another authenticator app beside the first, and a code from either then passes. The check happens up front: if
+  TOTP is not enabled in the server configuration
   ([`mfa.totp.enabled`](/technical/configuration/authorization#mfa)), the endpoint fails immediately with a `400`
-  error before any enrollment session is created.
+  error before any enrollment session is created, whatever `mfa.passkey.enabled` says.
 - The flow opens with a [confirmation](/technical/api/flow#_8-confirm-endpoint), where the end-user approves the
-  enrollment, then reuses the steps of the sign-in flow — method selection, then TOTP enrollment. See
+  enrollment, then reuses the TOTP enrollment step of the sign-in flow. See
   [How an Interactive Flow Works](/functional/interactive_flow).
 - Its pages are those of the flow the [`default` client template](/technical/configuration/client#templates-clients-id)
   names as its `authorization-flow`, or the server's own pages when it names none. Your client's own
@@ -796,7 +800,7 @@ user, is rejected.
 
 | Error code | Description |
 |------------|-------------|
-| `client.providers.link.invalid_access_token` | The access token identifying the end-user is missing, expired, issued under a revoked [grant](/functional/grant), not associated with an end-user, or was not issued to your client. Obtain a fresh access token for the end-user and try again. |
+| `client.providers.link.invalid_access_token` | The access token identifying the end-user is missing, expired, revoked, not associated with an end-user, not issued to your client, or issued for another audience than the one your client belongs to. Obtain a fresh access token for the end-user and try again. |
 | `not_found` | The resource you are looking for is not available on this authorization server. |
 
 A `return_uri` or `return_state` the server cannot return the end-user with is refused with **400** too: see

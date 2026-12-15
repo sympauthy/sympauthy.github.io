@@ -121,14 +121,16 @@ For the request and response details of every operation, see the [Client API](/t
 ### Enrolling MFA on demand
 
 Normally an end-user enrolls in [multi-factor authentication](/functional/authentication#multi-factor-authentication-mfa)
-during sign-in — the first time they authenticate after MFA is enabled. A client can also let an **already-signed-in**
+right after signing up, or at their next sign-in while MFA is required. A client can also let an **already-signed-in**
 user enroll a second factor **on their own initiative** — for example, from an account-settings or security screen —
 without sending them through a full sign-in.
 
 The client asks SympAuthy to start an enrollment on behalf of one of its users and gets back a URL to send that user
-to. The user goes through the same enrollment steps as during sign-in — choosing a method, then setting up TOTP — and
-once finished, or if they decline, is redirected back to the application. An enrollment started this way cannot be
-skipped.
+to. The user goes through the same TOTP enrollment step as during sign-in, and once finished, or if they decline, is
+redirected back to the application. An enrollment started this way cannot be skipped, and offers TOTP alone; a user
+who already holds TOTP adds another authenticator app beside the first, and a code from either passes. Your application
+cannot offer a [passkey](/functional/authentication#passkeys): one is registered only in the flow where an account
+enrolls its first second factor, right after signing up or at a sign-in while MFA is required.
 
 Because the action is performed for a specific user, the client identifies **both itself and the user** when making the
 request. The address the user is returned to must be one the client declared for that purpose in its
