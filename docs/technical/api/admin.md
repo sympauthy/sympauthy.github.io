@@ -1432,6 +1432,9 @@ user has not confirmed yet is not listed.
 | `creation_date` | `date_time` | Yes | — |
 | `id` | `uuid` | — | — |
 
+`confirmed_date` is the `registered_at` of the response. `creation_date` is when a TOTP enrollment was started, before
+its first code confirmed it, and when a passkey was registered.
+
 This listing names no searchable field, so it accepts no `q`, and one sent to it is refused with
 `collection.search.unsupported`.
 
@@ -1468,7 +1471,7 @@ This listing names no searchable field, so it accepts no `q`, and one sent to it
     - `mfa_id`: Unique identifier of the MFA registration
     - `type`: Type of MFA method. Possible values: `"totp"`, `"passkey"`
     - `registered_at`: When the MFA method was registered: when the user confirmed a TOTP enrollment with a first code,
-      or registered a passkey
+      or registered a passkey. It is the only property that tells two methods of one type apart
 - `page`: Current page number
 - `size`: Number of results per page
 - `total`: Total number of MFA methods registered by the user
@@ -1489,14 +1492,15 @@ This listing names no searchable field, so it accepts no `q`, and one sent to it
 
 **Authentication**: Access token with `admin:users:write` scope
 
-**Purpose**: Revokes a specific MFA method registered by a user. The user can no longer use it as a second factor.
+**Purpose**: Revokes a specific MFA method registered by a user. The user can no longer use it as a second factor,
+nor, for a passkey, sign in with it.
 Returns 404 if no MFA registration matches the given identifier. Where `mfa.required` is `true`, a user left with no
 method enrolls a new one the next time they sign in.
 
 Revoking a [passkey](/functional/authentication#removing-a-passkey) also revokes every grant opened by signing in with
 it, as one change: each is then [listed](#list-grants) as `revoked`, with `revoked_by` `passkey_removed` and
 `revoked_by_user_id` naming the administrator, and its clients are
-[told](/functional/grant#telling-the-client) as of any revocation. A grant opened with a password or a provider, whose
+[told](/functional/grant#telling-the-client) as for any revocation. A grant opened with a password or a provider, whose
 challenge the passkey answered, is not touched. Revoking a TOTP enrollment revokes no grant.
 
 **Path Parameters**:
@@ -2907,7 +2911,7 @@ codes, each with no `value`: what went wrong is on `error_details_id` and `error
 | `confirm`                   | `action`, `initiated_by` (`client` or `admin`), `client_id` (absent where an administrator started it), `confirmed_at` |
 | `link_provider`             | `target_provider_id`, `target_subject` (absent unless only one identity at that provider may be linked), `authorizing_provider_id` |
 | `mfa_challenge`             | `mfa_passed_at`, `challengeable_methods`                                                                               |
-| `mfa_enrollment`            | `enrolled_methods`, `mfa_passed_at`, `second_choice_skipped_at`                                                        |
+| `mfa_enrollment`            | `enrolled_methods` (every method the account holds, enabled or not), `mfa_passed_at`, `second_choice_skipped_at` (when the end-user skipped the [second choice](/technical/api/flow#mfa-enrollment-selection)), `first_choice_passed_over_at` (when an optional enrollment was passed over, the browser able to use none of its methods) |
 | `passkey_challenge`         | `mfa_passed_at`                                                                                                        |
 | `passkey_enrollment`        | `mfa_passed_at`                                                                                                        |
 | `password_reset`            | `code_sent_to_user_id` (absent where no code was sent), `requested_at`                                                 |

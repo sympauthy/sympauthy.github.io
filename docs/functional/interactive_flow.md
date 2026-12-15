@@ -167,33 +167,36 @@ collected next shows and changes what the account holds, so a user who has its p
 neither sees nor changes it. The server decides what happens next based on the MFA configuration, the user's
 enrollment state, and whether the account was created in this flow:
 
-- If MFA is disabled, or the user signed in with a [passkey](/functional/authentication#passkeys), this step is
+- If no MFA method is enabled, or the user signed in with a [passkey](/functional/authentication#passkeys), this step is
   **skipped automatically**.
 - If the user has already enrolled in an MFA method, they are **challenged** — regardless of whether MFA is required or
   optional — and the challenge cannot be skipped. With exactly one method they can use, they are **redirected directly
   to its challenge screen**, where they enter the code from their authenticator app or unlock their passkey; with more
   than one, a **method selection screen** lets them pick which one to answer.
 - If MFA is required and the user has not yet enrolled, they are shown an **enrollment screen**, which cannot be
-  skipped: the one method enabled, or a method selection screen with no option to skip when there are several. For
-  TOTP, this means scanning a QR code with an authenticator app and confirming the setup by entering a first valid
-  code; for a passkey, creating one on their device.
+  skipped: the one method their browser can use, or a method selection screen with no option to skip when there are
+  several. For TOTP, this means scanning a QR code with an authenticator app and confirming the setup by entering a
+  first valid code; for a passkey, creating one on their device.
 - If MFA is optional and the user has not enrolled, enrollment is offered only **right after a sign-up** — with a
   password or with a third-party provider — on a **method selection screen** with the option to skip. An existing account signing in with no method enrolled is not asked to enroll: the flow goes straight on to
   the next step. Such a user enrolls when an application or an administrator
-  [starts an enrollment on their behalf](#an-action-started-on-the-user-s-behalf).
+  [starts an enrollment on their behalf](#an-action-started-on-the-user-s-behalf), which offers TOTP alone, never a
+  passkey.
 
 As with every other step, the UI does not decide which screen to show — it follows the pointer returned by the server.
 The [Flow API](/technical/api/flow#_4-mfa-endpoints) lists which screen the server points to in each case.
 
-#### A second factor may be enrolled twice
+#### Adding a second method right after the first
 
-Once the user has enrolled one method, the method selection screen comes back with the methods they have not enrolled,
-and the option to skip — even when MFA is required, since the account now has a second factor. A user who set up an
-authenticator app can add a passkey there, and the other way round.
+Right after the user enrolls one method, in the same flow, the method selection screen comes back with the methods
+they have not enrolled, and the option to skip — even when MFA is required, since the account now has a second factor.
+A user who set up an authenticator app can add a passkey there, and the other way round. A later sign-in does not
+offer it again: it only challenges the account.
 
 #### A browser that cannot use a passkey
 
-The UI tells the server once per flow whether its browser can use a passkey, and where it cannot, the sign-in page and
+The UI [tells the server](/technical/api/flow#saying-the-browser-cannot-use-a-passkey) once per flow whether its
+browser can use a passkey, and where it cannot, the sign-in page and
 the selection screens offer none. A user whose only second factor is a passkey cannot go on in that browser, and the
 flow fails — [Authentication](/functional/authentication#a-browser-that-cannot-use-one) says what else changes.
 

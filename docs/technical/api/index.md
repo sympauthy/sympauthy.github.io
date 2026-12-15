@@ -25,7 +25,7 @@ specification compliance details.
 Low-level endpoints for building custom authentication flows, providing fine-grained control over the authentication
 experience. All endpoints are under `/api/v1/flow/`:
 
-- **Sign-In/Sign-Up**: Password and passkey authentication, and registration
+- **Sign-In/Sign-Up**: Password and passkey sign-in, and password registration
 - **Provider OAuth**: Third-party authentication via OAuth providers
 - **Claims Collection**: Gather additional user information
 - **Claim Validation**: Verify claims via EMAIL/SMS validation codes

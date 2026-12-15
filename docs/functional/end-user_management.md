@@ -98,7 +98,7 @@ tokens expiring, leaves them as they were. A date is absent on an account that h
 ### Last authentication
 
 The last authentication is when the user last proved a credential of their account — a password checked, a
-[passkey](/functional/authentication#passkeys) verified, a third-party provider's sign-in accepted, the code of a [password reset](#forgotten-password) — in an [interactive flow](interactive_flow) that then completed. Where that
+[passkey](/functional/authentication#passkeys) signed in with, a third-party provider's sign-in accepted, the code of a [password reset](#forgotten-password) — in an [interactive flow](interactive_flow) that then completed. Where that
 flow signed the user in at an application's request, it is the
 [`auth_time`](/functional/tokens#when-the-user-authenticated) of the tokens it led to.
 

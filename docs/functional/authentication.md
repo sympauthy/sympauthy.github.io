@@ -72,7 +72,8 @@ Elsewhere the sign-in page is shown and nothing is refused. A user arriving with
 
 An end-user proves their identity with a password or through a third-party provider, either of which may be followed
 by a [second factor](#multi-factor-authentication-mfa). Where the deployment enables them, they may also sign in with a
-[passkey](#passkeys), which is a credential and a second factor at once:
+[passkey](#passkeys), a key their phone or computer keeps and unlocks with a fingerprint, their face or a PIN, which
+proves who they are and stands for their second factor at once.
 
 #### Identifier and password
 
@@ -184,8 +185,9 @@ Google — while using the same email address for both.
 When account merging is enabled, a sign-in with a provider that asserts the identifier claim values of an existing
 account — its email address — leads to that account rather than to a new one, once the user has proved it is theirs.
 Instead of being signed in, they are shown the sign-in page of that account, naming the provider about to be attached:
-it offers only the account's own methods, its password and the providers already linked to it, with no way to register
-or to reset a password, and asks for its second factor if one is enrolled. Once signed in, they go through the provider
+it offers only the account's own methods, its password, the providers already linked to it and its passkeys, with no
+way to register or to reset a password, and asks for its second factor if one is enrolled, unless the user signed in
+with a passkey. Once signed in, they go through the provider
 a second time and it is [linked](#linking-a-provider-to-an-existing-account) to the account; the sign-in then carries on
 as that account, and from then on either method reaches it. Signing in is the approval: a user who does not want the
 provider attached leaves the flow instead. On the second trip the provider must return the identity they first signed
@@ -303,9 +305,9 @@ configuration keys control MFA behavior:
   an MFA method must complete it.
 
 A user who has not enrolled goes through an **enrollment**: at their next sign-in when MFA is required, and only right
-after signing up when it is optional. Where more than one method is enabled, or the enrollment may be skipped, they pick
-one on a selection screen first, then set it up. Once they have set one up, the selection screen comes back with the
-methods left, and they may skip it even when MFA is required, since the account now has a second factor. On subsequent
+after signing up when it is optional. Where more than one method their browser can use is enabled, or the enrollment
+may be skipped, they pick one on a selection screen first, then set it up. Once they have set one up, the selection
+screen comes back right away, in the same flow, with the methods left, and they may skip it even when MFA is required, since the account now has a second factor. On subsequent
 sign-ins, they are presented with a **challenge**, which they answer with any method they hold.
 
 Enrollment does not have to wait for the user's next sign-in. An application can start one on its own from an
@@ -313,8 +315,9 @@ account-settings or security screen ([Client API](/technical/api/client#start-mf
 administrator ([Admin API](/technical/api/admin#start-mfa-enrollment)). The user is sent to an
 [interactive flow](/functional/interactive_flow#an-action-started-on-the-user-s-behalf) that asks them to approve the
 action and then walks them through the TOTP enrollment screen. An enrollment started this way cannot be skipped, and
-offers TOTP alone, never a passkey: the approval proves nothing about who is at the browser, and a passkey would hand
-them a way to sign in. It cannot be started while TOTP is disabled.
+offers TOTP alone, never a passkey: the link may be opened by someone other than the user, and while a TOTP they set up
+is useless to them without the password, a passkey would let them sign in on its own. It cannot be started while TOTP
+is disabled.
 
 For a step-by-step description of how MFA fits into the authentication flow, see
 [How an Interactive Flow Works](interactive_flow). Refer to the
@@ -334,7 +337,7 @@ fingerprint, their face or a PIN. It follows the [WebAuthn](https://www.w3.org/T
 implement: the device proves it holds the passkey without the secret ever leaving it, so there is nothing to type,
 phish or leak from SympAuthy's database.
 
-A passkey serves twice:
+A passkey is both a second factor and a way to sign in:
 
 - **As a second factor.** After a password or a provider sign-in, the user answers the challenge by unlocking a passkey
   of their account instead of typing a TOTP code.
@@ -343,39 +346,57 @@ A passkey serves twice:
   once — the device held, and the fingerprint, face or PIN unlocking it — so no challenge follows, even where the
   account also holds TOTP and MFA is required.
 
-A user registers a passkey where a second factor is enrolled: right after signing up, or at a sign-in where MFA is
-required and the account has none. No account is created with a passkey alone, and a user cannot list or remove their
-own passkeys: an administrator removes one through the [Admin API](/technical/api/admin#revoke-mfa-method).
+A user registers a passkey only in the flow where their account enrolls its first second factor — right after
+signing up, or at a sign-in where MFA is required and the account has none — either as that factor, or on the
+selection screen that comes back once the first one is set up. An account that already holds a second factor cannot
+add a passkey, so an account holds at most one, and one signing in while MFA is optional is never offered one. Turning
+passkeys on for an existing deployment therefore reaches new accounts, and accounts with no second factor while MFA is
+required. No account is created with a passkey alone, and a user cannot list or remove their own passkeys: an
+administrator removes one through the [Admin API](/technical/api/admin#revoke-mfa-method).
 
 ##### The domain a passkey belongs to
 
 A passkey is created for one domain, [`mfa.passkey.rp-id`](/technical/configuration/authorization#mfa) — by default the
-host SympAuthy is served from — and the browser offers it only on a page of that domain or of a subdomain of it. Every
-page a passkey is used on, the sign-in page included, must therefore be served from there, and SympAuthy refuses to
-start otherwise. A passkey registered through one flow signs in through any other.
+host of [`urls.root`](/technical/configuration/#urls) — and the browser offers it only on a page of that domain or of a
+subdomain of it. Every page a passkey is used on, the sign-in page included, must therefore be served from there, and
+SympAuthy refuses to start otherwise. A passkey registered on the pages of one
+[configured flow](/technical/configuration/authorization#flows-id) signs in on the pages of any other. Browsers use
+passkeys only on `https://` pages and on `localhost`, and never for an IP address in place of a domain.
 
-Changing the domain leaves every passkey already registered unusable, as the browser no longer offers them. Turning
-passkeys off keeps them but accepts none: an account whose only second factor is a passkey then counts as enrolled in
-none. Turning passkeys back on makes every one usable again.
+Changing the domain leaves every passkey already registered unusable, as the browser no longer offers them. While
+`rp-id` is not set, moving SympAuthy to another host in `urls.root` changes it too: setting `rp-id` to the parent
+domain, such as `example.com`, before passkeys are registered keeps them across such a move and shares them between
+`login.example.com` and `auth.example.com`. An account whose only second factor is a passkey still counts as enrolled
+in it, so after a change it is asked for a passkey no browser offers, and the user cannot sign in until an
+administrator [removes it](#removing-a-passkey).
+
+Turning passkeys off keeps them but accepts none: an account whose only second factor is a passkey then counts as
+enrolled in none, so it signs in with its password alone while MFA is optional, and is asked to enroll another factor
+at its next sign-in while MFA is required. Turning passkeys back on makes every one usable again.
 
 ##### A browser that cannot use one
 
-Some browsers cannot use a passkey. The authentication interface tells SympAuthy so once per flow, and the browser is
-then offered none: the sign-in page offers no passkey, and the selection screens list none. What the account holds is
+Some browsers cannot use a passkey. The sign-in pages
+[tell SympAuthy so](/technical/api/flow#saying-the-browser-cannot-use-a-passkey) once per flow, and the browser is then
+offered none: the sign-in page offers no passkey, and the selection screens list none. What the account holds is
 unchanged, since the user may use their passkey from another device:
 
 - an account whose only second factor is a passkey cannot pass its challenge in that browser, and the flow fails,
   asking the user to try again from another browser or device;
 - an enrollment MFA requires, where passkeys are the only method enabled, fails the same way;
-- an optional enrollment with nothing left to offer is skipped, as if the user had skipped it.
+- an optional enrollment with nothing left to offer is skipped, as if the user had skipped it;
+- proving an account again before a provider is linked to it, as [account merging](#account-merging) asks, fails
+  where the account has no password and no provider linked to it, its passkey being its only way in.
 
 ##### Removing a passkey
 
 An administrator removes a passkey — a lost phone, a stolen security key — through the
 [Admin API](/technical/api/admin#revoke-mfa-method). Removing it also revokes every
 [grant](/functional/grant#what-takes-a-grant-out-of-service) opened by signing in with it, which signs the user out of
-the applications it reached, so that whoever holds the device loses them too. A grant opened with a password, whose
-challenge the passkey answered, is not touched.
+the applications it reached, so that whoever holds the device loses them too. A grant opened with a password or a
+provider, whose challenge the passkey answered, is not touched: whoever holds the device still lacks the password.
+Where the password may be known too, revoke the user's grants through the
+[Admin API](/technical/api/admin#revoke-grants) as well.
 
 ## Service account authentication
 

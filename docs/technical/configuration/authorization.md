@@ -77,14 +77,25 @@ This section holds configuration related to features that can be enabled or disa
 This section controls multi-factor authentication (MFA). MFA adds an extra verification step after the user has
 authenticated with their primary method (password or third-party provider). A
 [passkey](/functional/authentication#passkeys) is both a second factor and a way to sign in, so `passkey.enabled` also
-offers one on the sign-in page.
+offers one on the sign-in page. The built-in interface serves every page MFA needs, so a deployment using it sets only
+the keys below; a [`flows.<id>`](#flows-id) of its own names the pages itself.
 
 | Key                 | Type    | Description                                                                                                                                                                                                                                                                                                                                                                                                  | Required<br>Default             |
 |---------------------|---------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------|
 | ```passkey.enabled``` | boolean | Enable [passkeys](/functional/authentication#passkeys) as an MFA method and as a way to sign in. When `true`, the `mfa-selection-for-enrollment`, `mfa-selection-for-challenge`, `mfa-passkey-enroll` and `mfa-passkey-challenge` URLs of every [`flows.<id>`](#flows-id) must be set.                     | YES<br>```false```              |
-| ```passkey.rp-id```   | string  | The domain every passkey is created for, as a bare host name with no scheme, port or path, such as `example.com`. A passkey is used only from a page on that domain or under it, so the `sign-in`, `mfa-passkey-enroll` and `mfa-passkey-challenge` pages of every [`flows.<id>`](#flows-id), the built-in one included, must be served from it or a subdomain of it. Must not be set while `passkey.enabled` is `false`. | NO<br>The host of [`urls.root`](/technical/configuration/#urls) |
-| ```required```        | boolean | When ```true```, every user must complete MFA before the flow can proceed. When ```false```, users may skip MFA. Cannot be `true` while neither `totp.enabled` nor `passkey.enabled` is.                                                                                                                                                                                                                       | YES<br>```false```              |
+| ```passkey.rp-id```   | string  | The domain every passkey is created for — the WebAuthn *relying party ID* — as a bare host name with no scheme, port or path, such as `example.com`. Browsers refuse an IP address here, the default included where `urls.root` names one. A passkey is used only from a page on that domain or under it, so the `sign-in`, `mfa-passkey-enroll` and `mfa-passkey-challenge` pages of every [`flows.<id>`](#flows-id), the built-in one included, must be served from it or a subdomain of it. Must not be set while `passkey.enabled` is `false`. | NO<br>The host of [`urls.root`](/technical/configuration/#urls) |
+| ```required```        | boolean | When ```true```, every user must complete MFA before the flow can proceed. When ```false```, enrollment is offered only right after signing up, and may be skipped; an account enrolled in a method is still challenged. Cannot be `true` while neither `totp.enabled` nor `passkey.enabled` is.                                                                                                                                                                                                                       | YES<br>```false```              |
 | ```totp.enabled```    | boolean | Enable TOTP (Time-based One-Time Password, [RFC 6238](https://datatracker.ietf.org/doc/html/rfc6238)) as an MFA method. When `true`, the `mfa-selection-for-enrollment`, `mfa-selection-for-challenge`, `mfa-totp-enroll` and `mfa-totp-challenge` URLs of every [`flows.<id>`](#flows-id) must be set.                                                                                                       | YES<br>```false```              |
+
+**Example**: passkeys on the built-in interface, served from `https://auth.example.com`, with passkeys created for
+`example.com` so that they keep working if SympAuthy moves to another subdomain:
+
+```yaml
+mfa:
+  passkey:
+    enabled: true
+    rp-id: example.com
+```
 
 ## ```flows.<id>```
 
@@ -96,7 +107,8 @@ includes a complete [authentication flow](https://github.com/sympauthy/sympauthy
 The flow may be completely customized and served by a completely different server than the authorization server.
 
 > SympAuthy derives the allowed CORS origins for the Flow API (`/api/v1/flow/**`) from the URIs declared here. For each
-> URI, the origin (`scheme://host:port`) is extracted and whitelisted. Requests from any other origin are refused. See
+> URI, the origin (`scheme://host:port`) is extracted and whitelisted. Requests from any other origin get no CORS headers,
+> so the browser blocks them. See
 > the [Security](/technical/security#cors-restriction-on-the-flow-api) documentation for details.
 
 | Key                      | Type | Description                                                                                                                                                                                                       | Required<br>Default |
