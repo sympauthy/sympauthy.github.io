@@ -227,6 +227,26 @@ sign-in must assert every identifier claim to find the account it belongs to: a 
 return one — an OAuth 2 provider with no [`user-info.paths`](/technical/configuration/provider#user-info-keys) entry
 for it, or an OpenID Connect provider not asking for the scope that returns it — stops the server from starting.
 
+##### Reading what a provider asserts
+
+A provider that answers with an ID token, as an OpenID Connect provider does, has its claims read from that token.
+One that answers without is asked its userinfo endpoint, and each claim is read from the member its
+[`user-info.paths`](/technical/configuration/provider#user-info-keys) entry names. Both are read the same way:
+
+| The provider sends                                                    | The claim                                                            |
+|-----------------------------------------------------------------------|----------------------------------------------------------------------|
+| nothing, or `null`                                                    | is empty, as [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html#UserInfoResponse) has a provider leave out a claim it does not return |
+| a string, a number or a boolean, for a claim holding text             | holds it as text, so `sub: $.id` works against a numeric `id`        |
+| a list or an object, for a claim holding text                         | is empty                                                             |
+| anything but a JSON boolean for `email_verified` or `phone_number_verified`, the string `"true"` included | is empty                 |
+| anything but an ISO 8601 date for `birthdate`                         | is empty                                                             |
+| anything but a JSON number of seconds since the epoch for `updated_at`, as [§5.1](https://openid.net/specs/openid-connect-core-1_0.html#StandardClaims) defines it | is empty |
+| nothing a path ending in a function, such as `max()` or `first()`, can compute from | is empty                               |
+
+An empty `sub` leaves SympAuthy with nobody to sign in: the sign-in is refused with
+`provider.user_info.missing_subject`, and the user is sent to the flow's
+[error page](/technical/api/flow#_9-error-endpoint).
+
 ### Resetting a forgotten password
 
 A user who forgot their password can reset it from the sign-in page, without leaving the application that sent them
