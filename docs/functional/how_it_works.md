@@ -70,9 +70,10 @@ When several clients belong to the same logical application — for example, a w
 service for the same product — they can be grouped into an **[audience](audience)**. Every client belongs to exactly
 one audience.
 
-Audiences matter because they define the boundary for [consent](consent). When a user authorizes one client in an
-audience, that consent applies to all clients in the same audience — the user is never asked to approve the same
-permissions twice. Audiences also determine the `aud` claim in the [access tokens](tokens#access-token) that
+Audiences matter because they define the boundary for [consent](consent). When a user authorizes one of the
+audience's own applications, that consent applies to all of them — the user is never asked to approve the same
+permissions twice. An outside application the audience lets in, a
+[third-party client](client#first-party-and-third-party-clients), is consented to on its own. Audiences also determine the `aud` claim in the [access tokens](tokens#access-token) that
 SympAuthy issues.
 
 ```
@@ -105,7 +106,7 @@ resource.
 
 When scopes are granted to a client on behalf of a user, SympAuthy records that relationship as a
 **[consent](consent)**. A consent captures which scopes a given user has authorized for a given
-**[audience](audience)**. All clients in the same audience share this consent.
+**[audience](audience)**'s own applications, which all share it, or for one outside application alone.
 
 This allows a client to know which users it serves, and gives administrators and users visibility into which
 applications have access to their data.
@@ -114,11 +115,11 @@ applications have access to their data.
 
 | Concept                                                      | What it means in plain terms                                                                                                          |
 |--------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
-| [Audience](/functional/audience)                             | A grouping of clients representing a logical application. Clients in the same audience share consents                                 |
+| [Audience](/functional/audience)                             | A grouping of clients representing a logical application. Its own (first-party) clients share consents                                |
 | [Authorization server](#the-three-actors)                    | SympAuthy itself — the service that authenticates users and issues tokens                                                             |
 | [Claim](/functional/claims)                                  | A piece of information about the user (name, email, role…)                                                                            |
 | [Client](/functional/client)                                 | An application that uses SympAuthy for its login                                                                                      |
-| [Consent](/functional/consent)                               | The record that a user has authorized an audience to access specific scopes                                                           |
+| [Consent](/functional/consent)                               | The record that a user has authorized an audience's own clients, or one outside client, to access specific scopes                    |
 | [End-user](#the-three-actors)                                | A person signing into a client application                                                                                            |
 | [Grant](/functional/grant)                                   | The record of what a client was allowed. Every token is issued under one, and revoking it signs the user out of that client           |
 | [Provider](/functional/authentication#third-party-providers) | A trusted third-party service (e.g. Google) that can authenticate a user on SympAuthy's behalf                                        |

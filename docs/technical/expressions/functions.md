@@ -142,8 +142,9 @@ SCOPE_IS_CONSENTED("<scope>")
 
 Returns a **boolean**: `true` when the end-user [consented](/functional/consent) to that
 [consentable scope](/functional/scope#consentable-scope), for the audience the read or write is for. On the
-[Client API](/technical/api/client), it answers from the consent the end-user recorded for the client's
-audience.
+[Client API](/technical/api/client), it answers from the [consent the client acts
+under](/functional/consent#who-shares-a-consent): the end-user's consent for the client's audience when the client is
+first-party, their consent to the client itself when it is third-party.
 
 ```yaml
 acl:

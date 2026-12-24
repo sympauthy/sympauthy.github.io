@@ -47,7 +47,7 @@ grant only the minimum necessary privileges.
 |-----------------------------|----------------------------------------------------------------------------|
 | `admin:config:read`         | List and view configuration resources (audiences, clients, claims, scopes) |
 | `admin:consent:read`        | View consents                                                              |
-| `admin:consent:write`       | Revoke consents, and with each the user's grants for its audience          |
+| `admin:consent:write`       | Revoke consents, and with each the grants opened under it                  |
 | `admin:grants:read`         | List and view [grants](/functional/grant)                                  |
 | `admin:grants:write`        | Revoke [grants](/functional/grant)                                         |
 | `admin:interactive-flow-sessions:read` | Read the [interactive flow](/functional/interactive_flow) sessions currently in flight, and the places each one was driven from |
@@ -361,6 +361,7 @@ The scopes, grant types, flow and webhook of a client are on [Get Client Details
   "client_id": "my-app",
   "display_name": "My App",
   "type": "public",
+  "kind": "first_party",
   "audience_id": "my-audience",
   "allowed_grant_types": [
     "authorization_code",
@@ -427,6 +428,9 @@ The scopes, grant types, flow and webhook of a client are on [Get Client Details
 - `type`: Type of the client as defined by
   the [OAuth 2.1 specification](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1-12#section-2.1). Possible
   values: `"public"` | `"confidential"`
+- `kind`: Whose [consent](/functional/consent#who-shares-a-consent) the client acts under, as its
+  [`kind`](/technical/configuration/client#clients-id) declares it. Possible values: `"first_party"`, sharing the
+  consent of its audience's first-party clients | `"third_party"`, consented to on its own and always asked
 - `audience_id`: The [audience](/functional/audience) the client belongs to
 - `allowed_grant_types`: Grant types the client may use: `authorization_code`, `refresh_token`, `client_credentials`
   and `urn:ietf:params:oauth:grant-type:token-exchange`
@@ -767,7 +771,8 @@ Endpoints for viewing configured [audiences](/functional/audience). Since audien
   "audiences": [
     {
       "audience_id": "my-app",
-      "token_audience": "my-app"
+      "token_audience": "my-app",
+      "first_party_consent": "automatic"
     }
   ],
   "page": 0,
@@ -781,6 +786,10 @@ Endpoints for viewing configured [audiences](/functional/audience). Since audien
 - `audiences`: Array of audience records
     - `audience_id`: Unique identifier of the audience, as defined in the [configuration](/technical/configuration/audience)
     - `token_audience`: Value used as the [`aud`](https://datatracker.ietf.org/doc/html/rfc7519#section-4.1.3) claim in access and refresh tokens issued for clients belonging to this audience. Defaults to the audience identifier when not explicitly configured
+    - `first_party_consent`: How the [consent](/functional/consent) the audience's first-party clients share is
+      obtained, as its [`first-party-consent`](/technical/configuration/audience#audiences-id) declares it.
+      Possible values: `"automatic"`, without a page | `"prompted"`, on the
+      [consent page](/functional/consent#the-consent-page). A third-party client's consent is always asked
 - `page`: Current page number
 - `size`: Number of results per page
 - `total`: Total number of audiences
@@ -814,7 +823,8 @@ Endpoints for viewing configured [audiences](/functional/audience). Since audien
 ```json
 {
   "audience_id": "my-app",
-  "token_audience": "my-app"
+  "token_audience": "my-app",
+  "first_party_consent": "automatic"
 }
 ```
 
@@ -828,6 +838,10 @@ Endpoints for viewing configured [audiences](/functional/audience). Since audien
 
 - `audience_id`: Unique identifier of the audience, as defined in the [configuration](/technical/configuration/audience)
 - `token_audience`: Value used as the [`aud`](https://datatracker.ietf.org/doc/html/rfc7519#section-4.1.3) claim in access and refresh tokens issued for clients belonging to this audience. Defaults to the audience identifier when not explicitly configured
+- `first_party_consent`: How the [consent](/functional/consent) the audience's first-party clients share is
+  obtained, as its [`first-party-consent`](/technical/configuration/audience#audiences-id) declares it. Possible
+  values: `"automatic"`, without a page | `"prompted"`, on the [consent page](/functional/consent#the-consent-page).
+  A third-party client's consent is always asked
 
 **Use Cases**:
 
@@ -1845,7 +1859,9 @@ and `admin:consent:write` for modifications.
 
 **Authentication**: Access token with `admin:consent:read` scope
 
-**Purpose**: Retrieves all active consents granted by a specific user, grouped by [audience](/functional/audience).
+**Purpose**: Retrieves all active consents granted by a specific user: the one each [audience](/functional/audience)'s
+first-party clients share, and the one each [third-party client](/functional/client#first-party-and-third-party-clients)
+holds on its own — see [who shares a consent](/functional/consent#who-shares-a-consent).
 
 **Path Parameters**:
 
@@ -1877,6 +1893,7 @@ identifier and sorts by it, and still offers a client the configuration no longe
 {
   "consents": [
     {
+      "consent_id": "7b1e4c2a-3f5d-4e8a-9c6b-1d2e3f4a5b6c",
       "audience_id": "my-app",
       "prompted_by_client": {
         "id": "my-web-app",
@@ -1886,17 +1903,29 @@ identifier and sorts by it, and still offers a client the configuration no longe
         "profile",
         "email"
       ],
-      "consented_at": "2026-01-15T14:30:00"
+      "user_consented_scopes": [],
+      "consented_at": "2026-01-15T14:30:00",
+      "updated_at": "2026-01-15T14:30:00"
     },
     {
-      "audience_id": "backoffice",
+      "consent_id": "c4d5e6f7-8a9b-4c0d-9e1f-2a3b4c5d6e7f",
+      "client": {
+        "id": "partner-app",
+        "display_name": "Partner App"
+      },
+      "audience_id": "my-app",
       "prompted_by_client": {
-        "id": "backoffice-app"
+        "id": "partner-app",
+        "display_name": "Partner App"
       },
       "scopes": [
         "email"
       ],
-      "consented_at": "2026-02-20T09:15:30"
+      "user_consented_scopes": [
+        "email"
+      ],
+      "consented_at": "2026-02-20T09:15:30",
+      "updated_at": "2026-02-20T09:15:30"
     }
   ],
   "page": 0,
@@ -1908,13 +1937,23 @@ identifier and sorts by it, and still offers a client the configuration no longe
 **Properties**:
 
 - `consents`: Array of active consent records
-    - `audience_id`: Identifier of the [audience](/functional/audience) that received consent
+    - `consent_id`: Identifier of the consent, kept while it is active; [Revoke User Consent](#revoke-user-consent)
+      takes it
+    - `client`: The third-party client the consent was given to, as its `id` and `display_name` — the latter absent
+      when the configuration gives none, or no longer declares the client. Absent for the consent an audience's
+      first-party clients share
+    - `audience_id`: Identifier of the [audience](/functional/audience) the consent was given in
     - `prompted_by_client`: The client whose authorization last updated the consent (kept for audit), as its `id` and
       the `display_name` the [configuration](/technical/configuration/client) gives it — absent when it gives none, or
-      no longer declares the client. It records who asked, and decides nothing about which of the audience's clients
-      act under the consent
-    - `scopes`: List of scopes the user has consented to for this audience
-    - `consented_at`: When consent was granted
+      no longer declares the client. It records who asked, and decides nothing about which clients act under the
+      consent
+    - `scopes`: List of scopes the user has consented to
+    - `user_consented_scopes`: The scopes among `scopes` the user accepted on the
+      [consent page](/functional/consent#the-consent-page). The others were consented automatically, and the user is
+      asked for them wherever the consent page is shown
+    - `consented_at`: When the consent was first given. It never moves while the consent is active
+    - `updated_at`: When a sign-in last added a scope to the consent, or the user accepted on the page one held
+      automatically
 - `page`: Current page number
 - `size`: Current page size
 - `total`: Total number of active consents for this user
@@ -1929,20 +1968,22 @@ identifier and sorts by it, and still offers a client the configuration no longe
 
 #### Revoke User Consent
 
-**Path**: `/api/v1/admin/users/{user_id}/consents/{audience_id}`
+**Path**: `/api/v1/admin/users/{user_id}/consents/{consent_id}`
 
 **Method**: DELETE
 
 **Authentication**: Access token with `admin:consent:write` scope
 
-**Purpose**: Revokes the active consent granted by a user to a specific [audience](/functional/audience). All clients
-in the audience will no longer be able to access the user's data until the user re-authorizes. Returns 404 if no
-active consent exists for the user and audience pair.
+**Purpose**: Revokes an active consent of a user — the one an [audience](/functional/audience)'s first-party clients
+share, or one given to a [third-party client](/functional/client#first-party-and-third-party-clients). The clients
+acting under it can no longer access the user's data until the user authorizes again. Answers `404` `not_found` when
+the user holds no active consent identified by `consent_id`: none has that identifier, it is another user's, or it was
+already revoked.
 
 **Path Parameters**:
 
 - `user_id`: Unique identifier of the user
-- `audience_id`: Identifier of the audience whose consent should be revoked
+- `consent_id`: Identifier of the consent, as [List User Consents](#list-user-consents) answers it
 
 **Response Format**:
 
@@ -1954,15 +1995,17 @@ When a consent is revoked through this endpoint:
 
 1. The consent is marked as revoked — the consent's own `revoked_by` is `admin` — with the administrator's
    identifier.
-2. Every [live](/functional/grant#where-a-grant-stands) [grant](/functional/grant) the user holds for that audience is
-   revoked at the same instant, whichever of the audience's clients it was opened for — and with it every token issued
-   under it, access, ID and refresh alike. Each is refused on the next request rather than lasting until it expires,
+2. Every [live](/functional/grant#where-a-grant-stands) [grant](/functional/grant) opened under that consent is
+   revoked at the same instant — for an audience's consent, whichever of its first-party clients it was opened for; for
+   a third-party client's, that client's alone — and with it every token issued under it, access, ID and refresh alike. Each is refused on the next request rather than lasting until it expires,
    and each of those grants is then [listed](#list-grants) as `revoked`, the grant's `revoked_by` set to
-   `consent_revoked`. A grant already revoked, expired or lapsed is left as it was.
+   `consent_revoked`. A grant already revoked, expired or lapsed is left as it was, and so is a grant opened under
+   another consent of the user.
 3. An authorization code not yet exchanged is reached with its grant too, so a sign-in completed just before the
    revocation cannot be turned into tokens afterwards.
-4. As a safety net, subsequent token refresh attempts also verify that a valid consent exists — so even if a refresh
-   token was missed, it cannot be used.
+4. As a safety net, a refresh checks that the consent its grant was opened under is still active, and is refused with
+   `invalid_grant` (`grant.consent_revoked`) otherwise — whatever the client's
+   [`kind`](/technical/configuration/client#clients-id) is declared to be since.
 
 A grant obtained through [delegation](/functional/delegation) is the one exception: it rests on the
 [act-as rules](/functional/delegation#act-as-rules), not on a consent, so its token is left in service and the acting
@@ -2185,8 +2228,9 @@ A grant already collected is answered `not_found` too.
       [`grant-unhandled-scopes`](/technical/configuration/authorization#features), granted at least one
     - `webhook`: the [authorization webhook](/technical/authorization_webhook) granted at least one
 - `consented_at`, `consented_by`: When the end-user [consented](/functional/consent) to the scopes in
-  `consented_scopes`, and how. This server records `auto` on every grant today, whether the end-user saw the consent
-  step or not; `user`, for a consent given on that step, is reserved and not written yet
+  `consented_scopes`, and how: `user` where every consentable scope the grant was opened with was accepted on the
+  [consent page](/functional/consent#the-consent-page) — in this sign-in or an earlier one — and `auto` otherwise, a
+  grant opened with no consentable scope included
 - `authenticated_at`: When the end-user authenticated in the flow that opened the grant — the `auth_time` every token
   under it states
 - `requested_claims`: The claims the `claims` parameter of the authorization request asked for, under `id_token` and
@@ -2667,7 +2711,7 @@ it stands on, the account it identified, and the place it was last driven from.
 | `session_date` | `date_time` | Yes | — |
 | `signed_up` | `boolean` — whether the account was created during this session | Yes | — |
 | `status` | `enum` — `ongoing`, `completed`, `cancelled`, `failed`, `expired` | Yes | — |
-| `step` | `enum` — `confirm`, `sign_in`, `sign_up`, `claims`, `claims_validation`, `mfa_enrollment`, `totp_enrollment`, `passkey_enrollment`, `mfa_challenge`, `totp_challenge`, `passkey_challenge`, `reauthentication`, `link_provider`, `password_reset`, `password_reset_validation`, `password_reset_choice` — every step the session carries | — | — |
+| `step` | `enum` — `confirm`, `sign_in`, `sign_up`, `consent`, `claims`, `claims_validation`, `mfa_enrollment`, `totp_enrollment`, `passkey_enrollment`, `mfa_challenge`, `totp_challenge`, `passkey_challenge`, `reauthentication`, `link_provider`, `password_reset`, `password_reset_validation`, `password_reset_choice` — every step the session carries | — | — |
 | `user` | `uuid` — the account the session identified | — | — |
 | `user_agent` | `string` — every user agent the session was driven with | — | Yes |
 
@@ -2884,8 +2928,8 @@ passed and was sent back to is `current` again, not `completed`: a required clai
 page sends them back to the claims.
 
 The list grows while the session runs, as the [interactive flow](/functional/interactive_flow#types-and-steps) adds
-steps: an authorization starts with `sign_in` — `sign_up` where an invitation brought the person — then `claims` and
-`claims_validation`, and gains the second factor right after the sign-in or sign-up once the account calls for one.
+steps: an authorization starts with `sign_in` — `sign_up` where an invitation brought the person — then `consent`,
+`claims` and `claims_validation`, and gains the second factor right after the sign-in or sign-up once the account calls for one.
 
 Each `debug` entry, of the session's and of a step's alike, carries:
 
@@ -2909,6 +2953,7 @@ codes, each with no `value`: what went wrong is on `error_details_id` and `error
 | `claims`                    | `missing_claims`: the identifier claims and required claims holding no value, then the claims the [invitation](/functional/invitation#proposing-a-pre-assigned-value) proposes that the person has not answered |
 | `claims_validation`         | `validation_media`: the media a code must still be validated through, such as `email`                                  |
 | `confirm`                   | `action`, `initiated_by` (`client` or `admin`), `client_id` (absent where an administrator started it), `confirmed_at` |
+| `consent`                   | `accepted_scopes`, `accepted_at`: what the person accepted on the [consent page](/functional/consent#the-consent-page), and when — absent until they accept |
 | `link_provider`             | `target_provider_id`, `target_subject` (absent unless only one identity at that provider may be linked), `authorizing_provider_id` |
 | `mfa_challenge`             | `mfa_passed_at`, `challengeable_methods`                                                                               |
 | `mfa_enrollment`            | `enrolled_methods` (every method the account holds, enabled or not), `mfa_passed_at`, `second_choice_skipped_at` (when the end-user skipped the [second choice](/technical/api/flow#mfa-enrollment-selection)), `first_choice_passed_over_at` (when an optional enrollment was passed over, the browser able to use none of its methods) |

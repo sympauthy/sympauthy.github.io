@@ -144,11 +144,15 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 
 > `prompt` is **partially** supported, answered without a session kept between authorizations: `none` is answered
 > `login_required` (and `invalid_request` beside another value), `login` and `select_account` are met by every
-> authorization, and `create` opens on the sign-up page. `prompt_values_supported` lists `none`, `login`,
-> `select_account` and `create`. Two departures:
-> - `consent`, which Core asks a server to answer by asking for consent again, and any value not listed are
->   **ignored**, where Prompt Create section 4.1 has a server refuse an unlisted value with `invalid_request`: there is
->   no page asking for consent again, and clients already send it.
+> authorization, `consent` shows the [consent page](/functional/consent#prompt-consent) with every consentable scope
+> requested, and `create` opens on the sign-up page. `prompt_values_supported` lists `none`, `login`,
+> `select_account`, `consent` and `create`. Three departures:
+> - A value not listed is **ignored**, where Prompt Create section 4.1 has a server refuse an unlisted value with
+>   `invalid_request`.
+> - `consent` asking a consentable scope where the client's flow declares no consent page is answered
+>   `consent_required` through the flow's error page — leaving it hands the end-user back to the client with the error
+>   and its `state` — rather than at once at the `redirect_uri`. `none` is answered `login_required` before consent is
+>   reached, so it is never answered `consent_required`.
 > - `create` is listed for the whole server, but served only where the client's audience lets anyone sign up and its
 >   flow offers a way to; elsewhere the sign-in page is shown and nothing is refused. Ask the deployment's operator
 >   before showing a "Sign up" button that relies on it.
@@ -187,7 +191,9 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 > - A stream is declared in the configuration, on a [receiver](/functional/client#receivers) the client references,
 >   at most one per client, with the client's id as its `stream_id`. Creating, updating, replacing, deleting a stream and
 >   changing its status are answered `403`, and the subject endpoints are not served: a stream reports every end-user
->   who consented to its client's [audience](/functional/audience), and its status is always `enabled`.
+>   holding the [consent](/functional/consent#who-shares-a-consent) its client acts under — its
+>   [audience](/functional/audience)'s for a first-party client, its own for a third-party client — and its status is
+>   always `enabled`.
 > - The stream endpoints take the client's own `client_credentials` token carrying `ssf:stream:read`, not a credential
 >   of the risk platform's: whoever reads a stream authenticates as its client.
 > - `auth.issuer` must have no path: the metadata is served at `/.well-known/ssf-configuration` alone, never at the

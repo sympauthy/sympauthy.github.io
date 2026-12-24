@@ -48,8 +48,9 @@ receives.
 
 ## Startup behavior
 
-For each configured invitation, SympAuthy checks whether **any user holds an active (non-revoked) consent for a
-client in the configured audience**:
+For each configured invitation, SympAuthy checks whether **any user holds an active (non-revoked) consent for the
+configured audience** — the one its [first-party clients](/functional/client#first-party-and-third-party-clients)
+share; a consent given only to a third-party client does not count:
 
 - **No active consent**: the invitation is created. If `url-template` is set, the resulting URL is logged to
   stdout; otherwise the raw token is logged.
@@ -74,8 +75,8 @@ invitations:
     note: Initial backoffice invitation
 ```
 
-This bootstrap invitation allows the first person to self-register. Once a user has consented to any `backoffice`
-client, subsequent restarts skip the invitation.
+This bootstrap invitation allows the first person to self-register. Once a user has consented to any first-party
+`backoffice` client, subsequent restarts skip the invitation.
 
 The `admin` [environment](/technical/configuration/environments) ships its own `first-admin` invitation for the
 `admin` audience, pre-assigning `is_sympauthy_admin: "true"`, the claim that grants the administration scopes. Give

@@ -110,7 +110,8 @@ that keeps its user signed in longer asks for `offline_access`**; the shipped `d
 The scope is always [served](#where-a-scope-is-exposed), with or without `openid`. It is granted whenever the
 authorization asks for it and the client's `allowed-scopes` permits it, never by a rule or a
 [webhook](/functional/user_authorization#delegating-to-a-third-party-through-webhook), and without asking the
-end-user, as section 11 allows where the deployment permits offline access; a `prompt=consent` beside it is ignored.
+end-user, as section 11 allows where the deployment permits offline access: the
+[consent page](/functional/consent#the-consent-page) never lists it, even under `prompt=consent`.
 The client reads whether it holds a refresh token from the response's `refresh_token`, not from `scope`: the
 conditions below are checked again when it exchanges its code.
 
