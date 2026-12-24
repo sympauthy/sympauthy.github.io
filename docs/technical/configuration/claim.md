@@ -269,7 +269,8 @@ rather than inheriting a flag it never asked for.
 
 ## Startup refusals
 
-A declaration that cannot mean anything refuses the server at startup, naming the claim and the key. The
+A declaration that cannot mean anything is refused at startup, naming the claim and the key, and leaves the server
+[unready](/technical/monitoring/conditions#on-health). The
 deployment is told in the file it owns, rather than by a client's error log once a write has failed in
 production. Each refusal reads the claim with its [template](#templates-claims-id) applied, so a key the template
 sets is refused like one written on the claim. The refusal names the claim and the key even when the template

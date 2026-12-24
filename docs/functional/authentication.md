@@ -225,7 +225,45 @@ identifier claim — the common case — avoids the question entirely.
 With [account merging](#account-merging) enabled, the server checks what it can of this when it starts, since a provider
 sign-in must assert every identifier claim to find the account it belongs to: a provider configured with no way to
 return one — an OAuth 2 provider with no [`user-info.paths`](/technical/configuration/provider#user-info-keys) entry
-for it, or an OpenID Connect provider not asking for the scope that returns it — stops the server from starting.
+for it, or an OpenID Connect provider not asking for the scope that returns it — is refused at startup, leaving the
+server [unready](/technical/monitoring/conditions#on-health).
+
+##### Reading what a provider asserts
+
+A provider that answers with an ID token — a signed statement about the user it hands over at sign-in — has its claims
+read from that token. That holds for an OAuth 2 provider too: its ID token is then read without checking its
+signature, and its [`user-info.paths`](/technical/configuration/provider#user-info-keys) are not read. An OAuth 2
+provider that answers without one is asked its [`user-info.url`](/technical/configuration/provider#user-info-keys),
+and each claim is read from the field of that JSON answer its `user-info.paths` entry points to. An OpenID Connect
+provider never is: one answering without an ID token is refused with `provider.user_info.not_configured`.
+
+Both are read the same way:
+
+| The provider sends                                                                                      | The claim                                                       |
+|---------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|
+| nothing, or `null`                                                                                      | is left empty: the provider did not assert it                   |
+| for `email_verified` or `phone_number_verified`, anything but a JSON boolean, the string `"true"` included | is left empty                                                |
+| for `birthdate`, anything but a date written `YYYY-MM-DD`, the year alone [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html#StandardClaims) allows included | is left empty |
+| for `updated_at`, anything but a JSON number of seconds since 1 January 1970 UTC, as OpenID Connect Core defines it | is left empty                                       |
+| for any other claim, a string, a number or a boolean                                                    | holds it as text, so a `sub: $.id` path works against a numeric `id` |
+| for any other claim, a list or an object                                                                | is left empty                                                   |
+
+An ID token's `street_address`, `locality`, `region`, `postal_code` and `country` are read from its `address`
+object. A `user-info.paths` entry ending in a function, such as `first()`, that finds nothing to compute from —
+`first()` on an empty list — leaves its claim empty.
+
+A claim left empty is one the provider did not assert. An empty [identifier claim](/functional/claims#identifier-claims)
+refuses a sign-up through the provider, as [above](#a-provider-that-asserts-only-some-identifier-claims); any other is
+left out. A provider's `email_verified` and `phone_number_verified` are read, but do not mark the user's email address
+or phone number verified.
+
+The provider's `sub` is the identifier it knows the user by, which SympAuthy recognises them by on every later sign-in
+through it — not the `sub` of the tokens SympAuthy issues. Going through the provider is refused when no `sub` can be
+read from what it sends: from an OpenID Connect provider's ID token missing one, or holding a list or an object there,
+with `provider.openid_connect.invalid_id_token`, and otherwise with `provider.user_info.missing_subject`. The user is
+sent to the flow's [error page](/technical/api/flow#_9-error-endpoint); an application that sent them through an
+authorization request receives `access_denied` once they [leave it](/technical/api/flow#_7-cancel-endpoint). Trying
+again fails the same way until the provider sends a `sub`, or the deployment's `user-info.paths.sub` points to one.
 
 ### Resetting a forgotten password
 
@@ -359,7 +397,7 @@ administrator removes one through the [Admin API](/technical/api/admin#revoke-mf
 A passkey is created for one domain, [`mfa.passkey.rp-id`](/technical/configuration/authorization#mfa) — by default the
 host of [`urls.root`](/technical/configuration/#urls) — and the browser offers it only on a page of that domain or of a
 subdomain of it. Every page a passkey is used on, the sign-in page included, must therefore be served from there, and
-SympAuthy refuses to start otherwise. A passkey registered on the pages of one
+a configuration that does otherwise is refused at startup, leaving the server [unready](/technical/monitoring/conditions#on-health). A passkey registered on the pages of one
 [configured flow](/technical/configuration/authorization#flows-id) signs in on the pages of any other. Browsers use
 passkeys only on `https://` pages and on `localhost`, and never for an IP address in place of a domain.
 

@@ -88,7 +88,8 @@ come with their type; a claim of your own declares one in its [`type`](/technica
 Spaces around a text value are removed before it is checked, and a blank one clears the claim. A date, a time
 zone or a language is shared by everyone who has it, so only the types a person is known by can be an
 [identifier claim](#identifier-claims): naming any other in
-[`auth.identifier-claims`](/technical/configuration/authorization#auth) stops the server from starting.
+[`auth.identifier-claims`](/technical/configuration/authorization#auth) is refused at startup, leaving the server
+[unready](/technical/monitoring/conditions#on-health).
 
 ### A document as a claim
 
