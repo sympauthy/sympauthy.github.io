@@ -91,8 +91,8 @@ typed there is not checked, a code is not sent.
 ### Going back to the step before
 
 Most pages offer the user a way back to the step before. Going back undoes what they did on that step, and shows them
-its page again: the account they signed in to, the approval they gave, the second factor they passed, the password
-reset they asked for. What that action brought into the flow goes with it — the second factor a sign-in called for,
+its page again: the account they signed in to, the approval they gave, the second factor they passed, the scopes they
+accepted on the consent page, the password reset they asked for. What that action brought into the flow goes with it — the second factor a sign-in called for,
 the [proof and the link](#linking-a-third-party-provider) a provider sign-in added when it met an existing account —
 and what the next action calls for is worked out afresh. A step the user did nothing on, such as a choice of second
 factor that was never shown because there was only one, or an optional enrollment skipped because the browser could
@@ -208,7 +208,9 @@ accepts all of it or leaves the flow, which sends them back to the application w
 
 The page is shown only where the user [is asked](/functional/consent#when-the-end-user-is-asked) — always for a
 [third-party](/functional/client#first-party-and-third-party-clients) application, and for one of the deployment's own
-where its audience asks — and lists only what they have not accepted before. Otherwise this step is skipped.
+where its audience asks — and lists only what they have not accepted before. An application asking with
+[`prompt=consent`](/functional/consent#prompt-consent) is shown it whatever its kind, with everything it asks for.
+Otherwise this step is skipped.
 
 ### Collecting additional information (optional)
 

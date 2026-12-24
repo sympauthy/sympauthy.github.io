@@ -23,8 +23,9 @@ A grant holds what every token under it has in common:
 - The **[scopes](/functional/scope)** — the [consentable](/functional/scope#consentable-scope) ones the end-user
   consented to, the [grantable](/functional/scope#grantable-scope) ones granted to them, and the
   [client scopes](/functional/scope#client-scope) — and when and how each set was obtained.
-- The **[consent](/functional/consent)** it was opened under — the audience's for a first-party client, the client's
-  own for a third-party one — which it keeps even when the client is later declared the other kind.
+- The **[consent](/functional/consent)** it was opened under — the audience's for a
+  [first-party](/functional/client#first-party-and-third-party-clients) client, the client's own for a third-party
+  one — which it keeps even when the client is later declared the other kind.
 - **When the end-user authenticated**, which every token under the grant states as
   [`auth_time`](/functional/tokens#when-the-user-authenticated) — absent from a `client_credentials` grant, which no
   person is behind, and from a [token exchange](/functional/delegation) — a client obtaining a token to act as a person

@@ -2004,7 +2004,7 @@ When a consent is revoked through this endpoint:
 3. An authorization code not yet exchanged is reached with its grant too, so a sign-in completed just before the
    revocation cannot be turned into tokens afterwards.
 4. As a safety net, a refresh checks that the consent its grant was opened under is still active, and is refused with
-   `invalid_grant` (`grant.consent_revoked`) otherwise — whatever the client's
+   `invalid_grant` otherwise — whatever the client's
    [`kind`](/technical/configuration/client#clients-id) is declared to be since.
 
 A grant obtained through [delegation](/functional/delegation) is the one exception: it rests on the

@@ -146,7 +146,7 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 > `login_required` (and `invalid_request` beside another value), `login` and `select_account` are met by every
 > authorization, `consent` shows the [consent page](/functional/consent#prompt-consent) with every consentable scope
 > requested, and `create` opens on the sign-up page. `prompt_values_supported` lists `none`, `login`,
-> `select_account`, `consent` and `create`. Three departures:
+> `select_account`, `consent` and `create`. Where it departs:
 > - A value not listed is **ignored**, where Prompt Create section 4.1 has a server refuse an unlisted value with
 >   `invalid_request`.
 > - `consent` asking a consentable scope where the client's flow declares no consent page is answered

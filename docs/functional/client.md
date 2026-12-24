@@ -55,6 +55,8 @@ Each client must be registered in SympAuthy before it can authenticate users. Re
   and administrators read beside the client id. One name for every language, as a product's name is not translated.
   A client without one is shown by its client id.
 - **audience**: The [audience](/functional/audience) this client belongs to. Set explicitly or inherited from a client template.
+- **kind**: Whether the client is [first-party or third-party](#first-party-and-third-party-clients). Set on the
+  client itself; no template sets it.
 - **public** *(optional)*: Set to `true` to declare the client as a public client. Defaults to `false`.
 - **client secret**: A secret shared only between SympAuthy and the client, used to verify the authenticity of authentication requests. Required for confidential clients; omitted for public clients.
 - **allowed redirect URIs**: The list of URIs the client is allowed to redirect end-users to after authentication. At least one URI must be configured.

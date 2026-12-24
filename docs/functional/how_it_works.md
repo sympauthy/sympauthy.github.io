@@ -73,7 +73,7 @@ one audience.
 Audiences matter because they define the boundary for [consent](consent). When a user authorizes one of the
 audience's own applications, that consent applies to all of them — the user is never asked to approve the same
 permissions twice. An outside application the audience lets in, a
-[third-party client](client#first-party-and-third-party-clients), is consented to on its own. Audiences also determine the `aud` claim in the [access tokens](tokens#access-token) that
+[third-party client](/functional/client#first-party-and-third-party-clients), is consented to on its own. Audiences also determine the `aud` claim in the [access tokens](tokens#access-token) that
 SympAuthy issues.
 
 ```

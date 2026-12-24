@@ -141,8 +141,7 @@ SCOPE_IS_CONSENTED("<scope>")
 ```
 
 Returns a **boolean**: `true` when the end-user [consented](/functional/consent) to that
-[consentable scope](/functional/scope#consentable-scope), for the audience the read or write is for. On the
-[Client API](/technical/api/client), it answers from the [consent the client acts
+[consentable scope](/functional/scope#consentable-scope). A client's doors answer from the [consent the client acts
 under](/functional/consent#who-shares-a-consent): the end-user's consent for the client's audience when the client is
 first-party, their consent to the client itself when it is third-party.
 
@@ -156,8 +155,8 @@ acl:
 | ```collected-in-flow```  | the scopes consented to in the flow      |
 | ```readable-by-person``` | the scopes consented to for the audience |
 | ```writable-by-person``` | the scopes consented to for the audience |
-| ```readable-by-client``` | the scopes consented to for the audience |
-| ```writable-by-client``` | the scopes consented to for the audience |
+| ```readable-by-client``` | the scopes of the consent the client acts under |
+| ```writable-by-client``` | the scopes of the consent the client acts under |
 
 ## ```SCOPE_IS_GRANTED```
 

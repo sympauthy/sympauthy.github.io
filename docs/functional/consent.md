@@ -4,7 +4,7 @@ A **consent** is the record that an end-user agreed to share some of their infor
 [consentable scopes](/functional/scope#consentable-scope) — their profile, their email address, their phone number —
 they allowed it to read. An end-user gives it while signing in through a [client](/functional/client), either on a
 **consent page** listing what the application asks for, or automatically, without a page, when the application is one
-of the deployment's own. Every client reading the end-user's information afterwards reads it under that consent, and
+of the deployment's own and the deployment chose not to ask. Every client reading the end-user's information afterwards reads it under that consent, and
 revoking the consent takes the access away.
 
 This page covers:
@@ -40,6 +40,10 @@ outside party the audience lets in:
 
 An end-user therefore holds at most one active consent for an audience, and beside it at most one for each of the
 audience's third-party clients.
+
+Every completed sign-in records the consent its client acts under, even one asking no consentable scope: a client
+asking only `openid` leaves a consent holding no scope. That is what lists the end-user among the client's users on the
+[Client API](/technical/api/client), and what a refresh of its grant checks.
 
 ```
                          ┌─ Web app (first-party) ─────┐
