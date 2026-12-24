@@ -125,7 +125,7 @@ A refresh token needs [`auth.token.refresh-enabled`](/technical/configuration/au
 | `refresh-enabled` is `false`                                                              | the scope **dropped**: left out of the scopes granted and of `scope`, no refresh token, the rest served |
 | the client is not allowed `refresh_token`, and neither it nor its template sets `allowed-scopes` | the scope dropped, as above                                                                     |
 | the `allowed-scopes` the client uses does not list `offline_access`                       | the request refused with `invalid_scope`                                                              |
-| the client is not allowed `refresh_token`, and the `allowed-scopes` or `default-scopes` it uses lists `offline_access` | nothing: the server refuses to start                                    |
+| the client is not allowed `refresh_token`, and the `allowed-scopes` or `default-scopes` it uses lists `offline_access` | nothing: the configuration is refused at startup, leaving the server [unready](/technical/monitoring/conditions#on-health) |
 
 Dropping, which [RFC 6749 section 3.3](https://datatracker.ietf.org/doc/html/rfc6749#section-3.3) allows, leaves an
 authorization that asked for `offline_access` alone with no scope, which under the default
