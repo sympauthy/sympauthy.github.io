@@ -10,9 +10,12 @@ carrying admin scopes, and the *first* admin user can only be created by redeemi
 `withAdmin()` enables the `admin` environment, which ships everything needed except a flow-driveable
 client: the Admin API/UI, an `admin` audience, the `is_sympauthy_admin` claim, a scope-granting rule,
 and a `first-admin` bootstrap invitation. `withAdminClient(registry, scopes…)` adds a public client
-bound to the `admin` audience, stating `kind: first-party`, and wired to the interactive-flow mock
-frontend (and requests those same scopes). Request the [admin scopes](/technical/api/admin) the endpoints you call need: the example
-below lists users with `admin:users:read`, while
+bound to the `admin` audience and wired to the interactive-flow mock frontend (and requests those same
+scopes). It states `kind: first-party`, a
+[first-party client](/functional/client#first-party-and-third-party-clients) of an audience that
+consents automatically, so its runs reach no consent page and need no consent handler. Request the
+[admin scopes](/technical/api/admin) the endpoints you call need: the example below lists users with
+`admin:users:read`, while
 [starting an MFA enrollment](/testcontainers/server_initiated_flows#the-admin-initiated-enrollment)
 needs `admin:users:write`.
 
@@ -55,7 +58,7 @@ try (InteractiveFlowRegistry registry = InteractiveFlowRegistry.forClient(Client
 ```
 
 ::: tip
-The token is only logged while no user has yet consented for the audience, so read it on a fresh
+The token is only logged while no user has yet [consented](/functional/consent) for the audience, so read it on a fresh
 container. [Invitation](/testcontainers/invitation) covers the log forms it reads and how to
 declare your own invitation for other audiences.
 :::
