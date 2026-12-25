@@ -210,7 +210,7 @@ Endpoints for listing users and viewing their authorization status. Requires the
 
 **Authentication**: Access token with `users:read` scope
 
-**Purpose**: Retrieves a paginated list of all end-users who have consented to share scopes with the [audience](/functional/audience) the requesting client belongs to.
+**Purpose**: Retrieves a paginated list of all end-users holding the [consent](/functional/consent#who-shares-a-consent) the requesting client acts under: the one they gave the [audience](/functional/audience) the client belongs to, for a [first-party client](/functional/client#first-party-and-third-party-clients), or the one they gave the client itself, for a third-party client.
 
 **Query Parameters**:
 
@@ -304,8 +304,8 @@ It orders on nothing and searches nothing, so a `sort` or a `q` sent to it is re
         - `provider_id`: Identifier of the external provider (e.g. `"discord"`, `"google"`)
         - `subject`: The user's unique identifier at the provider
         - `linked_at`: When the provider was linked
-    - `consented_scopes`: List of OAuth scopes the user has consented to share with this audience
-    - `consented_at`: When consent was given
+    - `consented_scopes`: List of OAuth scopes in the consent the client acts under
+    - `consented_at`: When that consent was first given
 - `page`: Current page number
 - `size`: Number of results per page
 - `total`: Total number of users with consented scopes
@@ -374,14 +374,14 @@ It orders on nothing and searches nothing, so a `sort` or a `q` sent to it is re
     - `provider_id`: Identifier of the external provider (e.g. `"discord"`, `"google"`)
     - `subject`: The user's unique identifier at the provider
     - `linked_at`: When the provider was linked
-- `consented_scopes`: List of OAuth scopes the user has consented to share with this audience
-- `consented_at`: When consent was given
+- `consented_scopes`: List of OAuth scopes in the consent the client acts under
+- `consented_at`: When that consent was first given
 
 **Use Cases**:
 
 - Check authorization status for a specific user
 - Verify which scopes a user has consented to
-- Determine when a user authorized the audience
+- Determine when a user first consented
 
 ---
 
@@ -392,9 +392,11 @@ decided by each claim's [ACL](/functional/claim_access), not by a scope of the e
 `users:claims:write` matter only where a claim's [door](/functional/claim_access#doors) asks for them, as the shipped
 `application` [template](/technical/configuration/claim#templates-claims-id)'s doors do.
 
-Both endpoints answer `not_found` for a user with no active [consent](/functional/consent) for the client's
-[audience](/functional/audience) — one that never consented, or whose consent was revoked — exactly as for a user that
-does not exist. For a user who consented, the ACL decides which of their claims the client reads and writes.
+Both endpoints answer `not_found` for a user who does not hold the active [consent](/functional/consent) the client
+acts under — its [audience](/functional/audience)'s for a
+[first-party client](/functional/client#first-party-and-third-party-clients), its own for a third-party client — one
+that never consented, or whose consent was revoked, exactly as for a user that does not exist. A user who consented
+only to the audience's own applications is not found by a third-party client, and the other way round. For a user who consented, the ACL decides which of their claims the client reads and writes.
 
 #### Get User Claims
 
@@ -453,7 +455,7 @@ for its audience:
     - A claim is included when its `readable-by-client` expression is true for the client — for instance
       when the end-user consented to the scope it names, or when the client holds the client scope it names
     - When a door's expression calls [`SCOPE_IS_CONSENTED`](/technical/expressions/functions#scope-is-consented),
-      it is answered from the consent the end-user recorded for the client's audience
+      it is answered from the consent the client acts under
     - A [`json`](/technical/configuration/claim#claims-id-type) claim's value is an object, as it was written —
       `preferences` above — and every other claim's value is a string, a number or a boolean
     - Only claim values are returned. The verification status of a claim — `email_verified` beside `email`, for

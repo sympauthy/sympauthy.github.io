@@ -130,8 +130,9 @@ open is refused by name with `user.invalid_claim`, and an identifier claim with 
 
 A client is let through `readable-by-client` and `writable-by-client` by the end-user's consent, by its own
 client scopes, by who it is, or by any combination the expression writes. On the
-[Client API](/technical/api/client), `SCOPE_IS_CONSENTED` answers from the consent the end-user recorded for
-the client's audience. The shipped [`application` template](/technical/configuration/claim#templates-claims-id)
+[Client API](/technical/api/client), `SCOPE_IS_CONSENTED` answers from the consent the client acts under: the one
+the end-user gave its audience for a [first-party client](/functional/client#first-party-and-third-party-clients), the
+one they gave the client itself for a third-party client. The shipped [`application` template](/technical/configuration/claim#templates-claims-id)
 opens both doors to `users:claims:read` and `users:claims:write`, whatever the end-user consented to, which is
 what a value a backend answers for needs. The shipped `personal` template opens no door, and each shipped
 claim opens its read doors under the scope the specification puts it in — never a client write.

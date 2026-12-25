@@ -170,9 +170,11 @@ The primary use case is bootstrapping the first administrator. When the `admin`
 `invitation-enabled: true` by default. A bootstrap invitation in the configuration allows the first admin to
 self-register without any manual database intervention.
 
-On startup, SympAuthy checks whether any user holds an active (non-revoked) [consent](/functional/consent) for a
-[client](/functional/client) in the invitation's audience. If none does, the invitation is created and its token is logged to stdout. If at least one active consent
-exists, the bootstrap invitation is skipped — it is no longer needed. Each restart generates a new token and revokes
+On startup, SympAuthy checks whether any user holds an active (non-revoked) [consent](/functional/consent) for the
+invitation's audience — the one its [first-party clients](/functional/client#first-party-and-third-party-clients)
+share; a consent given only to a third-party client of the audience does not count. If none does, the invitation is
+created and its token is logged to stdout. If at least one such consent exists, the bootstrap invitation is skipped —
+it is no longer needed. Each restart generates a new token and revokes
 any previous pending bootstrap invitation.
 
 ## Token security

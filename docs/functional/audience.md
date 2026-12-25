@@ -1,8 +1,8 @@
 # Audience
 
 An **audience** is a grouping boundary for [clients](/functional/client). Every client belongs to exactly one
-audience. An audience represents a logical application — or a set of related services — that shares the same pool of
-end-user [consents](/functional/consent).
+audience. An audience represents a logical application — or a set of related services — whose own applications share
+the same pool of end-user [consents](/functional/consent).
 
 ## Why audiences exist
 
@@ -10,9 +10,10 @@ When multiple clients serve the same logical application — for example, a web 
 product — it makes sense for them to share end-user consent. Without audiences, each client would require its own
 consent, forcing users to approve the same permissions separately for each client.
 
-Audiences solve this by grouping clients together. When a user consents to scopes through any client in an audience,
-that consent covers all clients in the same audience. The user is never asked to re-approve scopes they have already
-granted to another client in the same audience.
+Audiences solve this by grouping clients together. When a user consents to scopes through any of the audience's
+[first-party clients](/functional/client#first-party-and-third-party-clients), that consent covers all of them. The
+user is never asked to re-approve scopes they have already granted to another of the audience's own applications. A
+third-party client of the audience — an outside party it lets in — is consented to on its own.
 
 Audiences also determine the `aud` claim in [access tokens](/functional/tokens#access-token), ensuring that tokens
 issued for clients in the same audience carry the same audience identifier.
@@ -25,15 +26,31 @@ issued for clients in the same audience carry the same audience identifier.
 
 ## How audiences affect consent
 
-[Consent](/functional/consent) is recorded per user and audience — not per user and client. This has two consequences:
+The [consent](/functional/consent) of an audience's first-party clients is recorded per user and audience — not per
+user and client. This has two consequences:
 
-- **Shared consent**: when a user authorizes one client in an audience, the consent applies to all clients in that
-  audience. Any other client in the same audience can access the consented scopes without prompting the user again.
-- **Scope merging**: if the user later authorizes another client in the same audience that requests additional scopes,
-  the new scopes are merged into the existing consent. Previously consented scopes are preserved — they are never
-  replaced.
+- **Shared consent**: when a user authorizes one first-party client in an audience, the consent applies to all
+  first-party clients in that audience. Any other of them can access the consented scopes without prompting the user
+  again.
+- **Scope merging**: if the user later authorizes another first-party client in the same audience that requests
+  additional scopes, the new scopes are merged into the existing consent. Previously consented scopes are preserved —
+  they are never replaced.
 
-A single end-user can have at most one active consent per audience at any given time.
+A single end-user can have at most one active consent per audience at any given time, and beside it one for each
+third-party client of the audience they consented to.
+
+### Asking for the first-party consent
+
+Each audience decides whether its first-party consent is asked, with `first-party-consent`:
+
+- **`automatic`** — the scopes are consented without a page. Suited to an audience whose clients are all the
+  deployment's own applications, where asking the end-user changes nothing they decide.
+- **`prompted`** — the end-user is shown the [consent page](/functional/consent#the-consent-page) for the scopes they
+  have not accepted there yet.
+
+The setting is the audience's rather than each client's because the consent is: with one consent shared by every
+first-party client, a client that asks would be answered by another that did not. A third-party client's consent is
+always asked, whatever the setting says.
 
 ## Audience-scoped resources
 

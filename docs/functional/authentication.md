@@ -45,10 +45,14 @@ follows:
 | `create`                    | The user is shown the sign-up page rather than the sign-in page, where it offers a way to sign up — see [below](#sending-the-user-to-sign-up).             |
 | `login`, `select_account`   | Nothing more: every authorization already signs the user in anew, with whichever account they choose.                                                      |
 | `none`                      | The user is sent straight back to the application with the error `login_required`, since nobody can be signed in without showing a page.                  |
-| `consent`, any other value  | Ignored. SympAuthy has no page asking the user's [consent](/functional/consent) again, so `consent` changes nothing.                                         |
+| `consent`                   | After signing in, the user is shown the [consent page](/functional/consent#prompt-consent) with every consentable scope requested, those already accepted included. |
+| any other value             | Ignored.                                                                                                                                                   |
 
 `none` beside any other value is refused with `invalid_request`. Both errors reach the client's `redirect_uri` with
-its `state`, as any refused authorization does, unless the client or the `redirect_uri` itself was refused. A client
+its `state`, as any refused authorization does, unless the client or the `redirect_uri` itself was refused.
+`consent` asking a consentable scope where the client's flow declares no consent page is refused with
+`consent_required`: the user is shown the error page, and leaving it sends them back to the client with that error and
+its `state`. A client
 wanting to renew its tokens without showing a page uses a [refresh token](/functional/scope#offline-access) instead,
 and otherwise sends the user through an ordinary authorization.
 

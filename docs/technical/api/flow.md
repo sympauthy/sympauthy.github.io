@@ -254,7 +254,7 @@ as it was given, with the `Authorization: State` header, and follow the `redirec
 [Back Endpoint](#_11-back-endpoint) answers.
 
 `back_url` is carried by the sign-in, the MFA enrollment and challenge selections, the TOTP and passkey enrollments and
-challenges, the claims, the claims validation and the three password reset steps. It is absent where there is no step to go back to:
+challenges, the consent, the claims, the claims validation and the three password reset steps. It is absent where there is no step to go back to:
 the first step of the session, a sign-in or a password reset reached by a link from the page before, and a step after
 a change to the account, such as an MFA method enrolled or a provider linked. Like every other field, it is also absent
 beside a `redirect_url`.
@@ -1956,13 +1956,118 @@ with, whose `page` query parameter names the step it was issued on.
   [MFA enrollment selection](#mfa-enrollment-selection), it is that step, and nothing is undone
 
 What is undone is the account the end-user signed in to, the confirmation they approved, the second factor they
-passed, or the password reset they asked for, with what it brought in behind it. Going back past a sign-up deletes the
+passed, the scopes they accepted on the consent page, or the password reset they asked for, with what it brought in
+behind it. Going back past a sign-up deletes the
 account it created. The claims the end-user submitted stay on the account, and the claims step is shown with them
 until it is submitted again.
 
 Where the step `page` names no longer offers a way back — the session has moved on since, from another tab or an
 earlier `POST` — or `page` is absent or names no step, nothing is undone, and `redirect_url` leads to the step the session
 stands on. A session that has ended is answered as by every other step's `POST`.
+
+---
+
+### 12. Consent Endpoint
+
+**Base Path**: `/api/v1/flow/consent`
+
+**Purpose**: Drives the [consent page](/functional/consent#the-consent-page) of a sign-in, where the end-user accepts
+the [consentable scopes](/functional/scope#consentable-scope) the client asks for. The step comes after the sign-in and
+the second factor, and before the [claims](#_5-claims-endpoint). It is shown only where the end-user
+[is asked](/functional/consent#when-the-end-user-is-asked); elsewhere the session never stands on it. Its page is the
+flow's [`consent`](/technical/configuration/authorization#flows-id) URL.
+
+The end-user **accepts** every scope listed by calling `POST`, or **declines** by following the step's `cancel_url` —
+see [Leaving the Flow](#leaving-the-flow). There is no accepting some scopes and not others.
+
+#### GET Request
+
+**Path**: `/api/v1/flow/consent`
+
+**Method**: GET
+
+**Authentication**: Requires `?state=` query parameter
+
+**Purpose**: Returns the scopes the UI asks the end-user to accept, or a `redirect_url` to continue the flow when there
+is nothing to ask. Which client asks is read from the [session context](#session-context).
+
+**Response Format**:
+
+Consent required:
+
+```json
+{
+  "scopes": ["profile", "email"],
+  "cancel_url": "https://auth.example.com/api/v1/flow/cancel?state=...",
+  "back_url": "https://auth.example.com/api/v1/flow/back?page=consent&state=..."
+}
+```
+
+Nothing to ask — follow the redirect:
+
+```json
+{
+  "redirect_url": "https://auth.example.com/flow/...?state=..."
+}
+```
+
+**Properties**:
+
+- `scopes`: Identifiers of the scopes the end-user is asked to accept, all at once; turn each into localized copy in
+  your UI. Only those the end-user has not accepted on a consent page before, or every consentable scope requested
+  under [`prompt=consent`](/functional/consent#prompt-consent). [`offline_access`](/functional/scope#offline-access) is
+  never among them
+- `cancel_url`: Where to send the browser when the end-user declines — see [Leaving the Flow](#leaving-the-flow)
+- `back_url`: Where to `POST` to [go back](#going-back) to the step before, when there is one
+- `redirect_url`: URL to redirect the end-user's browser to instead. Absent while scopes wait for the end-user's
+  answer
+
+#### POST Request
+
+**Path**: `/api/v1/flow/consent`
+
+**Method**: POST
+
+**Authentication**: Requires `Authorization: State <jwt>` header
+
+**Purpose**: Accepts every scope the step asks about and advances the flow. What the end-user accepts is recorded in
+their [consent](/functional/consent) only once the sign-in completes: a session that is left, expires or fails on a
+later step records nothing.
+
+**Request Body**:
+
+```json
+{
+  "scopes": ["profile", "email"]
+}
+```
+
+- `scopes`: The scopes the page showed the end-user, as the `GET` listed them. Required
+
+**Response Format**:
+
+```json
+{
+  "redirect_url": "https://auth.example.com/flow/...?state=..."
+}
+```
+
+**Error Responses** (see [Error Format](#error-format)):
+
+| Code                           | When                                                                                                                             |
+|--------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| `flow.consent.missing_scopes`  | The body carries no `scopes`.                                                                                                    |
+| `flow.consent.scopes_changed`  | The step now asks about a scope the page did not show — a consent revoked since the page was read. Call the `GET` again and show the new list. |
+
+**Workflow**:
+
+1. The UI calls `GET /api/v1/flow/consent` and renders the scopes, naming the client from the session context
+2. The end-user accepts, or declines by following `cancel_url`
+3. On accept, the UI calls `POST /api/v1/flow/consent` with the scopes it showed
+4. The UI redirects the end-user's browser to the `redirect_url` returned
+
+An end-user who goes back from the claims page is shown the consent page again, and what they accepted is withdrawn
+until they submit it again.
 
 ---
 
@@ -2053,7 +2158,18 @@ points rather than assuming the next screen.
       `GET /api/v1/flow/mfa/passkey` to the browser, then POST the credential it answers
     - If `methods` is returned: show the available methods, and a skip button when `skip_redirect_url` is present
 
-4. **Collect Additional Claims**
+4. **Ask for Consent** (where the end-user [is asked](/functional/consent#when-the-end-user-is-asked))
+   ```http
+   GET /api/v1/flow/consent?state={state}
+
+   POST /api/v1/flow/consent
+   Authorization: State {state}
+   ```
+    - GET returns the `scopes` to accept; show them with the client's name from the session context
+    - POST the scopes shown to accept them, or follow `cancel_url` to decline
+    - On `flow.consent.scopes_changed`, GET again and show the new list
+
+5. **Collect Additional Claims**
    ```http
    GET /api/v1/flow/claims?state={state}
 
@@ -2066,7 +2182,7 @@ points rather than assuming the next screen.
     - Pre-fill with `value` or `suggested_value` from GET response
     - POST collected values
 
-5. **Validate Claims** (for each required media)
+6. **Validate Claims** (for each required media)
    ```http
    GET /api/v1/flow/claims/validation/{media}?state={state}
 
@@ -2081,7 +2197,7 @@ points rather than assuming the next screen.
     - POST code for validation
     - Use resend endpoint if user didn't receive code
 
-6. **Follow Redirects**
+7. **Follow Redirects**
 
    After each step, check the `redirect_url` property:
     - If it points to another page of the flow (one of its [`flows.<id>`](/technical/configuration/authorization#flows-id)

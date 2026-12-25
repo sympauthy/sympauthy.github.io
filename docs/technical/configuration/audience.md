@@ -10,6 +10,7 @@ See [Audience](/functional/audience) for an overview of the concept.
 | Key                      | Type    | Description                                                                                                                                       | Required<br>Default |
 |--------------------------|---------|---------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
 | ```<id>```               | string  | Unique identifier of the audience.                                                                                                                | **YES**             |
+| ```first-party-consent``` | string | How the [consent](/functional/consent) the audience's [first-party clients](/functional/client#first-party-and-third-party-clients) share is obtained: `automatic`, without a page, or `prompted`, on the [consent page](/functional/consent#the-consent-page) for the scopes the end-user has not accepted there yet. Third-party clients are not governed by it. The shipped `default` and `admin` audiences are `automatic`. | **YES**             |
 | ```invitation-enabled``` | boolean | Enable [invitation](/functional/invitation)-based registration for this audience.                                                                  | NO<br>```false```   |
 | ```sign-up-enabled```    | boolean | Enable open registration for this audience.                                                                                                       | NO<br>```true```    |
 | ```token-audience```     | string  | Value used as the [`aud`](https://datatracker.ietf.org/doc/html/rfc7519#section-4.1.3) claim in access tokens issued for clients in this audience. | NO<br>```<id>```    |
@@ -48,8 +49,10 @@ must be a URL or a value different from the configuration identifier.
 ```yaml
 audiences:
   my-app:
+    first-party-consent: prompted
     token-audience: "https://api.my-app.com"
   backoffice:
+    first-party-consent: automatic
     sign-up-enabled: false
     invitation-enabled: true
     # token-audience defaults to "backoffice"

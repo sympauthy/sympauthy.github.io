@@ -7,11 +7,13 @@ SympAuthy controls what a user can access and what information is shared about t
 ## Consentable scopes
 
 [Consentable scopes](/functional/scope#consentable-scope) are granted through end-user consent during the
-authorization flow. When a client requests consentable scopes, the end-user is asked to approve which personal
-information they are willing to share.
+authorization flow. When a client requests consentable scopes, the end-user approves the personal information shared
+on a [consent page](/functional/consent#the-consent-page) — always for a
+[third-party client](/functional/client#first-party-and-third-party-clients), and for a first-party client where its
+audience asks — or the scopes are consented automatically for the audience's own applications.
 
-The authorization server never grants consentable scopes on its own — no scope granting rule or API call can substitute
-for the user's explicit approval.
+No scope granting rule or API call can substitute for consent: consentable scopes are only ever obtained through an
+authorization the end-user goes through.
 
 ## Grantable scopes
 

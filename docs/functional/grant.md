@@ -23,6 +23,9 @@ A grant holds what every token under it has in common:
 - The **[scopes](/functional/scope)** — the [consentable](/functional/scope#consentable-scope) ones the end-user
   consented to, the [grantable](/functional/scope#grantable-scope) ones granted to them, and the
   [client scopes](/functional/scope#client-scope) — and when and how each set was obtained.
+- The **[consent](/functional/consent)** it was opened under — the audience's for a
+  [first-party](/functional/client#first-party-and-third-party-clients) client, the client's own for a third-party
+  one — which it keeps even when the client is later declared the other kind.
 - **When the end-user authenticated**, which every token under the grant states as
   [`auth_time`](/functional/tokens#when-the-user-authenticated) — absent from a `client_credentials` grant, which no
   person is behind, and from a [token exchange](/functional/delegation) — a client obtaining a token to act as a person
@@ -72,8 +75,9 @@ A grant is revoked, never one token of it. Each of these signs the end-user out 
   an access token as surely as a refresh token;
 - the end-user **[signing out](/technical/security#logout)** of the client, which sends them to the logout endpoint
   with an ID token of the grant — that grant alone, the end-user's others staying signed in;
-- the end-user's **[consent](/functional/consent#revoking-consent)** being revoked, which reaches every grant that
-  end-user holds for the audience, [act-as grants](#act-as-grants) aside;
+- the end-user's **[consent](/functional/consent#revoking-consent)** being revoked, which reaches every grant opened
+  under it — the grants of every first-party client of the audience for the audience's consent, the client's alone for
+  a third-party client's — [act-as grants](#act-as-grants) aside;
 - the **authorization code being presented a second time**, which
   [revokes the grant it was issued under](/technical/security#authorization-code-security);
 - the end-user **[resetting their password](/functional/authentication#resetting-a-forgotten-password)**, which reaches
@@ -182,8 +186,8 @@ page.
 ## Relation to other concepts
 
 - **[Tokens](/functional/tokens)** — every token is issued under a grant and refused once its grant is gone.
-- **[Consent](/functional/consent)** — a consent is the audience's, and revoking it revokes every grant the end-user
-  holds for that audience.
+- **[Consent](/functional/consent)** — a grant records the consent it was opened under, and revoking that consent
+  revokes every grant opened under it.
 - **[Audiences](/functional/audience)** — a grant is opened for one audience and cannot serve another.
 - **[Clients](/functional/client)** — a grant is opened for one client, and does not outlive its declaration.
 - **[Delegation](/functional/delegation)** — an [act-as grant](#act-as-grants) rests on the act-as rules and on the

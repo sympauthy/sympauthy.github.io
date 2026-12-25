@@ -9,13 +9,14 @@ authorization server.
 |----------------------------------------|-----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------|
 | ```<id>```                             | string          | Uniq identifier of the client.                                                                                                                                                                                                                                      | **YES**              |
 | ```display-name```                     | string          | The name the client is shown under: the [sign-in pages](/technical/api/flow#session-context) name it as the application asking, and the [Admin API](/technical/api/admin) beside its identifier. One name for every language, and not blank. When absent, the client is shown by its `<id>`. Cannot be set on a [template](#templates-clients-id).                       | NO                   |
+| ```kind```                             | string          | Whether the client is one of its audience's own applications, `first-party`, or an outside party the audience lets in, `third-party` — see [first-party and third-party clients](/functional/client#first-party-and-third-party-clients). Decides which [consent](/functional/consent#who-shares-a-consent) the client acts under. Cannot be set on a [template](#templates-clients-id). The shipped `admin` client is `first-party`. | **YES**              |
 | ```template```                         | string          | Name of a custom [client template](#templates-clients-id) to apply. The referenced template provides default values for fields not explicitly set on this client. The `default` template cannot be referenced here — it is auto-applied when no `template` is set.  | NO                   |
 | ```authorization-flow```               | string          | The identifier of the authorization flow to use for this client's authorizations. See [authorization flows](/technical/configuration/authorization#flows-id) for more details. A flow the client or an administrator starts for one of its end-users — an [MFA enrollment](/technical/api/client#start-mfa-enrollment), a [provider link](/technical/api/client#provider-linking) — does not use it: its pages are those of the [`default` template](#templates-clients-id)'s `authorization-flow`, or the server's own.                                                                                                                                                                  | **YES**              |
 | ```public```                           | boolean         | When `true`, the client is a [public client](/functional/client#confidential-and-public-clients) that does not require a secret. Public clients must use [PKCE](/technical/security#pkce-proof-key-for-code-exchange) and cannot use the client credentials grant.  | NO<br>```false```    |
 | ```secret```                           | string          | Secret shared between the client and the authorization server. Required for confidential clients (`public: false`). Must be omitted for public clients.                                                                                                             | Conditional          |
 | ```allowed-grant-types```              | array of string | List of OAuth2 grant types this client is allowed to use. Supported values: `authorization_code`, `refresh_token`, `client_credentials`. See [this section](#clients-id-allowed-grant-types) for more details.                                                      | **YES**              |
 | ```allowed-scopes```                   | array of string | List of scopes the client is allowed to request. <br>If not set, **all scopes** are **allowed**; an empty list allows none. May list [`offline_access`](/functional/scope#offline-access) only if the client's `allowed-grant-types` lists `refresh_token`: a client whose list, written here or inherited from its template, holds `offline_access` without that grant type is refused at startup. | NO                   |
-| ```audience```                         | string          | The [audience](/functional/audience) this client belongs to. Determines the consent grouping boundary and the `aud` claim in access tokens. Can be inherited from a [client template](#templates-clients-id).                                                       | **YES**              |
+| ```audience```                         | string          | The [audience](/functional/audience) this client belongs to. Determines the [consent](/functional/consent) a `first-party` client shares, the one a `third-party` client's own is given in, and the `aud` claim in access tokens. Can be inherited from a [client template](#templates-clients-id).                                                       | **YES**              |
 | ```default-scopes```                   | array of string | List of scopes that will be requested if the ```scope``` parameter is left out of the authorization request. May list [`offline_access`](/functional/scope#offline-access) on the same terms as `allowed-scopes`. | NO                   |
 | ```uris```                             | map of string   | Named URIs for this client, usable as `${client.uris.<key>}` templates in `allowed-redirect-uris`, `return-uri`, `allowed-return-uris` and `allowed-post-logout-redirect-uris`. Useful for defining base URLs once and referencing them in several URLs.                                                 | NO                   |
 | ```allowed-redirect-uris```            | array of string | A list of URIs where the client is allowed to ask the redirection of the end-user at the end of the OAuth2 authorize grant flow. See [this section](#clients-id-allowed-redirect-uris) for more details. Serves authorizations only: it is never read for the URL a flow the client starts returns the end-user to, which `return-uri` and `allowed-return-uris` declare.                                                            | Conditional          |
@@ -141,7 +142,8 @@ When a client references a custom template, the `default` template is **not** ap
 Fields set directly on a client always override the corresponding template value.
 
 A template sets no `display-name`, and one that writes it is refused at startup: a template is shared by several
-clients, and a name they all carried would tell none of them apart.
+clients, and a name they all carried would tell none of them apart. It sets no `kind` either: each client states its
+own, since a kind several clients inherited would decide whom a person's data reaches without anyone stating it.
 
 | Key                         | Type            | Description                                                           | Required<br>Default |
 |-----------------------------|-----------------|-----------------------------------------------------------------------|---------------------|
@@ -190,12 +192,14 @@ templates:
 clients:
   admin:
     # No template key — inherits from templates.clients.default
+    kind: first-party # never inherited from a template
     secret: "admin-secret"
     allowed-redirect-uris:
       - "https://admin.example.com/callback"
 
   frontend:
     template: spa
+    kind: first-party
     # Inherits from templates.clients.spa (default template is NOT applied)
     allowed-redirect-uris:
       - "https://app.example.com/callback"

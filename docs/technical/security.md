@@ -319,7 +319,7 @@ every one by default:
 | Event                                                                     | Sent when                                                                                                                                                          | To the stream of                                                                    |
 |---------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
 | `https://schemas.openid.net/secevent/caep/event-type/session-revoked`     | a grant that issued the client an ID token is revoked: on exactly the revocations a [logout token](#backchannel-logout) is sent on, beside it where the client has both | the client of the grant, and no other                                               |
-| `https://schemas.openid.net/secevent/caep/event-type/credential-change`   | a [password reset](#password-reset) replaces a password, or a [second factor](/functional/authentication#multi-factor-authentication-mfa) is enrolled or [revoked](/technical/api/admin#revoke-mfa-method) | every client of each [audience](/functional/audience) the end-user has consented to — a consent written by the sign-in that enrolled the factor or completed the reset included |
+| `https://schemas.openid.net/secevent/caep/event-type/credential-change`   | a [password reset](#password-reset) replaces a password, or a [second factor](/functional/authentication#multi-factor-authentication-mfa) is enrolled or [revoked](/technical/api/admin#revoke-mfa-method) | every client acting under a [consent](/functional/consent#who-shares-a-consent) the end-user holds — each first-party client of an [audience](/functional/audience) they consented to, and each third-party client they consented to — a consent written by the sign-in that enrolled the factor or completed the reset included |
 | `https://schemas.openid.net/secevent/ssf/event-type/verification`         | the client asks for one to check that delivery works, [below](#shared-signals-stream); never listed in `events`                                                    | the client asking                                                                   |
 
 To connect a platform, declare the URL it takes events at and the `Authorization` value it expects on a receiver the
@@ -397,7 +397,8 @@ stream, or sent by a client with no stream, is answered `404` `not_found`, and a
 naming none `400` `ssf.stream_id.missing`. Every refusal is the Client API's [JSON error
 object](/technical/api/client#error-format), with `status`, `error_code` and `description`. The endpoints a platform
 would use to choose which end-users it hears about are neither published nor served: a stream reports every end-user
-who consented to its client's audience.
+holding the consent its client acts under — its audience's for a first-party client, its own for a third-party
+client.
 
 ## Token introspection
 

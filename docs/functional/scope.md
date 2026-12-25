@@ -25,7 +25,7 @@ how a client asks for its tokens — [`authorization_code`](/functional/user_aut
 
 These types are **mutually exclusive** — a scope is always exactly one type. This separation exists by design:
 
-- The server should never decide on behalf of the end-user which personal information to share (**consentable**).
+- Personal information is shared only under the end-user's [consent](/functional/consent) (**consentable**).
 - The end-user should not be asked to consent to system-level permissions they have no control over (**grantable**).
 - Operations that belong to the client itself should not depend on a user context (**client**).
 
@@ -35,12 +35,14 @@ Scopes can be [OpenID Connect](#openid-connect-scopes) (defined in the OpenID Co
 ## Consentable scope
 
 A **consentable scope** protects [claims](/functional/claims) about the end-user — their name, email
-address, or any other personal information. A client can only access a claim if the end-user has explicitly
+address, or any other personal information. A client can only access a claim if the end-user has
 [consented](/functional/consent) to the corresponding scope.
 
-Consentable scopes are granted **only** through end-user consent during an `authorization_code` flow. The authorization
-server never grants them on its own — no scope granting rule or API call can substitute for the user's explicit
-approval. This guarantees that the end-user always controls which personal information is shared with which client.
+Consentable scopes are granted **only** through end-user consent during an `authorization_code` flow — on a
+[consent page](/functional/consent#the-consent-page) for a
+[third-party client](/functional/client#first-party-and-third-party-clients) and wherever the audience asks, or
+automatically for the audience's own applications where it does not. No scope granting rule or API call can substitute
+for that consent.
 
 Examples of consentable scopes:
 
@@ -110,7 +112,8 @@ that keeps its user signed in longer asks for `offline_access`**; the shipped `d
 The scope is always [served](#where-a-scope-is-exposed), with or without `openid`. It is granted whenever the
 authorization asks for it and the client's `allowed-scopes` permits it, never by a rule or a
 [webhook](/functional/user_authorization#delegating-to-a-third-party-through-webhook), and without asking the
-end-user, as section 11 allows where the deployment permits offline access; a `prompt=consent` beside it is ignored.
+end-user, as section 11 allows where the deployment permits offline access: the
+[consent page](/functional/consent#the-consent-page) never lists it, even under `prompt=consent`.
 The client reads whether it holds a refresh token from the response's `refresh_token`, not from `scope`: the
 conditions below are checked again when it exchanges its code.
 

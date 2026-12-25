@@ -3,14 +3,15 @@
 A **client** is a software that delegates the authentication and authorization of its users to SympAuthy. This page
 covers:
 
-- the kinds of client, and confidential and public clients;
+- the kinds of client, confidential and public clients, and first-party and third-party clients;
 - how a client is registered;
 - the receivers a client's callbacks are sent to, and the risk platform that may watch its users;
 - what a client can do through the Client API: look up its users, read and write their claims, manage invitations,
   and start MFA enrollment or provider linking on demand.
 
 Every client belongs to an **[audience](/functional/audience)**. The audience determines the consent grouping
-boundary — clients in the same audience share end-user [consents](/functional/consent) — and the
+boundary — the [first-party](#first-party-and-third-party-clients) clients of an audience share end-user
+[consents](/functional/consent), while a third-party client holds its own — and the
 [`aud` claim](/functional/tokens#structure-of-an-access-token) in access tokens.
 
 Clients interact with SympAuthy through the [OAuth 2.1](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1) protocol. SympAuthy supports two kinds of clients:
@@ -29,6 +30,22 @@ Public clients can only use the authorization code grant flow. The client creden
 
 Both confidential and public clients must use [PKCE](/technical/security#pkce-proof-key-for-code-exchange) when using the authorization code flow, as required by OAuth 2.1.
 
+## First-party and third-party clients
+
+Every client is declared either **first-party** or **third-party** to its audience, and nothing decides it for the
+operator:
+
+- A **first-party** client is one of the audience's own applications. **Ex.** the web app and the mobile app of the
+  same service. The first-party clients of an audience share the end-user's [consent](/functional/consent#who-shares-a-consent):
+  what the end-user consented to through one of them serves them all. The audience decides whether that consent is
+  asked on a [consent page](/functional/consent#the-consent-page) or given automatically.
+- A **third-party** client is an outside party the audience lets in. **Ex.** a partner's application reading the
+  end-user's profile. It holds a consent of its own, never shared with another client, and the end-user is always
+  asked for it on the consent page.
+
+The kind is set by the client's [`kind`](/technical/configuration/client#clients-id). A client declared first-party
+by mistake would be handed every consent the audience's applications hold, which is why no default exists.
+
 ## Registration
 
 Each client must be registered in SympAuthy before it can authenticate users. Registration is done through configuration and consists of:
@@ -38,6 +55,8 @@ Each client must be registered in SympAuthy before it can authenticate users. Re
   and administrators read beside the client id. One name for every language, as a product's name is not translated.
   A client without one is shown by its client id.
 - **audience**: The [audience](/functional/audience) this client belongs to. Set explicitly or inherited from a client template.
+- **kind**: Whether the client is [first-party or third-party](#first-party-and-third-party-clients). Set on the
+  client itself; no template sets it.
 - **public** *(optional)*: Set to `true` to declare the client as a public client. Defaults to `false`.
 - **client secret**: A secret shared only between SympAuthy and the client, used to verify the authenticity of authentication requests. Required for confidential clients; omitted for public clients.
 - **allowed redirect URIs**: The list of URIs the client is allowed to redirect end-users to after authentication. At least one URI must be configured.
@@ -83,7 +102,8 @@ receiver declaring the `shared-signals` callback:
   the grant, beside the client's [logout token](/functional/grant#telling-the-client) if it has one;
 - when a password is [reset](/functional/authentication#resetting-a-forgotten-password), or a
   [second factor](/functional/authentication#multi-factor-authentication-mfa) is enrolled or revoked, a
-  `credential-change` event, to every client of each audience the end-user has consented to.
+  `credential-change` event, to every client acting under a consent the end-user holds: each first-party client of
+  an audience they consented to, and each third-party client they consented to.
 
 Each event is a short message signed by SympAuthy, pushed to the platform shortly after the change. Everything pushed
 about one client is that client's **stream**: the platform tells the clients it watches apart by it. A receiver
@@ -100,11 +120,12 @@ is allowed to do depends on the [client scopes](/functional/scope#client-scope) 
 [granted](/functional/client_authorization); what it reads and writes of a claim depends on that claim's
 [access control list](/functional/claim_access) instead:
 
-- **Look up its users** — list the end-users who have [consented](/functional/consent) to its audience and read their
-  identity information. Requires `users:read`.
+- **Look up its users** — list the end-users holding the [consent](/functional/consent) it acts under — its
+  audience's for a first-party client, its own for a third-party client — and read their identity information.
+  Requires `users:read`.
 - **Read and write claims** — read the [claims](/functional/claims) it is authorized to see and update the ones it is
   authorized to modify. Calling these endpoints requires no scope: each claim's access control list decides. A
-  personal claim such as `email` is read once the end-user consented to its scope for the client's audience; an
+  personal claim such as `email` is read once the consent the client acts under holds its scope; an
   [application claim](/functional/claim_kinds#an-application-claim) on the shipped `application`
   [claim template](/technical/configuration/claim#templates-claims-id), whose
   [doors](/functional/claim_access#doors) ask for them, is read with `users:claims:read` and written with

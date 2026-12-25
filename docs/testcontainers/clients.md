@@ -11,6 +11,7 @@ A public client (PKCE only, no secret):
 ```java
 Client client = Client.publicClient("test-app");
 Map<String, Object> clientConfig = Map.of(
+    "kind", "first-party",
     "public", true,
     "authorization-flow", registry.flowId(),
     "allowed-grant-types", List.of("authorization_code"),
@@ -25,6 +26,7 @@ Authenticates at the token endpoint with a secret (`client_secret_post`, or `cli
 ```java
 Client client = Client.confidentialClient("test-app", "s3cr3t");  // + Client.ClientAuthMethod.BASIC for HTTP Basic
 Map<String, Object> clientConfig = Map.of(
+    "kind", "first-party",
     "public", false,
     "secret", client.secret(),
     "authorization-flow", registry.flowId(),
