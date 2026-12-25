@@ -52,9 +52,10 @@ try (registry;
 flow config you set elsewhere (see [Precedence](/testcontainers/configuration#precedence)), and tells
 the frontend the container's URLs.
 
-**You own the client:** give it `registry.clientId()`, set its `authorization-flow` to
-`registry.flowId()`, and include `registry.redirectUri()` in its `allowed-redirect-uris` (see
-[Clients](/testcontainers/clients)). Then `/authorize` redirects the driver's browser through the
+**You own the client:** give it `registry.clientId()` and the
+[`kind`](/functional/client#first-party-and-third-party-clients) every client must state, `first-party`
+or `third-party`; set its `authorization-flow` to `registry.flowId()`, and include
+`registry.redirectUri()` in its `allowed-redirect-uris` (see [Clients](/testcontainers/clients)). Then `/authorize` redirects the driver's browser through the
 mock frontend's pages to its `/callback`, which captures the code.
 
 ## Handlers
@@ -65,19 +66,28 @@ Register only the pages a flow reaches — each callback is an independent funct
 | ------------------------------------------- | ------------------------------------------------------------------ |
 | `withSignInHandler(SignInHandler)`          | supply credentials for an existing user |
 | `withSignUpHandler(SignUpHandler)`          | supply sign-up fields (password + [identifier claims](/functional/claims#identifier-claims)) for a new user. The password must meet the container's [password rules](/functional/authentication#choosing-a-password) — 15 characters at least unless you set `auth.by-password.min-length` — or the server refuses it with `flow.password.too_short` and the run throws a `FlowException` |
+| `withConsentHandler(ConsentHandler)`        | accept (`ConsentDecision.ACCEPT`) or decline (`DECLINE`) the scopes the [consent page](/functional/consent#the-consent-page) lists. Accepting sends back exactly the scopes the page listed. Declining leaves the flow through the step's [`cancel_url`](/technical/api/flow#leaving-the-flow), so the client gets `access_denied` instead of a code and `run()` throws a `FlowException`. No default: a run reaching the page without it throws `UnsupportedFlowStepException`. A consent page with nothing waiting on consent, which the server answers with a `redirect_url` alone, is followed even with no consent handler registered. See [Reaching the consent page](#reaching-the-consent-page) |
 | `withClaimsHandler(ClaimsHandler)`          | supply values when the collect-claims page is reached |
 | `withStepListener(StepListener)`            | react to each step the run records, as it records it (read its `type()` and `data()`) — does not influence it |
 
 [Multi-factor authentication](/testcontainers/mfa) adds the callbacks for the
 [confirm](/functional/interactive_flow#an-action-started-on-the-user-s-behalf) and TOTP steps.
 
-The sign-in handler receives a `SignInFlowResource`, the sign-up handler a `SignUpFlowResource`, and
-the claims handler the `List<Claim>` the page asks for. `SignInFlowResource`, `SignUpFlowResource`,
-`ConfirmFlowResource` and `TotpEnrollData` expose `cancelUrl()`: the step's
+The sign-in handler receives a `SignInFlowResource`, the sign-up handler a `SignUpFlowResource`, the
+consent handler a `ConsentFlowResource`, and the claims handler the `List<Claim>` the page asks for.
+`ConsentFlowResource` holds `scopes()`, the scopes the user is asked to consent to, in the server's
+order; `backUrl()`, the step's [`back_url`](/technical/api/flow#going-back), there to assert on since
+the driver never goes back, and `null` where there is no step before; and `raw()`, the whole response
+as a `Map<String, Object>`.
+
+`SignInFlowResource`, `SignUpFlowResource`, `ConfirmFlowResource`, `ConsentFlowResource` and
+`TotpEnrollData` all expose `cancelUrl()` and `client()`. `cancelUrl()` is the step's
 [`cancel_url`](/technical/api/flow#leaving-the-flow), the URL that leaves the flow from that step, or
 `null` where the server offers no way out of it. It is there to assert on: a sign-in, sign-up or
-TOTP handler returns a value and cannot decline, so the only step the driver leaves is a confirm step
-declined with `ConfirmDecision.CANCEL`. The same four expose `client()`: the client the session was
+TOTP handler returns a value and cannot decline, so the only steps the driver leaves are a confirm step
+declined with `ConfirmDecision.CANCEL` and a consent step declined with `ConsentDecision.DECLINE`. A
+confirm or consent handler that returns `null` fails the run with a `FlowException`. `client()` is the
+client the session was
 started for — its `id()` and `displayName()`, the latter `null` when the client has no `display-name` —
 or `null` when the session's context names none, as when an administrator started it. The server no
 longer names the client on each step, so the driver reads it from the session's context
@@ -89,17 +99,66 @@ the client redirect, the PKCE `codeVerifier()` the run sent, and `exchange()` to
 tokens (or [exchange it yourself](#exchanging-the-code-yourself)). A run the server sends to the
 flow's error page — an authorization request it refuses, or a flow that fails — throws a
 `FlowException` naming the page's query, which carries only the `state`; a run that reaches the
-callback with an OAuth 2 `error` instead of a code throws one naming the error and the `state`. To
+callback with an OAuth 2 `error` instead of a code throws one naming the error and the `state`. A
+consent step the server refuses, on reading the page or on accepting the scopes —
+`flow.consent.scopes_changed` when a consent was revoked meanwhile — throws one naming the HTTP status
+and the error body, without retrying. To
 assert on the path a flow took, read `flow.stepTypes()` — the `List<FlowStep.Type>` it traversed
-(e.g. `[SIGN_UP, COMPLETED]`) — instead of accumulating them through a `StepListener`. The types are
-`SIGN_IN`, `SIGN_UP`, `CLAIMS`, `VALIDATION`, `CONFIRM` and `MFA` for the pages a handler or a
-default answered — an MFA method the driver picks itself, or a claims page with nothing to ask,
-records none — plus `CANCEL` when the run declined a confirm step and `COMPLETED` when it reached
-the callback. For
+(e.g. `[SIGN_UP, COMPLETED]`), still readable once `run()` has thrown — instead of accumulating them
+through a `StepListener`. The types are
+`SIGN_IN`, `SIGN_UP`, `CLAIMS`, `VALIDATION`, `CONFIRM`, `CONSENT` and `MFA` for the pages a handler
+or a default answered — an MFA method the driver picks itself, or a claims page with nothing to ask,
+records none, while a `CLAIMS`, `VALIDATION`, `CONFIRM` or `CONSENT` page is recorded as soon as it is
+reached, so a run that throws there for want of a handler records it too — plus `CANCEL` when the run
+declined a confirm or a consent step and `COMPLETED` when it reached the callback. For
 lower-level access, `new FlowApiClient(sympauthy.getBaseUrl(), httpClient)` wraps the endpoints the
 mock frontend's pages call, and `getUrl(url)` fetches any other; it has no call for leaving a flow,
 which is a browser following the step's `cancelUrl()`. `getContext(state)` reads the session's context:
 the `client` it was started for and the `ui_locales` the authorization request sent.
+`getConsent(state)` reads the [consent step](/technical/api/flow#_12-consent-endpoint), and
+`acceptConsent(state, scopes)` sends whatever list it is given — not necessarily the one the page
+listed — for a test driving the API by hand. Both return the `FlowResponse` the server answered rather
+than throwing: a list leaving out a scope the step asks is refused with `flow.consent.scopes_changed`,
+and a `null` one, sent with no `scopes`, with `flow.consent.missing_scopes`.
+
+### Reaching the consent page
+
+A run reaches the consent page only when it asks a
+[consentable scope](/functional/scope#consentable-scope), such as `email` — in the registry's
+`withScopes(...)` and in the client's `allowed-scopes` — and
+[the user is asked](/functional/consent#when-the-end-user-is-asked): always for a
+[third-party](/functional/client#first-party-and-third-party-clients) client, for a first-party one when
+its [audience](/functional/audience)'s
+[`first-party-consent`](/technical/configuration/audience#audiences-id) is `prompted`, and whenever the
+run sends [`prompt=consent`](#authorization-request-parameters). The audiences SympAuthy ships consent
+automatically, so the first-party clients on [Clients](/testcontainers/clients) reach the page only
+with `prompt=consent`. A third-party client reaches it without:
+
+```java
+InteractiveFlowRegistry registry = InteractiveFlowRegistry.forClient(Client.publicClient("third-party-app"))
+    .withScopes("openid", "email");                         // email is consentable, openid is not
+Map<String, Object> clientConfig = Map.of(
+    "kind", "third-party",                                  // always asked for consent
+    "public", true,
+    "authorization-flow", registry.flowId(),
+    "allowed-grant-types", List.of("authorization_code"),
+    "allowed-scopes", List.of("openid", "email"),
+    "allowed-redirect-uris", List.of(registry.redirectUri()));
+
+InteractiveFlow signUp = registry.newFlow()
+    .withSignUpHandler(cfg -> Map.of("email", email, "password", password))
+    .withConsentHandler(consent -> ConsentDecision.ACCEPT);  // or DECLINE
+```
+
+Accepted, `CONSENT` follows the sign-in or sign-up in `stepTypes()`, before any `CLAIMS`. Declined,
+`run()` throws a `FlowException` naming the `access_denied` the client received, and a sign-in run's
+`stepTypes()` are `[SIGN_IN, CONSENT, CANCEL]`.
+
+The page lists only the consentable scopes the user has not accepted on a consent page before, under
+the same [consent](/functional/consent#who-shares-a-consent) — a third-party client's own, or the one
+the first-party clients of an audience share — so a later run asking nothing new shows no page. A run
+that declined, or did not reach the callback, recorded nothing, and the next is asked again.
+`prompt=consent` lists every consentable scope the run asks, those already accepted included.
 
 ## Authorization request parameters
 
@@ -111,7 +170,8 @@ needs it — a JSON object, a space-separated list — reaches the server intact
 does not support, such as `login_hint` or `acr_values`, reaches it too and is ignored (see
 [OAuth 2 compatibility](/technical/oauth2_compatibility)). [`prompt`](/functional/authentication#choosing-the-first-page-prompt)
 is served: `prompt=create` starts the run on the sign-up page where the container's configuration offers one, so the
-sign-up handler answers it, and `prompt=none` sends it to the callback with `login_required`, so `run()` throws. One whose value the server refuses — a
+sign-up handler answers it, `prompt=consent` sends it to the [consent page](#reaching-the-consent-page)
+whatever the client's kind, so the consent handler answers it, and `prompt=none` sends it to the callback with `login_required`, so `run()` throws. One whose value the server refuses — a
 negative `max_age`, a `claims` it cannot read — sends the run to the error page, so `run()` throws. The
 run stays an ordinary `run()`: the driver still generates the PKCE pair and the `AuthorizationResult`
 still `exchange()`s.
@@ -176,8 +236,14 @@ TokenResponse tokens = signIn.run().exchange();   // signs in as that user
 ```
 
 ::: tip
-The frontend covers the password happy path (sign-in/sign-up → collect claims → code), the confirm
-step, and [TOTP multi-factor auth](/testcontainers/mfa). It does not drive
+The frontend covers the password happy path (sign-in/sign-up → consent, where asked → collect
+claims → code), the confirm step, and [TOTP multi-factor auth](/testcontainers/mfa).
+`withFlows(registry)` always declares the flow's consent page
+([`flows.<id>.consent`](/technical/configuration/authorization#flows-id)), overriding one you
+configured for the same flow. That page is what lets a container start whose flow serves a third-party
+client, or a first-party client of a `prompted` audience, and what an authorization sent with
+`prompt=consent` and a consentable scope reaches, where a flow without one answers `consent_required`.
+It does not drive
 [claim validation](/functional/interactive_flow#verifying-the-user-s-contact-details-optional) — turned
 on by [`features.email-validation`](/technical/configuration/authorization#features), so leave it off
 for driven runs: a run reaching it raises `UnsupportedFlowStepException`, and
