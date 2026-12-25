@@ -99,6 +99,7 @@ try (registry;
             "templates", Map.of("clients", Map.of("default",                  // route the flow to our pages
                 Map.of("authorization-flow", registry.flowId()))),
             "clients",  Map.of(registry.clientId(), Map.of(
+                "kind", "first-party",
                 "secret", registry.clientSecret(),
                 "authorization-flow", registry.flowId(),
                 "allowed-grant-types", List.of("authorization_code", "client_credentials"), // the token in step 1
