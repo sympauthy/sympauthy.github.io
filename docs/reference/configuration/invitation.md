@@ -11,7 +11,7 @@ See [Invitation](/concepts/accounts/invitation) for an overview of the concept.
 
 | Key                 | Type            | Description                                                                                                                                                                                                                               | Required<br>Default |
 |---------------------|-----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
-| ```<id>```          | string          | Unique identifier of the invitation.                                                                                                                                                                                                      | **YES**             |
+| ```<id>```          | string          | Key the invitation is declared under. A startup that creates the invitation revokes the previous pending one of the same key, and the [Admin API](/reference/api/admin#get-invitation) names the invitation's creator by it.                 | **YES**             |
 | ```audience```      | string          | Audience the invitation is bound to. Must match an [audience](/reference/configuration/audience) identifier.                                                                                                                              | **YES**             |
 | ```claims```        | object          | Claim values to pre-set on the user's account upon registration. Each key must match an enabled claim the invitation's audience has.                                                                                                      | NO                  |
 | ```locked-claims``` | list of strings | Claims of `claims` the invitation [locks](/concepts/accounts/invitation#locking-a-pre-assigned-value). Each entry must name a key of `claims` holding a value that is not blank, matched like those keys: case-insensitively, `_` and `-` alike. | NO<br>`[]`          |
@@ -20,7 +20,8 @@ See [Invitation](/concepts/accounts/invitation) for an overview of the concept.
 
 ### ```invitations.<id>```
 
-The identifier appears in the startup log and is used as the invitation's default `note` when none is set.
+The key appears in the startup log, is used as the invitation's default `note` when none is set, and is the
+`created_by.id` the [Admin API](/reference/api/admin#get-invitation) answers for the invitation.
 
 ### ```invitations.<id>.audience```
 
@@ -58,10 +59,9 @@ share; a consent given only to a third-party client does not count:
   the bootstrap invitation is no longer needed.
 
 On each startup where the invitation is (re)created, a **new token is generated** and the previous pending invitation
-of the same identifier is revoked, along with any pending bootstrap invitation of the audience under an identifier the
-configuration no longer declares for it. Bootstrap invitations declared for one audience under different identifiers
-each keep their own token. The operator should use the token from the latest startup log. A revoked invitation names
-the identifier of the one created in its place as its [revoker](/reference/api/admin#get-invitation).
+of the same key is revoked; invitations declared for the audience under other keys keep their own. The operator should
+use the token from the latest startup log. [Restarting](/concepts/accounts/invitation#restarting) says which pending
+invitations a startup revokes, and what a removed key leaves behind.
 
 ## Example
 

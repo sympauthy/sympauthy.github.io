@@ -51,8 +51,8 @@ grant only the minimum necessary privileges.
 | `admin:grants:read`         | List and view [grants](/concepts/grants/grant)                                  |
 | `admin:grants:write`        | Revoke [grants](/concepts/grants/grant)                                         |
 | `admin:interactive-flow-sessions:read` | Read the [interactive flow](/concepts/authentication/interactive_flow) sessions currently in flight, and the places each one was driven from |
-| `admin:invitations:read`    | List and view [invitations](/concepts/accounts/invitation)                        |
-| `admin:invitations:write`   | Create and revoke [invitations](/concepts/accounts/invitation)                    |
+| `admin:invitations:read`    | List and view [invitations](/concepts/accounts/invitation), with the identifier claims of who created, revoked and signed up with each |
+| `admin:invitations:write`   | Create and revoke [invitations](/concepts/accounts/invitation), a revocation answering the same people |
 | `admin:users:read`          | List and view users and their MFA methods                                  |
 | `admin:users:write`         | Create, update, disable, enable users; revoke MFA methods, start MFA enrollment, and start a provider link |
 | `admin:users:delete`        | Delete users (separated for GDPR sensitivity)                              |
@@ -1945,7 +1945,7 @@ A consent may cover several scopes, so `scope=profile` keeps a consent holding `
       first-party clients share
     - `audience_id`: Identifier of the [audience](/concepts/clients/audience) the consent was given in
     - `prompted_by_client`: The client whose authorization last updated the consent (kept for audit), as its `id` and
-      the `display_name` the [configuration](/reference/configuration/client) gives it — absent when it gives none, or
+      the [`display-name`](/reference/configuration/client) the configuration gives it — absent when it gives none, or
       no longer declares the client. It records who asked, and decides nothing about which clients act under the
       consent
     - `scopes`: List of scopes the user has consented to —
@@ -2119,8 +2119,8 @@ it. The [capability document](/reference/api/collections#capabilities) shows eac
       [identifier claims](/concepts/claims/#identifier-claims) they hold a value for. It never carries the user's
       [last activity](/concepts/accounts/end-user_management#last-activity), which `admin:users:read` covers and this scope
       does not. Absent on a `client_credentials` grant
-    - `client`: The client the grant was opened for, as its `id` and the `display_name` the
-      [configuration](/reference/configuration/client) gives it — absent when it gives none, or no longer declares
+    - `client`: The client the grant was opened for, as its `id` and the
+      [`display-name`](/reference/configuration/client) the configuration gives it — absent when it gives none, or no longer declares
       the client
     - `audience_id`: The [audience](/concepts/clients/audience) the grant was opened for
     - `grant_type`: How the client asked for the grant's tokens: `authorization_code` when a person signed in,
@@ -2333,8 +2333,9 @@ Requires `admin:invitations:read` for read operations and `admin:invitations:wri
 The admin API can see and manage all invitations regardless of who created them: an administrator, a client, or the
 server from a [bootstrap invitation](/reference/configuration/invitation) of the configuration.
 
-Reading an invitation names who created it, who revoked it and who signed up with it, each person with the
-[identifier claims](/concepts/claims/#identifier-claims) they hold a value for. These are read under
+[Get Invitation](#get-invitation) and [Revoke Invitation](#revoke-invitation) name who created the invitation, who
+revoked it and who signed up with it, each person with the [identifier claims](/concepts/claims/#identifier-claims)
+they hold a value for; [List Invitations](#list-invitations) names no person. These are read under
 `admin:invitations:read` alone, which does not cover users, and revoking answers them under `admin:invitations:write`
 alone: a token carrying only the write scope reads the identifier claims of the administrator who created the
 invitation, and of its own user as the revoker.
@@ -2472,8 +2473,9 @@ response — it cannot be retrieved later.
 | `status` | `enum` — `pending`, `consumed`, `revoked`, `expired` | Yes | — |
 | `token_prefix` | `string` | — | Yes |
 
-`created_by_id` matches the identifier of the user who created an invitation as an administrator, of the client
-that created it, or the key of a bootstrap invitation, such as `first-admin`; `created_by=client&created_by_id=my-app`
+`created_by` and `created_by_id` filter on what the response publishes as `created_by.kind` and `created_by.id`:
+`created_by_id` matches the identifier of the user who created an invitation as an administrator, of the client that
+created it, or the key of a bootstrap invitation, such as `first-admin`. `created_by=client&created_by_id=my-client-app`
 keeps one client's invitations. `consumed_at`, `consumed_by_user_id`, `note` and `revoked_at` may be absent, so each
 also admits `is_null` — `revoked_at.is_null=false` lists the invitations that were revoked.
 
@@ -2485,24 +2487,22 @@ also admits `is_null` — `revoked_at.is_null=false` lists the invitations that 
 {
   "invitations": [
     {
-      "invitation_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-      "token_prefix": "dGhpcyBp",
+      "invitation_id": "c3d4e5f6-a7b8-9012-cdef-123456789012",
+      "token_prefix": "c2FtLWlu",
       "audience_id": "default",
       "status": "pending",
       "claims": {
-        "custom_department": "Engineering",
-        "email": "jane@enterprise.com",
-        "role": "admin"
+        "email": "sam@enterprise.com"
       },
       "locked_claims": ["email"],
-      "note": "Onboarding Jane from the Engineering team",
+      "note": "Onboarding Sam",
       "created_by": {
         "kind": "client",
         "id": "my-client-app",
         "display_name": "My Client App"
       },
-      "created_at": "2026-03-28T10:00:00",
-      "expires_at": "2026-04-04T10:00:00"
+      "created_at": "2026-03-29T08:30:00",
+      "expires_at": "2026-04-05T08:30:00"
     }
   ],
   "page": 0,
@@ -2527,9 +2527,10 @@ also admits `is_null` — `revoked_at.is_null=false` lists the invitations that 
       `id` and a client's `display_name` — but never with the administrator's `user`
     - `created_at`: When the invitation was created
     - `expires_at`: When the invitation expires
-    - `user_id`, `consumed_at`, `revoked_at`: Present only once the invitation has been redeemed or revoked: the
-      identifier of the user who signed up with it, and when. No item names who revoked it, which
-      [Get Invitation](#get-invitation) does
+    - `user_id`, `consumed_at`: The identifier of the user who signed up with the invitation, and when. Absent
+      unless `status` is `consumed`
+    - `revoked_at`: When the invitation was revoked. Absent unless `status` is `revoked`. No item names who revoked
+      it, which [Get Invitation](#get-invitation) does
 - `page`: Current page number
 - `size`: Number of results per page
 - `total`: Total number of invitations matching the filters
@@ -2642,7 +2643,7 @@ it.
       [bootstrap invitation](/reference/configuration/invitation) of the configuration
     - `id`: Read within `kind`: the identifier of the user who acted as an administrator, the identifier of the
       client, or the key the configuration declares the bootstrap invitation under, such as `first-admin`
-    - `display_name`: The `display_name` the [configuration](/reference/configuration/client) gives the client.
+    - `display_name`: The [`display-name`](/reference/configuration/client) the configuration gives the client.
       Absent unless `kind` is `client`, and absent when the configuration gives the client none or no longer
       declares it
     - `user`: The administrator, with their `user_id`, `status`, `created_at`, and under `claims` the
@@ -2697,24 +2698,22 @@ the meantime is refused with `invitation.cannot_revoke` naming the status it is 
 
 ```json
 {
-  "invitation_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-  "token_prefix": "dGhpcyBp",
+  "invitation_id": "c3d4e5f6-a7b8-9012-cdef-123456789012",
+  "token_prefix": "c2FtLWlu",
   "audience_id": "default",
   "status": "revoked",
   "claims": {
-    "custom_department": "Engineering",
-    "email": "jane@enterprise.com",
-    "role": "admin"
+    "email": "sam@enterprise.com"
   },
   "locked_claims": ["email"],
-  "note": "Onboarding Jane from the Engineering team",
+  "note": "Onboarding Sam",
   "created_by": {
     "kind": "client",
     "id": "my-client-app",
     "display_name": "My Client App"
   },
-  "created_at": "2026-03-28T10:00:00",
-  "expires_at": "2026-04-04T10:00:00",
+  "created_at": "2026-03-29T08:30:00",
+  "expires_at": "2026-04-05T08:30:00",
   "revoked_at": "2026-03-30T11:05:00",
   "revoked_by": {
     "kind": "admin",
@@ -2845,7 +2844,7 @@ GET /api/v1/admin/interactive-flow-sessions?status=ongoing&flow_type=oauth2_auth
 
 | Field                | Type    | Description                                                                                                        |
 |----------------------|---------|----------------------------------------------------------------------------------------------------------------------|
-| `client`             | object  | The client the session was started for, as its `id` and the `display_name` the [configuration](/reference/configuration/client) gives it — absent when it gives none, or no longer declares the client. Absent where an administrator started the session, or where nothing named a client. |
+| `client`             | object  | The client the session was started for, as its `id` and the [`display-name`](/reference/configuration/client) the configuration gives it — absent when it gives none, or no longer declares the client. Absent where an administrator started the session, or where nothing named a client. |
 | `current_step`       | string  | The step the session stands on — the first one the person has yet to complete — as the `step` filter takes it. Absent for a session that completed, cancelled or failed, once every step is completed, and where the server could not tell which step the session stands on. |
 | `expiration_date`    | string  | When the session expires.                                                                                          |
 | `flow_type`          | string  | The type of flow the session runs, decided when it started and never changed: `oauth2_authorize` for an authorization request a client sent, `mfa_enrollment` for setting up a second factor, `link_provider` for linking a provider. The last two are started by a client or an administrator on a signed-in person's behalf. |
