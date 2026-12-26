@@ -1,11 +1,13 @@
 ---
 paths:
-  - "docs/technical/**/*.md"
+  - "docs/reference/**/*.md"
+  - "docs/deploy/monitoring/**/*.md"
+  - "docs/integrate/authorization_webhook.md"
 ---
 
-# Writing rules for the technical documentation
+# Writing rules for the reference documentation
 
-## Configuration pages (`docs/technical/configuration/`)
+## Configuration pages (`docs/reference/configuration/`)
 
 These are quick-reference pages: operators scan the table for the key they need.
 
@@ -16,8 +18,8 @@ These are quick-reference pages: operators scan the table for the key they need.
 - A key's behaviour goes in its table row's Description cell — caveats like replace-not-extend, validation rules,
   defaults — rather than in a `### key` prose subsection of its own.
 - A Description cell says what the key sets, not what the behaviour costs. What an end-user observes, what a
-  request is refused with, what happens to existing state when the value changes belongs on the functional page
-  for the notion and on `docs/technical/security.md`, even when it is accurate and wanted.
+  request is refused with, what happens to existing state when the value changes belongs on the concept page
+  for the notion and on `docs/reference/security.md`, even when it is accurate and wanted.
 - No prose saying a key is required with no fallback, that a deployment missing it gets `config.missing`, or
   naming the `config.*` code a bad value is refused with. The `Required` column and a short "must be greater than
   zero" in the Description already carry it.
