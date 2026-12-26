@@ -1881,8 +1881,9 @@ holds on its own — see [who shares a consent](/concepts/authorization/consent#
 | `prompted_by_client` | `enum` — the clients this deployment configures, and those active consents were prompted by | Yes | — |
 | `scope` | `string` — the scopes the consent covers | — | Yes |
 
-A consent covers several scopes, so `scope=openid` keeps a consent holding `openid` among others, and
-`scope.ne=openid` keeps only the consents that do not hold it at all. `prompted_by_client` takes the client's
+A consent covers several scopes, so `scope=profile` keeps a consent holding `profile` among others, and
+`scope.ne=profile` keeps only the consents that do not hold it at all. A consent holds only
+[consentable scopes](/concepts/authorization/scope#consentable-scope): `scope=openid` keeps none. `prompted_by_client` takes the client's
 identifier and sorts by it, and still offers a client the configuration no longer declares while an active consent names it.
 
 **Default order**: `consented_at`, ascending.
@@ -2853,12 +2854,12 @@ session holds for its type and for each step.
     { "code": "client_id", "type": "text", "value": "my-app" },
     { "code": "redirect_uri", "type": "text", "value": "https://my-app.com/callback" },
     { "code": "requested_scopes", "type": "text_list", "value": ["openid", "profile", "email"] },
-    { "code": "consented_scopes", "type": "text_list", "value": ["openid", "profile", "email"] },
+    { "code": "consented_scopes", "type": "text_list", "value": ["profile", "email"] },
     { "code": "consented_at", "type": "date", "value": "2026-09-19T09:13:02" },
     { "code": "consented_by", "type": "text", "value": "auto" },
-    { "code": "granted_scopes", "type": "text_list", "value": ["openid", "profile", "email"] },
+    { "code": "granted_scopes", "type": "text_list", "value": ["openid"] },
     { "code": "granted_at", "type": "date", "value": "2026-09-19T09:13:02" },
-    { "code": "granted_by", "type": "text", "value": "rule" },
+    { "code": "granted_by", "type": "text", "value": "auto" },
     { "code": "invitation_id", "type": "text" },
     { "code": "state", "type": "presence", "value": true },
     { "code": "nonce", "type": "presence", "value": false },

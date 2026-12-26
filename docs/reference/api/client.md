@@ -258,7 +258,6 @@ It orders on nothing and searches nothing, so a `sort` or a `q` sent to it is re
         }
       ],
       "consented_scopes": [
-        "openid",
         "profile",
         "email"
       ],
@@ -277,7 +276,6 @@ It orders on nothing and searches nothing, so a `sort` or a `q` sent to it is re
         }
       ],
       "consented_scopes": [
-        "openid",
         "email"
       ],
       "consented_at": "2026-02-20T09:15:30"
@@ -304,7 +302,9 @@ It orders on nothing and searches nothing, so a `sort` or a `q` sent to it is re
         - `provider_id`: Identifier of the external provider (e.g. `"discord"`, `"google"`)
         - `subject`: The user's unique identifier at the provider
         - `linked_at`: When the provider was linked
-    - `consented_scopes`: List of OAuth scopes in the consent the client acts under
+    - `consented_scopes`: List of OAuth scopes in the consent the client acts under. A consent holds only
+      [consentable scopes](/concepts/authorization/scope#consentable-scope), so `openid` and every other
+      [grantable scope](/concepts/authorization/scope#grantable-scope) are never in it
     - `consented_at`: When that consent was first given
 - `page`: Current page number
 - `size`: Number of results per page
@@ -355,7 +355,7 @@ It orders on nothing and searches nothing, so a `sort` or a `q` sent to it is re
       "linked_at": "2026-02-01T10:00:00"
     }
   ],
-  "consented_scopes": ["openid", "profile", "email"],
+  "consented_scopes": ["profile", "email"],
   "consented_at": "2026-01-15T14:30:00"
 }
 ```
@@ -374,7 +374,9 @@ It orders on nothing and searches nothing, so a `sort` or a `q` sent to it is re
     - `provider_id`: Identifier of the external provider (e.g. `"discord"`, `"google"`)
     - `subject`: The user's unique identifier at the provider
     - `linked_at`: When the provider was linked
-- `consented_scopes`: List of OAuth scopes in the consent the client acts under
+- `consented_scopes`: List of OAuth scopes in the consent the client acts under. A consent holds only
+  [consentable scopes](/concepts/authorization/scope#consentable-scope), so `openid` and every other
+  [grantable scope](/concepts/authorization/scope#grantable-scope) are never in it
 - `consented_at`: When that consent was first given
 
 **Use Cases**:
