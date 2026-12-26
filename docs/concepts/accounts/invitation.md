@@ -174,8 +174,20 @@ On startup, SympAuthy checks whether any user holds an active (non-revoked) [con
 invitation's audience — the one its [first-party clients](/concepts/clients/client#first-party-and-third-party-clients)
 share; a consent given only to a third-party client of the audience does not count. If none does, the invitation is
 created and its token is logged to stdout. If at least one such consent exists, the bootstrap invitation is skipped —
-it is no longer needed. Each restart generates a new token and revokes
-any previous pending bootstrap invitation.
+it is no longer needed.
+
+### Restarting
+
+Each bootstrap invitation is declared under a key, such as the `admin` environment's `first-admin`. A restart that
+creates the invitation generates a new token and revokes the previous pending invitation of the same key, along with
+any pending bootstrap invitation of the audience under a key the configuration no longer declares for it. A restart
+that skips it, because someone already consented, revokes nothing. Bootstrap invitations declared for one audience
+under different keys — `first-admin` and one an operator declares beside it — each keep their own token.
+
+Removing a key from the configuration revokes nothing on its own: its pending invitation is revoked only at a startup
+that creates another bootstrap invitation for the same audience. Otherwise an administrator
+[revokes it](/reference/api/admin#revoke-invitation). A revoked bootstrap invitation names the key of the one created
+in its place as its [revoker](/reference/api/admin#get-invitation).
 
 ## Token security
 
