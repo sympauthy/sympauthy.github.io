@@ -1881,9 +1881,10 @@ holds on its own — see [who shares a consent](/concepts/authorization/consent#
 | `prompted_by_client` | `enum` — the clients this deployment configures, and those active consents were prompted by | Yes | — |
 | `scope` | `string` — the scopes the consent covers | — | Yes |
 
-A consent covers several scopes, so `scope=openid` keeps a consent holding `openid` among others, and
-`scope.ne=openid` keeps only the consents that do not hold it at all. `prompted_by_client` takes the client's
-identifier and sorts by it, and still offers a client the configuration no longer declares while an active consent names it.
+A consent may cover several scopes, so `scope=profile` keeps a consent holding `profile` among others, and
+`scope.ne=profile` keeps only the consents that do not hold it at all. Only
+[consentable scopes](/concepts/authorization/scope#consentable-scope) are consented to: `scope=openid` keeps none.
+`prompted_by_client` takes the client's identifier and sorts by it, and still offers a client the configuration no longer declares while an active consent names it.
 
 **Default order**: `consented_at`, ascending.
 
@@ -1947,7 +1948,8 @@ identifier and sorts by it, and still offers a client the configuration no longe
       the `display_name` the [configuration](/reference/configuration/client) gives it — absent when it gives none, or
       no longer declares the client. It records who asked, and decides nothing about which clients act under the
       consent
-    - `scopes`: List of scopes the user has consented to
+    - `scopes`: List of scopes the user has consented to —
+      [consentable scopes](/concepts/authorization/scope#consentable-scope) only, so never `openid`
     - `user_consented_scopes`: The scopes among `scopes` the user accepted on the
       [consent page](/concepts/authorization/consent#the-consent-page). The others were consented automatically, and the user is
       asked for them wherever the consent page is shown
@@ -2138,7 +2140,8 @@ it. The [capability document](/reference/api/collections#capabilities) shows eac
     - `actor_grant_id`: On a grant obtained through a [token exchange](/concepts/authorization/delegation), the grant of the token
       the acting client presented
     - `granted_scopes`: The [grantable scopes](/concepts/authorization/scope#grantable-scope) granted to the end-user
-    - `consented_scopes`: The scopes the end-user [consented](/concepts/authorization/consent) to
+    - `consented_scopes`: The [consentable scopes](/concepts/authorization/scope#consentable-scope) the end-user
+      [consented](/concepts/authorization/consent) to
     - `client_scopes`: The scopes a `client_credentials` grant gave the client on its own behalf
 - `page`: Current page number
 - `size`: Number of results per page
@@ -2853,12 +2856,12 @@ session holds for its type and for each step.
     { "code": "client_id", "type": "text", "value": "my-app" },
     { "code": "redirect_uri", "type": "text", "value": "https://my-app.com/callback" },
     { "code": "requested_scopes", "type": "text_list", "value": ["openid", "profile", "email"] },
-    { "code": "consented_scopes", "type": "text_list", "value": ["openid", "profile", "email"] },
-    { "code": "consented_at", "type": "date", "value": "2026-09-19T09:13:02" },
-    { "code": "consented_by", "type": "text", "value": "auto" },
-    { "code": "granted_scopes", "type": "text_list", "value": ["openid", "profile", "email"] },
-    { "code": "granted_at", "type": "date", "value": "2026-09-19T09:13:02" },
-    { "code": "granted_by", "type": "text", "value": "rule" },
+    { "code": "consented_scopes", "type": "text_list", "value": ["profile", "email"] },
+    { "code": "consented_at", "type": "date" },
+    { "code": "consented_by", "type": "text" },
+    { "code": "granted_scopes", "type": "text_list" },
+    { "code": "granted_at", "type": "date" },
+    { "code": "granted_by", "type": "text" },
     { "code": "invitation_id", "type": "text" },
     { "code": "state", "type": "presence", "value": true },
     { "code": "nonce", "type": "presence", "value": false },
@@ -2884,6 +2887,14 @@ session holds for its type and for each step.
       "status": "current",
       "debug": [
         { "code": "mfa_passed_at", "type": "date" }
+      ]
+    },
+    {
+      "step": "consent",
+      "status": "pending",
+      "debug": [
+        { "code": "accepted_scopes", "type": "text_list" },
+        { "code": "accepted_at", "type": "date" }
       ]
     },
     {
@@ -2945,8 +2956,9 @@ Each `debug` entry, of the session's and of a step's alike, carries:
 Only `oauth2_authorize` answers entries in the session's own `debug`: `client_id`, `redirect_uri`, `requested_scopes`,
 `consented_scopes`, `consented_at`, `consented_by`, `granted_scopes`, `granted_at`, `granted_by`, `invitation_id`,
 `state`, `nonce`, `code_challenge`, `code_challenge_method`. Its scope, consent and grant codes carry the values
-[Get Grant](#get-grant) publishes under the same names. A request that failed validation still answers every one of its
-codes, each with no `value`: what went wrong is on `error_details_id` and `error_description_id`.
+[Get Grant](#get-grant) publishes under the same names; `consented_at`, `consented_by` and the `granted_*` codes hold
+none until the session completes, as the authorization is only recorded then. A request that failed validation still
+answers every one of its codes, each with no `value`: what went wrong is on `error_details_id` and `error_description_id`.
 
 | Step                        | Codes                                                                                                                  |
 |-----------------------------|------------------------------------------------------------------------------------------------------------------------|

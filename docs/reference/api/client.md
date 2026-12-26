@@ -18,7 +18,7 @@ are granted.
 | `invitations:read`   | List and view [invitations](/concepts/accounts/invitation) created by this client |
 | `invitations:write`  | Create and revoke [invitations](/concepts/accounts/invitation)  |
 | `ssf:stream:read`    | Read the client's [Shared Signals stream](/reference/security#shared-signals-stream) and ask for a verification event, a test of delivery, at `/api/ssf` rather than under `/api/v1/client/` |
-| `users:read`         | List users with consented scopes                         |
+| `users:read`         | List the users holding the consent the client acts under |
 | `users:claims:read`  | Read, through the [claim endpoints](#claims), the claims whose `readable-by-client` door asks for it — as the shipped `application` [template](/reference/configuration/claim#templates-claims-id)'s door does |
 | `users:claims:write` | Write, through the [claim endpoints](#claims), the claims whose `writable-by-client` door asks for it — as the shipped `application` template's door does |
 | `users:mfa:read`     | *(Reserved)* Read a user's MFA enrollment status — no endpoint consumes it yet |
@@ -202,7 +202,7 @@ The fields each listing offers are named with it below.
 
 Endpoints for listing users and viewing their authorization status. Requires the `users:read` scope.
 
-#### List Users with Consented Scopes
+#### List Users
 
 **Path**: `/api/v1/client/users`
 
@@ -258,7 +258,6 @@ It orders on nothing and searches nothing, so a `sort` or a `q` sent to it is re
         }
       ],
       "consented_scopes": [
-        "openid",
         "profile",
         "email"
       ],
@@ -277,7 +276,6 @@ It orders on nothing and searches nothing, so a `sort` or a `q` sent to it is re
         }
       ],
       "consented_scopes": [
-        "openid",
         "email"
       ],
       "consented_at": "2026-02-20T09:15:30"
@@ -304,11 +302,13 @@ It orders on nothing and searches nothing, so a `sort` or a `q` sent to it is re
         - `provider_id`: Identifier of the external provider (e.g. `"discord"`, `"google"`)
         - `subject`: The user's unique identifier at the provider
         - `linked_at`: When the provider was linked
-    - `consented_scopes`: List of OAuth scopes in the consent the client acts under
+    - `consented_scopes`: List of OAuth scopes in the consent the client acts under. Only
+      [consentable scopes](/concepts/authorization/scope#consentable-scope) are consented to, so `openid` is never in
+      it. Empty for a user whose authorizations asked for none, such as `openid` alone: the user is listed all the same
     - `consented_at`: When that consent was first given
 - `page`: Current page number
 - `size`: Number of results per page
-- `total`: Total number of users with consented scopes
+- `total`: Total number of users holding the consent, those whose `consented_scopes` is empty included
 
 **Use Cases**:
 
@@ -355,7 +355,7 @@ It orders on nothing and searches nothing, so a `sort` or a `q` sent to it is re
       "linked_at": "2026-02-01T10:00:00"
     }
   ],
-  "consented_scopes": ["openid", "profile", "email"],
+  "consented_scopes": ["profile", "email"],
   "consented_at": "2026-01-15T14:30:00"
 }
 ```
@@ -374,7 +374,9 @@ It orders on nothing and searches nothing, so a `sort` or a `q` sent to it is re
     - `provider_id`: Identifier of the external provider (e.g. `"discord"`, `"google"`)
     - `subject`: The user's unique identifier at the provider
     - `linked_at`: When the provider was linked
-- `consented_scopes`: List of OAuth scopes in the consent the client acts under
+- `consented_scopes`: List of OAuth scopes in the consent the client acts under. Only
+  [consentable scopes](/concepts/authorization/scope#consentable-scope) are consented to, so `openid` is never in it.
+  Empty for a user whose authorizations asked for none, such as `openid` alone
 - `consented_at`: When that consent was first given
 
 **Use Cases**:
