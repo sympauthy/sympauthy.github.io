@@ -2,7 +2,7 @@
 
 On top of [EvalEx's built-in operators and functions](/reference/expressions/#built-in-operators-and-functions), SympAuthy provides custom functions that an
 [expression](/reference/expressions/) may call. They expose the context the expression is evaluated in —
-the end-user's [claims](/concepts/claims), the [client](/concepts/client) involved, and the scopes and
+the end-user's [claims](/concepts/claims/), the [client](/concepts/clients/client) involved, and the scopes and
 the token a claim is read or written through.
 
 | Function                                                               | Returns | Answers                                                                     |
@@ -15,7 +15,7 @@ the token a claim is read or written through.
 | [```SCOPE_IS_GRANTED```](#scope-is-granted)                            | boolean | Whether the server granted a scope to the token.                            |
 | [```TOKEN_IS_BOUND```](#token-is-bound)                                | boolean | Whether the token is bound to a key with DPoP.                              |
 
-Each [rule type](/reference/expressions/#where-expressions-are-used) and each [door](/concepts/claim_access#doors) of a claim's ACL is evaluated in its own
+Each [rule type](/reference/expressions/#where-expressions-are-used) and each [door](/concepts/claims/access#doors) of a claim's ACL is evaluated in its own
 context, so a function is only available where it is meaningful, and each function below lists where that is.
 **Using a function anywhere else makes the configuration invalid** — SympAuthy rejects it when validating the
 configuration.
@@ -36,9 +36,9 @@ being one. Anything else, such as a `CLAIM(...)` in their place, makes the confi
 AUTHENTICATION_IS_YOUNGER_THAN("<duration>")
 ```
 
-Returns a **boolean**: `true` when the end-user's [authentication](/concepts/tokens#when-the-user-authenticated)
+Returns a **boolean**: `true` when the end-user's [authentication](/concepts/grants/tokens#when-the-user-authenticated)
 behind the token is no older than the duration, and `false` behind a token no end-user authenticated behind: a
-`client_credentials` token, or one obtained by [token exchange](/concepts/delegation), which asserts an identity
+`client_credentials` token, or one obtained by [token exchange](/concepts/authorization/delegation), which asserts an identity
 nobody proved. The duration is written the way every duration key of the configuration is — `5m`, `1h`, `PT5M` —
 and must be greater than zero. On the [Client API](/reference/api/client) the token is the calling client's own,
 which no end-user authenticated behind, so a door requiring this is shut there.
@@ -61,7 +61,7 @@ acl:
 CLAIM("<claim-id>")
 ```
 
-Returns the value of a [claim](/concepts/claims) as a **string**.
+Returns the value of a [claim](/concepts/claims/) as a **string**.
 
 - Returns `NULL` if the claim was not collected for the user, or if it was collected without a value.
 - Returns `NULL` for a [`json`](/reference/configuration/claim#claims-id-type) claim, whatever the claim holds: nothing
@@ -79,7 +79,7 @@ expressions:
 | ```rules.user```   | the authenticating user's claims of the audience the authorization is for |
 | ```rules.act_as``` | the target user's claims of the acting client's audience                  |
 
-A claim restricted to another [audience](/concepts/audience) answers as if it was never collected.
+A claim restricted to another [audience](/concepts/clients/audience) answers as if it was never collected.
 
 ## ```CLAIM_IS_VERIFIED```
 
@@ -102,7 +102,7 @@ expressions:
 | ```rules.user```   | the authenticating user's claims of the audience the authorization is for |
 | ```rules.act_as``` | the target user's claims of the acting client's audience                  |
 
-A claim restricted to another [audience](/concepts/audience) answers as if it was never collected.
+A claim restricted to another [audience](/concepts/clients/audience) answers as if it was never collected.
 
 ## ```CLIENT```
 
@@ -115,9 +115,9 @@ property returns `NULL`:
 
 | Property                   | Returns | Description                                                                                                       |
 |----------------------------|---------|-------------------------------------------------------------------------------------------------------------------|
-| ```id``` / ```client_id``` | string  | The [client](/concepts/client)'s identifier.                                                                    |
-| ```audience```             | string  | The identifier of the [audience](/concepts/audience) the client belongs to.                                     |
-| ```public```               | boolean | `true` for a [public client](/concepts/client#confidential-and-public-clients), `false` for a confidential one. |
+| ```id``` / ```client_id``` | string  | The [client](/concepts/clients/client)'s identifier.                                                                    |
+| ```audience```             | string  | The identifier of the [audience](/concepts/clients/audience) the client belongs to.                                     |
+| ```public```               | boolean | `true` for a [public client](/concepts/clients/client#confidential-and-public-clients), `false` for a confidential one. |
 
 ```yaml
 expressions:
@@ -140,9 +140,9 @@ expressions:
 SCOPE_IS_CONSENTED("<scope>")
 ```
 
-Returns a **boolean**: `true` when the end-user [consented](/concepts/consent) to that
-[consentable scope](/concepts/scope#consentable-scope). A client's doors answer from the [consent the client acts
-under](/concepts/consent#who-shares-a-consent): the end-user's consent for the client's audience when the client is
+Returns a **boolean**: `true` when the end-user [consented](/concepts/authorization/consent) to that
+[consentable scope](/concepts/authorization/scope#consentable-scope). A client's doors answer from the [consent the client acts
+under](/concepts/authorization/consent#who-shares-a-consent): the end-user's consent for the client's audience when the client is
 first-party, their consent to the client itself when it is third-party.
 
 ```yaml
@@ -165,10 +165,10 @@ SCOPE_IS_GRANTED("<scope>")
 ```
 
 Returns a **boolean**: `true` when the server granted that scope to the token — the client's own
-[client scope](/concepts/scope#client-scope) on a `client_credentials` token, a
-[grantable scope](/concepts/scope#grantable-scope) on an end-user's, whether a
-[scope granting rule](/concepts/user_authorization#scope-granting-rules), the
-[authorization webhook](/integrate/authorization_webhook) or
+[client scope](/concepts/authorization/scope#client-scope) on a `client_credentials` token, a
+[grantable scope](/concepts/authorization/scope#grantable-scope) on an end-user's, whether a
+[scope granting rule](/concepts/authorization/user_authorization#scope-granting-rules), the
+[authorization webhook](/integrate/beyond_sign_in/authorization_webhook) or
 [`grant-unhandled-scopes`](/reference/configuration/authorization#features) granted it. It never answers for a scope
 the end-user consented to, so a door opened on it is opened to what the deployment decided, never to what a
 client asked for. `SCOPE_IS_GRANTED("users:claims:read")` is `false` on an end-user's token, which carries no
@@ -193,7 +193,7 @@ TOKEN_IS_BOUND()
 ```
 
 Returns a **boolean**: `true` when the token is bound to a key with
-[DPoP](/concepts/tokens#sender-constrained-tokens-dpop), `false` for a bearer token. On the
+[DPoP](/concepts/grants/tokens#sender-constrained-tokens-dpop), `false` for a bearer token. On the
 [Client API](/reference/api/client), it asks about the calling client's own token.
 
 ```yaml

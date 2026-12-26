@@ -1,13 +1,13 @@
 # Expressions
 
 SympAuthy makes several authorization decisions — whether to grant a scope, to allow a delegation, or to
-open a [door](/concepts/claim_access#doors) of a [claim's ACL](/concepts/claim_access) — by evaluating
+open a [door](/concepts/claims/access#doors) of a [claim's ACL](/concepts/claims/access) — by evaluating
 **expressions** that you write in configuration. Expressions are evaluated with
 [EvalEx](https://github.com/ezylang/EvalEx), a lightweight expression engine, and must return a **boolean**.
 
 On top of EvalEx's built-in operators and functions, SympAuthy provides custom
 [functions](/reference/expressions/functions) that expose the current context — the end-user's
-[claims](/concepts/claims), the [client](/concepts/client) involved, and the scopes and the token a claim
+[claims](/concepts/claims/), the [client](/concepts/clients/client) involved, and the scopes and the token a claim
 is read or written through.
 
 ## Where expressions are used
@@ -17,10 +17,10 @@ Its functional documentation explains what it decides, and its configuration doc
 
 | Where                      | Decides                                                                                                                                       | Functional documentation                                                      | Configuration                                                                          |
 |----------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
-| User scope granting rule   | Grant or deny [grantable scopes](/concepts/scope#grantable-scope) when an end-user signs in to an application (an `authorization_code` flow), based on the end-user. | [User Authorization](/concepts/user_authorization#scope-granting-rules)     | [```rules.user```](/reference/configuration/authorization#rules-user-rules-client)     |
-| Client scope granting rule | Grant or deny [client scopes](/concepts/scope#client-scope) when an application authenticates as itself (a `client_credentials` flow), based on that client. | [Client Authorization](/concepts/client_authorization#scope-granting-rules) | [```rules.client```](/reference/configuration/authorization#rules-user-rules-client)   |
-| Act-as rule                | Allow or deny a client to [act on behalf of a user](/concepts/delegation) through token exchange.                                           | [Delegation](/concepts/delegation#act-as-rules)                             | [```rules.act_as```](/reference/configuration/authorization#rules-act-as)              |
-| Claim ACL door             | Let a caller read or write a [claim](/concepts/claims) through one [door](/concepts/claim_access#doors) of its ACL.                       | [Claim Access Control](/concepts/claim_access)                              | [```claims.<id>.acl```](/reference/configuration/claim#claims-id-acl)                  |
+| User scope granting rule   | Grant or deny [grantable scopes](/concepts/authorization/scope#grantable-scope) when an end-user signs in to an application (an `authorization_code` flow), based on the end-user. | [User Authorization](/concepts/authorization/user_authorization#scope-granting-rules)     | [```rules.user```](/reference/configuration/authorization#rules-user-rules-client)     |
+| Client scope granting rule | Grant or deny [client scopes](/concepts/authorization/scope#client-scope) when an application authenticates as itself (a `client_credentials` flow), based on that client. | [Client Authorization](/concepts/authorization/client_authorization#scope-granting-rules) | [```rules.client```](/reference/configuration/authorization#rules-user-rules-client)   |
+| Act-as rule                | Allow or deny a client to [act on behalf of a user](/concepts/authorization/delegation) through token exchange.                                           | [Delegation](/concepts/authorization/delegation#act-as-rules)                             | [```rules.act_as```](/reference/configuration/authorization#rules-act-as)              |
+| Claim ACL door             | Let a caller read or write a [claim](/concepts/claims/) through one [door](/concepts/claims/access#doors) of its ACL.                       | [Claim Access Control](/concepts/claims/access)                              | [```claims.<id>.acl```](/reference/configuration/claim#claims-id-acl)                  |
 
 ## Built-in operators and functions
 

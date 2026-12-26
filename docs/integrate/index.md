@@ -1,15 +1,15 @@
 # Integrate
 
 This section is for the developer of an application that signs its users in through SympAuthy: your application is
-one of its [clients](/concepts/client). It sends authorization requests, exchanges codes for
-[tokens](/concepts/tokens), calls SympAuthy's APIs, and is tested against a real SympAuthy server.
+one of its [clients](/concepts/clients/client). It sends authorization requests, exchanges codes for
+[tokens](/concepts/grants/tokens), calls SympAuthy's APIs, and is tested against a real SympAuthy server.
 
 ## What is here today
 
-- [Authorization Webhook](/integrate/authorization_webhook): let your application's backend decide which
-  [scopes](/concepts/scope) a user is granted, when the rules a deployment can write in its configuration are not
+- [Authorization Webhook](/integrate/beyond_sign_in/authorization_webhook): let your application's backend decide which
+  [scopes](/concepts/authorization/scope) a user is granted, when the rules a deployment can write in its configuration are not
   enough.
-- [Testcontainers](/integrate/testcontainers/): run a real SympAuthy server in your JVM tests, and script its sign-in
+- [Testcontainers](/integrate/test/testcontainers/): run a real SympAuthy server in your JVM tests, and script its sign-in
   flow from test code, without a browser, to obtain real authorization codes and tokens.
 
 ## What is still to be written

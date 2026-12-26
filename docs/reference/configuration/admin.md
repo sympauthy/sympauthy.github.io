@@ -6,7 +6,7 @@ This section documents the configuration of the [Admin API](/reference/api/admin
 
 | Key                  | Type    | Description                                                                                                                                                                                                | Required<br>Default |
 |----------------------|---------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
-| ```audience```       | string  | ID of the [audience](/concepts/audience) that [admin scopes](/concepts/scope#admin-scopes) are bound to. Must reference an existing audience. Only clients in this audience can request admin scopes.   | Conditional         |
+| ```audience```       | string  | ID of the [audience](/concepts/clients/audience) that [admin scopes](/concepts/authorization/scope#admin-scopes) are bound to. Must reference an existing audience. Only clients in this audience can request admin scopes.   | Conditional         |
 | ```enabled```        | boolean | Enable the Admin API and admin scopes.                                                                                                                                                                     | NO<br>```false```   |
 | ```integrated-ui```  | boolean | Enable the integrated admin UI served at `/admin`.                                                                                                                                                         | NO<br>```false```   |
 

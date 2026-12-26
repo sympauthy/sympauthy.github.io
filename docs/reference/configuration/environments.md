@@ -13,7 +13,7 @@ well-crafted configurations out-of-the-box.
   (see [Mail](/reference/configuration/mail)).
 - [```admin```](https://github.com/sympauthy/sympauthy/blob/main/server/src/main/resources/application-admin.yml):
   Enable the [Admin API](/reference/api/admin) and integrated admin UI. Creates an `admin`
-  [audience](/concepts/audience), binds admin scopes to it, and pre-configures an `admin` client with all
+  [audience](/concepts/clients/audience), binds admin scopes to it, and pre-configures an `admin` client with all
   admin scopes. See the [admin configuration](/reference/configuration/admin) for details.
 - [Well-known providers](/reference/well-known_providers):
   Pre-built configurations for common third-party providers (Google, Discord, etc.). Activating one by its environment

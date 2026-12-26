@@ -24,7 +24,7 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 > SympAuthy supports [OAuth 2.0 Token Exchange (RFC 8693)](https://datatracker.ietf.org/doc/html/rfc8693)
 > for **delegation**: a confidential client can obtain an identity-only access token that acts on behalf
 > of a user *by id* (Phase 1), recording the acting client in an `act` claim. On-behalf-of by exchanging
-> a user's own token (Phase 2) is **planned**. See the [Delegation](/concepts/delegation) documentation
+> a user's own token (Phase 2) is **planned**. See the [Delegation](/concepts/authorization/delegation) documentation
 > for details.
 
 ## Token Types
@@ -46,7 +46,7 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 > when the thief and the client both use it. The response always carries a `refresh_token`: a new one only where the
 > one presented would otherwise expire before the access token issued with it, and otherwise the one presented — the
 > one presented stays valid either way, and with the shipped lifetimes a refresh answers with it. What a client holds
-> is withdrawn by revoking the [grant](/concepts/grant) it was issued under, which the
+> is withdrawn by revoking the [grant](/concepts/grants/grant) it was issued under, which the
 > [revocation endpoint](/reference/security#token-revocation) does whichever token it is given.
 
 > SympAuthy supports sender-constrained tokens via DPoP ([RFC 9449](https://datatracker.ietf.org/doc/html/rfc9449)).
@@ -89,13 +89,13 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 
 > An authorization code is spent by the exchange that is issued tokens. A second exchange of the same code is refused
 > with `invalid_grant` and, where it passes client authentication and the PKCE verifier, **revokes the
-> [grant](/concepts/grant) the code was issued under** — every token the first exchange was issued, and every token
+> [grant](/concepts/grants/grant) the code was issued under** — every token the first exchange was issued, and every token
 > refreshed from them — so a client that retries an exchange whose response it lost signs the end-user out. A code
 > whose grant was revoked before it was exchanged is refused for that too. See
 > [authorization code security](/reference/security#authorization-code-security).
 
 > `max_age` is satisfied by construction: SympAuthy keeps no session between authorizations, so every authorization
-> signs the end-user in anew. See [Authentication](/concepts/authentication#asking-for-a-recent-authentication) for
+> signs the end-user in anew. See [Authentication](/concepts/authentication/#asking-for-a-recent-authentication) for
 > why, and for what a client observes in return.
 
 > [RFC 9470](https://www.rfc-editor.org/rfc/rfc9470) is **partially** supported, and the two halves differ. The
@@ -103,7 +103,7 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 > introspection response, so a resource server can decide for itself how recent an authentication is. The **challenge**
 > itself — `WWW-Authenticate: Bearer error="insufficient_user_authentication"`, carrying the `max_age` an operation
 > demands — is emitted by the end-user's own claim write, `PATCH /api/v1/user/claims`, when a claim's
-> [`writable-by-person`](/concepts/claim_access#the-end-user-s-own-token) door asks for a more recent
+> [`writable-by-person`](/concepts/claims/access#the-end-user-s-own-token) door asks for a more recent
 > authentication. `acr` and
 > `acr_values` are not supported at all — SympAuthy publishes no vocabulary of authentication strengths, so it
 > advertises no `acr_values_supported` and the challenge never names `acr_values`.
@@ -134,7 +134,7 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 > [`published-in-when-requested`](/reference/configuration/claim#claims-id-published-in-when-requested) — the request
 > only ever adds, and never overrides access control, the audience or publication. The `essential`, `value` and
 > `values` members of section 5.5.1 are ignored, as are `claims_locales` and the language tags of section 5.2. See
-> [asking for a claim in the request](/concepts/claims#asking-for-a-claim-in-the-request).
+> [asking for a claim in the request](/concepts/claims/#asking-for-a-claim-in-the-request).
 
 > `ui_locales` is handed to the sign-in pages, which show the flow in the first of its languages they translate. Each
 > well-formed tag is kept as the client wrote it and in its order; a malformed tag, or `*`, is dropped, and never fails
@@ -144,7 +144,7 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 
 > `prompt` is **partially** supported, answered without a session kept between authorizations: `none` is answered
 > `login_required` (and `invalid_request` beside another value), `login` and `select_account` are met by every
-> authorization, `consent` shows the [consent page](/concepts/consent#prompt-consent) with every consentable scope
+> authorization, `consent` shows the [consent page](/concepts/authorization/consent#prompt-consent) with every consentable scope
 > requested, and `create` opens on the sign-up page. `prompt_values_supported` lists `none`, `login`,
 > `select_account`, `consent` and `create`. Where it departs:
 > - A value not listed is **ignored**, where Prompt Create section 4.1 has a server refuse an unlisted value with
@@ -157,7 +157,7 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 >   flow offers a way to; elsewhere the sign-in page is shown and nothing is refused. Ask the deployment's operator
 >   before showing a "Sign up" button that relies on it.
 >
-> See [Choosing the first page](/concepts/authentication#choosing-the-first-page-prompt).
+> See [Choosing the first page](/concepts/authentication/#choosing-the-first-page-prompt).
 
 > The JWT request objects of section 6 are **refused**, not ignored: an authorization request carrying `request` or
 > `request_uri` fails with `authorize.request.unsupported` or `authorize.request_uri.unsupported`, and the end-user
@@ -167,12 +167,12 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 
 > RP-Initiated Logout is **partially** supported: `id_token_hint` and `post_logout_redirect_uri`, optional in the
 > specification, are both required, since SympAuthy shows no logout page of its own to fall back on, and the end-user
-> is never asked to confirm. A logout revokes the [grant](/concepts/grant) the ID token names as `sid`, and nothing
+> is never asked to confirm. A logout revokes the [grant](/concepts/grants/grant) the ID token names as `sid`, and nothing
 > else. The discovery document states `frontchannel_logout_supported: false`. See
 > [Signing out of a client](/reference/security#logout).
 
 > Back-Channel Logout is **partially** supported:
-> - `sid` names the [grant](/concepts/grant) — one client's session with the end-user — not a session SympAuthy
+> - `sid` names the [grant](/concepts/grants/grant) — one client's session with the end-user — not a session SympAuthy
 >   keeps across clients, so a revocation notifies only the client whose grant it was, never the other clients the
 >   end-user is signed in to. Every logout token carries it.
 > - A token is sent for every revocation of a grant that issued an ID token, not only a logout: an administrator's, a
@@ -180,7 +180,7 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 > - A `400` from the endpoint, which section 2.8 has it answer for a token it could not process, gives the token up
 >   and counts as the receiver failing. Answer `2xx` to every token you can read.
 > - The client's `backchannel_logout_uri` is not client metadata: it is declared on a
->   [receiver](/concepts/client#receivers) the client references, as `backchannel-logout.uri`, must use `https`,
+>   [receiver](/concepts/clients/client#receivers) the client references, as `backchannel-logout.uri`, must use `https`,
 >   and a client referencing several such receivers is posted a token at each.
 >
 > See [Telling a client a grant was revoked](/reference/security#backchannel-logout).
@@ -188,11 +188,11 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 > Shared Signals is **partially** supported, as a transmitter only:
 > - Events are pushed (RFC 8935), never polled (RFC 8936). The CAEP events sent are `session-revoked` and
 >   `credential-change`; no RISC (account-security) event is sent.
-> - A stream is declared in the configuration, on a [receiver](/concepts/client#receivers) the client references,
+> - A stream is declared in the configuration, on a [receiver](/concepts/clients/client#receivers) the client references,
 >   at most one per client, with the client's id as its `stream_id`. Creating, updating, replacing, deleting a stream and
 >   changing its status are answered `403`, and the subject endpoints are not served: a stream reports every end-user
->   holding the [consent](/concepts/consent#who-shares-a-consent) its client acts under — its
->   [audience](/concepts/audience)'s for a first-party client, its own for a third-party client — and its status is
+>   holding the [consent](/concepts/authorization/consent#who-shares-a-consent) its client acts under — its
+>   [audience](/concepts/clients/audience)'s for a first-party client, its own for a third-party client — and its status is
 >   always `enabled`.
 > - The stream endpoints take the client's own `client_credentials` token carrying `ssf:stream:read`, not a credential
 >   of the risk platform's: whoever reads a stream authenticates as its client.
@@ -207,7 +207,7 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 > A `response_mode` in the authorization request is **ignored**: the authorization response is always sent in the query
 > string of `redirect_uri`, and `response_modes_supported` advertises `query` alone.
 
-> A grant is never put on the wire. SympAuthy records a [grant](/concepts/grant) for every token it issues, but
+> A grant is never put on the wire. SympAuthy records a [grant](/concepts/grants/grant) for every token it issues, but
 > Grant Management — which would return a `grant_id` for a client to query and revoke, and advertise
 > `grant_management_actions_supported` — is not served. A client withdraws what it holds through the
 > [revocation endpoint](/reference/security#token-revocation), which revokes the grant whichever token it is given, and an
@@ -223,10 +223,10 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 | `email`       | Supported     | User email claims                 |
 | `address`     | Supported     | User address claims               |
 | `phone`       | Supported     | User phone claims                 |
-| Custom Scopes | Supported     | Application-specific [consentable or grantable scopes](/concepts/scope#custom-scopes); custom client scopes are not supported |
+| Custom Scopes | Supported     | Application-specific [consentable or grantable scopes](/concepts/authorization/scope#custom-scopes); custom client scopes are not supported |
 
 > A refresh token is issued only to an authorization granted `offline_access`, without asking the end-user's consent.
-> See [`offline_access`](/concepts/scope#offline-access).
+> See [`offline_access`](/concepts/authorization/scope#offline-access).
 
 ## Endpoints
 
@@ -253,7 +253,7 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 > [error format](/reference/api/client#error-format) with `status`, `error_code` and `description`.
 >
 > While the database is not called after failing repeatedly, as its
-> [condition](/deploy/monitoring/conditions#the-conditions) describes, the token, revocation and introspection
+> [condition](/deploy/run/monitoring/conditions#the-conditions) describes, the token, revocation and introspection
 > endpoints answer `503` with `temporarily_unavailable` and a `Retry-After` header giving the seconds to wait, and the
 > authorization endpoint sends the browser back to the client's `redirect_uri` with it. RFC 6749 defines that code for
 > the authorization redirect alone, not among the token endpoint's errors in section 5.2: a client library may not

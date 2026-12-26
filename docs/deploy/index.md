@@ -5,10 +5,10 @@ and keeps it healthy for the applications that sign their users in through it.
 
 ## What is here today
 
-- [Monitoring](/deploy/monitoring/): how SympAuthy reports whether it is healthy, how to turn its telemetry on, and
-  which readings show an instance struggling. [Logs](/deploy/monitoring/logs),
-  [Conditions](/deploy/monitoring/conditions), [Metrics](/deploy/monitoring/metrics) and
-  [Traces](/deploy/monitoring/traces) detail each kind of report.
+- [Monitoring](/deploy/run/monitoring/): how SympAuthy reports whether it is healthy, how to turn its telemetry on, and
+  which readings show an instance struggling. [Logs](/deploy/run/monitoring/logs),
+  [Conditions](/deploy/run/monitoring/conditions), [Metrics](/deploy/run/monitoring/metrics) and
+  [Traces](/deploy/run/monitoring/traces) detail each kind of report.
 
 ## What is still to be written
 

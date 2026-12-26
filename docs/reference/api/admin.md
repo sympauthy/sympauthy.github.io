@@ -11,10 +11,10 @@ All Admin API endpoints are under `/api/v1/admin/` and require authentication wi
 SympAuthy provides a dedicated `admin` [Micronaut environment](/reference/configuration/environments) that
 pre-configures everything needed to use the Admin API:
 
-- An `admin` [audience](/concepts/audience) that admin scopes are bound to
+- An `admin` [audience](/concepts/clients/audience) that admin scopes are bound to
 - All admin scopes listed in the [Admin Scopes](#admin-scopes) table below, restricted to the `admin` audience
 - A default `admin` client, named `Admin`, in the `admin` audience, whose `allowed-scopes` and `default-scopes` both
-  hold `openid`, `profile`, [`offline_access`](/concepts/scope#offline-access) and every admin scope. An
+  hold `openid`, `profile`, [`offline_access`](/concepts/authorization/scope#offline-access) and every admin scope. An
   administration application signing in through it without naming a `scope` asks for all of them, so it is issued a
   refresh token — while [`auth.token.refresh-enabled`](/reference/configuration/authorization#auth-token) is `true`,
   the default — and renews its tokens until that refresh token expires
@@ -25,7 +25,7 @@ To activate the admin environment, include `admin` in the `MICRONAUT_ENVIRONMENT
 MICRONAUT_ENVIRONMENTS=default,mail,admin
 ```
 
-The default admin client is a [public client](/concepts/client#confidential-and-public-clients) that
+The default admin client is a [public client](/concepts/clients/client#confidential-and-public-clients) that
 uses [PKCE](/reference/security#pkce-proof-key-for-code-exchange) instead of a client secret.
 Everything is ready out of the box — no secret to configure.
 
@@ -35,7 +35,7 @@ Everything is ready out of the box — no secret to configure.
 > client belongs to the same audience. A request naming a scope its `allowed-scopes` does not list is refused with
 > `invalid_scope`. For the client to renew its tokens, also list `offline_access` there and `refresh_token` in its
 > `allowed-grant-types`. Mark the client as a
-> [public client](/concepts/client#confidential-and-public-clients) to use PKCE. This is useful if
+> [public client](/concepts/clients/client#confidential-and-public-clients) to use PKCE. This is useful if
 > you need multiple admin clients with different permission levels.
 
 ## Admin Scopes
@@ -48,11 +48,11 @@ grant only the minimum necessary privileges.
 | `admin:config:read`         | List and view configuration resources (audiences, clients, claims, scopes) |
 | `admin:consent:read`        | View consents                                                              |
 | `admin:consent:write`       | Revoke consents, and with each the grants opened under it                  |
-| `admin:grants:read`         | List and view [grants](/concepts/grant)                                  |
-| `admin:grants:write`        | Revoke [grants](/concepts/grant)                                         |
-| `admin:interactive-flow-sessions:read` | Read the [interactive flow](/concepts/interactive_flow) sessions currently in flight, and the places each one was driven from |
-| `admin:invitations:read`    | List and view [invitations](/concepts/invitation)                        |
-| `admin:invitations:write`   | Create and revoke [invitations](/concepts/invitation)                    |
+| `admin:grants:read`         | List and view [grants](/concepts/grants/grant)                                  |
+| `admin:grants:write`        | Revoke [grants](/concepts/grants/grant)                                         |
+| `admin:interactive-flow-sessions:read` | Read the [interactive flow](/concepts/authentication/interactive_flow) sessions currently in flight, and the places each one was driven from |
+| `admin:invitations:read`    | List and view [invitations](/concepts/accounts/invitation)                        |
+| `admin:invitations:write`   | Create and revoke [invitations](/concepts/accounts/invitation)                    |
 | `admin:users:read`          | List and view users and their MFA methods                                  |
 | `admin:users:write`         | Create, update, disable, enable users; revoke MFA methods, start MFA enrollment, and start a provider link |
 | `admin:users:delete`        | Delete users (separated for GDPR sensitivity)                              |
@@ -64,17 +64,17 @@ irreversible operation with GDPR implications and should require explicit author
 
 All Admin API endpoints require authentication using an OAuth 2.1 access token belonging to **an administrator**: an
 end-user who signed in through the authorization code grant of a client of the admin
-[audience](/concepts/audience), and was granted the admin scope the operation names. It is not a client acting on its
+[audience](/concepts/clients/audience), and was granted the admin scope the operation names. It is not a client acting on its
 own behalf — there is no `client_credentials` token that reaches this API.
 
 Which end-users become administrators is a
-[scope granting rule](/concepts/user_authorization#scope-granting-rules). The `admin` environment ships one that
+[scope granting rule](/concepts/authorization/user_authorization#scope-granting-rules). The `admin` environment ships one that
 grants every admin scope to an end-user whose `is_sympauthy_admin` claim is `true`, and a bootstrap invitation that
 sets that claim for the first administrator.
 
 ### Obtaining an Access Token
 
-The admin client is a [public client](/concepts/client#confidential-and-public-clients), so the exchange is secured
+The admin client is a [public client](/concepts/clients/client#confidential-and-public-clients), so the exchange is secured
 by [PKCE](/reference/security#pkce-proof-key-for-code-exchange) rather than by a client secret. Obtain the token the way
 any public client does:
 
@@ -99,7 +99,7 @@ GET /api/oauth2/authorize
     &code_challenge_method=S256
 ```
 
-The administrator signs in through the [interactive flow](/concepts/interactive_flow), and the browser comes back to
+The administrator signs in through the [interactive flow](/concepts/authentication/interactive_flow), and the browser comes back to
 `redirect_uri` with an authorization `code`.
 
 **Step 3**: Exchange the code at the Token Endpoint
@@ -123,7 +123,7 @@ grant_type=authorization_code
 > When using the `admin` Micronaut environment, the default admin client ID is pre-configured, and its allowed grant
 > types are `authorization_code` and `refresh_token` only. No client secret is needed — PKCE secures the exchange.
 > The response carries a `refresh_token` only where the authorization was granted
-> [`offline_access`](/concepts/scope#offline-access). The example above asks for it. A request naming no `scope` is
+> [`offline_access`](/concepts/authorization/scope#offline-access). The example above asks for it. A request naming no `scope` is
 > granted it through the client's `default-scopes`; one naming its own `scope` without `offline_access` is issued no
 > refresh token.
 > An authorization code is spent once: a second exchange of the same code is refused and
@@ -321,7 +321,7 @@ in responses. Requires the `admin:config:read` scope.
     - `type`: Type of the client as defined by
       the [OAuth 2.1 specification](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1-12#section-2.1).
       Possible values: `"public"` | `"confidential"`
-    - `audience_id`: The [audience](/concepts/audience) the client belongs to
+    - `audience_id`: The [audience](/concepts/clients/audience) the client belongs to
     - `allowed_redirect_uris`: Redirect URIs the client is allowed to use during authorization. Empty when the client
       may not use the `authorization_code` grant
 - `page`: Current page number
@@ -428,10 +428,10 @@ The scopes, grant types, flow and webhook of a client are on [Get Client Details
 - `type`: Type of the client as defined by
   the [OAuth 2.1 specification](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1-12#section-2.1). Possible
   values: `"public"` | `"confidential"`
-- `kind`: Whose [consent](/concepts/consent#who-shares-a-consent) the client acts under, as its
+- `kind`: Whose [consent](/concepts/authorization/consent#who-shares-a-consent) the client acts under, as its
   [`kind`](/reference/configuration/client#clients-id) declares it. Possible values: `"first_party"`, sharing the
   consent of its audience's first-party clients | `"third_party"`, consented to on its own and always asked
-- `audience_id`: The [audience](/concepts/audience) the client belongs to
+- `audience_id`: The [audience](/concepts/clients/audience) the client belongs to
 - `allowed_grant_types`: Grant types the client may use: `authorization_code`, `refresh_token`, `client_credentials`
   and `urn:ietf:params:oauth:grant-type:token-exchange`
 - `authorization_flow_id`: The [authorization flow](/reference/configuration/authorization#flows-id) an end-user goes
@@ -448,7 +448,7 @@ The scopes, grant types, flow and webhook of a client are on [Get Client Details
   configuration lists none
 - `allowed_post_logout_redirect_uris`: The URLs a [logout](/reference/security#logout) may send the end-user back to.
   Empty when the configuration lists none, and every logout of the client is then refused
-- `receivers`: The [receivers](/concepts/client#receivers) the client's callbacks are sent to, written on the client
+- `receivers`: The [receivers](/concepts/clients/client#receivers) the client's callbacks are sent to, written on the client
   or inherited from its template, each with:
     - `id`: The receiver's identifier
     - `callbacks`: The callbacks it receives, one or more of `authorization`, `backchannel_logout` and
@@ -464,7 +464,7 @@ The scopes, grant types, flow and webhook of a client are on [Get Client Details
 
   The receiver's `secret` and its `shared-signals.authorization-header` are never returned. Empty when the client references none
 - `on_failure`: What the client's authorizations do when its receiver of `authorization`, the
-  [authorization webhook](/integrate/authorization_webhook), fails: `deny_all` or `fallback_to_rules`, the
+  [authorization webhook](/integrate/beyond_sign_in/authorization_webhook), fails: `deny_all` or `fallback_to_rules`, the
   configuration's `deny-all` and `fallback-to-rules`. Absent unless one of `receivers` receives `authorization`
 
 **Use Cases**:
@@ -480,7 +480,7 @@ The scopes, grant types, flow and webhook of a client are on [Get Client Details
 Endpoints for viewing configured claims. Since claims are defined in configuration files
 (not in a database), these endpoints expose them as read-only resources — following the same pattern as
 [Client Management](#client-management). Every configured claim is returned, of either
-[kind](/concepts/claim_kinds#two-kinds-of-claim) and whichever half of the specification its name comes from.
+[kind](/concepts/claims/kinds#two-kinds-of-claim) and whichever half of the specification its name comes from.
 Requires the `admin:config:read` scope.
 
 #### List Claims
@@ -584,16 +584,16 @@ Requires the `admin:config:read` scope.
 
 - `claims`: Array of claim records
     - `id`: Unique claim identifier, as defined in configuration
-    - `type`: The claim's [data type](/concepts/claims#what-a-claim-can-hold). Possible values: `"boolean"` | `"date"` | `"email"` | `"json"` | `"locale"` | `"number"` | `"phone_number"` | `"string"` | `"timezone"`
+    - `type`: The claim's [data type](/concepts/claims/#what-a-claim-can-hold). Possible values: `"boolean"` | `"date"` | `"email"` | `"json"` | `"locale"` | `"number"` | `"phone_number"` | `"string"` | `"timezone"`
     - `origin`: Where the claim is defined. Possible values: `"openid"` (OpenID Connect specification) | `"custom"` (defined by the operator in configuration)
     - `kind`: Whose the claim's value is, as configured with [`kind`](/reference/configuration/claim#claims-id-kind). Possible values: `"personal"` (the person's, collected from them and written by a client only within its own audience) | `"application"` (an application's, which a backend answers for and the person is never asked to type). Null for a claim this server generates, which is nobody's to write
     - `enabled`: Whether this claim is in use. A disabled claim is collected, written, read and published nowhere — it is still listed here, and the values already collected for it are kept and served again if it is re-enabled
     - `required`: Whether the end-user must provide this claim to complete an authorization flow
-    - `identifier`: Whether this claim is configured as an [identifier claim](/reference/configuration/authorization#auth), used for password login and, where [account merging](/concepts/authentication#account-merging) is enabled, to find the account a provider sign-in belongs to
+    - `identifier`: Whether this claim is configured as an [identifier claim](/reference/configuration/authorization#auth), used for password login and, where [account merging](/concepts/authentication/#account-merging) is enabled, to find the account a provider sign-in belongs to
     - `allowed_values`: Array of accepted values. Absent when the claim accepts any value
     - A claim's [`max-size`](/reference/configuration/claim#claims-id) is not published
-    - `group`: The [group](/concepts/claims#claim-groups) the flow shows the claim under: one of the standard groups `"identity"` | `"about"` | `"contact"` | `"links"` | `"address"` | `"locale"`, or a group the configuration declares. Absent when the claim belongs to no group
-    - `published_in`: Places this claim is [exposed in](/concepts/claims#where-a-claim-is-exposed) for
+    - `group`: The [group](/concepts/claims/#claim-groups) the flow shows the claim under: one of the standard groups `"identity"` | `"about"` | `"contact"` | `"links"` | `"address"` | `"locale"`, or a group the configuration declares. Absent when the claim belongs to no group
+    - `published_in`: Places this claim is [exposed in](/concepts/claims/#where-a-claim-is-exposed) for
       every authorization alike, as configured with
       [`published-in`](/reference/configuration/claim#claims-id-published-in). Possible values:
       `"id_token"` | `"userinfo"` | `"access_token"` | `"introspection"` — which carry the value — and
@@ -602,7 +602,7 @@ Requires the `admin:config:read` scope.
       [Client API](/reference/api/client) and carried by no token. **Always empty for a disabled claim**,
       whatever the configuration names, because a disabled claim is served nowhere
     - `published_in_when_requested`: Places this claim is exposed in **only for an authorization that
-      [asked for it by name](/concepts/claims#asking-for-a-claim-in-the-request)**, as configured with
+      [asked for it by name](/concepts/claims/#asking-for-a-claim-in-the-request)**, as configured with
       [`published-in-when-requested`](/reference/configuration/claim#claims-id-published-in-when-requested).
       Possible values: `"id_token"` | `"userinfo"`. Empty when the deployment opened neither to a request —
       and always empty for a disabled claim
@@ -710,12 +710,12 @@ Endpoints for viewing configured scopes. Since scopes are defined in configurati
 - `scopes`: Array of scope records
     - `id`: Unique scope identifier
     - `type`: Scope type. Possible values: `"consentable"` | `"grantable"` | `"client"`.
-      See [Scope](/concepts/scope) for the meaning of each type
+      See [Scope](/concepts/authorization/scope) for the meaning of each type
     - `origin`: Where the scope is defined. Possible values:
       `"oauth2"` (OAuth 2 specification) | `"openid"` (OpenID Connect specification) |
       `"system"` (defined by SympAuthy) | `"custom"` (defined by the operator in configuration)
     - `enabled`: Whether the scope is enabled
-    - `claims` (consentable scopes only): Array of [claim](/concepts/claims) identifiers
+    - `claims` (consentable scopes only): Array of [claim](/concepts/claims/) identifiers
       protected by this scope. Omitted for grantable and client scopes
 - `page`: Current page number
 - `size`: Number of results per page
@@ -732,7 +732,7 @@ Endpoints for viewing configured scopes. Since scopes are defined in configurati
 
 ### Audience Management
 
-Endpoints for viewing configured [audiences](/concepts/audience). Since audiences are defined in configuration files
+Endpoints for viewing configured [audiences](/concepts/clients/audience). Since audiences are defined in configuration files
 (not in a database), these endpoints expose them as read-only resources — following the same pattern as
 [Client Management](#client-management), [Claim Management](#claim-management), and
 [Scope Management](#scope-management). Requires the `admin:config:read` scope.
@@ -786,10 +786,10 @@ Endpoints for viewing configured [audiences](/concepts/audience). Since audience
 - `audiences`: Array of audience records
     - `audience_id`: Unique identifier of the audience, as defined in the [configuration](/reference/configuration/audience)
     - `token_audience`: Value used as the [`aud`](https://datatracker.ietf.org/doc/html/rfc7519#section-4.1.3) claim in access and refresh tokens issued for clients belonging to this audience. Defaults to the audience identifier when not explicitly configured
-    - `first_party_consent`: How the [consent](/concepts/consent) the audience's first-party clients share is
+    - `first_party_consent`: How the [consent](/concepts/authorization/consent) the audience's first-party clients share is
       obtained, as its [`first-party-consent`](/reference/configuration/audience#audiences-id) declares it.
       Possible values: `"automatic"`, without a page | `"prompted"`, on the
-      [consent page](/concepts/consent#the-consent-page). A third-party client's consent is always asked
+      [consent page](/concepts/authorization/consent#the-consent-page). A third-party client's consent is always asked
 - `page`: Current page number
 - `size`: Number of results per page
 - `total`: Total number of audiences
@@ -838,9 +838,9 @@ Endpoints for viewing configured [audiences](/concepts/audience). Since audience
 
 - `audience_id`: Unique identifier of the audience, as defined in the [configuration](/reference/configuration/audience)
 - `token_audience`: Value used as the [`aud`](https://datatracker.ietf.org/doc/html/rfc7519#section-4.1.3) claim in access and refresh tokens issued for clients belonging to this audience. Defaults to the audience identifier when not explicitly configured
-- `first_party_consent`: How the [consent](/concepts/consent) the audience's first-party clients share is
+- `first_party_consent`: How the [consent](/concepts/authorization/consent) the audience's first-party clients share is
   obtained, as its [`first-party-consent`](/reference/configuration/audience#audiences-id) declares it. Possible
-  values: `"automatic"`, without a page | `"prompted"`, on the [consent page](/concepts/consent#the-consent-page).
+  values: `"automatic"`, without a page | `"prompted"`, on the [consent page](/concepts/authorization/consent#the-consent-page).
   A third-party client's consent is always asked
 
 **Use Cases**:
@@ -963,7 +963,7 @@ GET /api/v1/admin/users?status=enabled&email.contains=ana&created_at.gte=2026-01
 
 Three kinds of claim are not offered as fields:
 
-- a [generated claim](/concepts/claim_kinds#a-generated-claim);
+- a [generated claim](/concepts/claims/kinds#a-generated-claim);
 - a [`json`](/reference/configuration/claim#claims-id-type) claim, which no criterion and no `q` reaches into;
 - a claim whose identifier would collide with one of `id`, `status`, `created_at`, `last_authenticated_at`,
   `last_refreshed_at`, `page`, `size`, `sort`, `q` or `claims`.
@@ -1004,9 +1004,9 @@ Call `/api/v1/admin/users/capabilities` to discover the fields this deployment a
     - `status`: Account status (`enabled` or `disabled`)
     - `created_at`: When the account was created
     - `last_authenticated_at`: When the user
-      [last authenticated](/concepts/end-user_management#last-authentication). Absent when they never have.
+      [last authenticated](/concepts/accounts/end-user_management#last-authentication). Absent when they never have.
     - `last_refreshed_at`: When a grant held for the user was
-      [last refreshed](/concepts/end-user_management#last-refresh). Absent when none ever was.
+      [last refreshed](/concepts/accounts/end-user_management#last-refresh). Absent when none ever was.
 - `page`: Current page number
 - `size`: Number of results per page
 - `total`: Total number of users matching the query
@@ -1066,9 +1066,9 @@ criterion naming a field this collection does not offer is refused with the
 - `status`: Account status (`enabled` or `disabled`)
 - `created_at`: When the account was created
 - `last_authenticated_at`: When the user
-  [last authenticated](/concepts/end-user_management#last-authentication). Absent when they never have.
+  [last authenticated](/concepts/accounts/end-user_management#last-authentication). Absent when they never have.
 - `last_refreshed_at`: When a grant held for the user was
-  [last refreshed](/concepts/end-user_management#last-refresh). Absent when none ever was.
+  [last refreshed](/concepts/accounts/end-user_management#last-refresh). Absent when none ever was.
 - `identifier_claims`: Object containing the user's identifier claim values as key/value pairs. Only claims configured as identifiers are included.
 
 **Use Cases**:
@@ -1165,11 +1165,11 @@ collected. Every criterion and `q` read a
 - `claims`: Array of claim records
     - `claim_id`: Unique claim identifier, as defined in configuration
     - `value`: The user's value for this claim, in its type — an object for a [`json`](/reference/configuration/claim#claims-id-type) claim. Absent when it has not been collected
-    - `type`: The claim's [data type](/concepts/claims#what-a-claim-can-hold), with the values [List Claims](#list-claims) names
+    - `type`: The claim's [data type](/concepts/claims/#what-a-claim-can-hold), with the values [List Claims](#list-claims) names
     - `origin`: Where the claim is defined. Possible values: `"openid"` (OpenID Connect specification) | `"custom"` (defined by the operator in configuration)
     - `required`: Whether the end-user must provide this claim
     - `identifier`: Whether this claim is configured as an identifier claim
-    - `group`: The [group](/concepts/claims#claim-groups) the flow shows the claim under, with the values [List Claims](#list-claims) names. Absent when the claim belongs to no group
+    - `group`: The [group](/concepts/claims/#claim-groups) the flow shows the claim under, with the values [List Claims](#list-claims) names. Absent when the claim belongs to no group
     - `collected_at`: When the value was collected. Absent when no value has been collected
     - `verified_at`: When the value was verified. Absent when the claim has not been verified
 - `page`: Current page number
@@ -1414,7 +1414,7 @@ The server does not answer this endpoint yet. Its path and format are preliminar
 ### MFA Management
 
 Endpoints for viewing and managing a user's registered
-[multi-factor authentication](/concepts/authentication#multi-factor-authentication-mfa) methods, and for starting an
+[multi-factor authentication](/concepts/authentication/#multi-factor-authentication-mfa) methods, and for starting an
 admin-initiated MFA enrollment on a user's behalf. Requires `admin:users:read` for read operations and
 `admin:users:write` for modifications.
 
@@ -1427,7 +1427,7 @@ admin-initiated MFA enrollment on a user's behalf. Requires `admin:users:read` f
 **Authentication**: Access token with `admin:users:read` scope
 
 **Purpose**: Retrieves a paginated list of the MFA methods a user has registered: their TOTP enrollments and their
-[passkeys](/concepts/authentication#passkeys), whether or not the configuration enables each. A TOTP enrollment the
+[passkeys](/concepts/authentication/#passkeys), whether or not the configuration enables each. A TOTP enrollment the
 user has not confirmed yet is not listed.
 
 **Path Parameters**:
@@ -1511,10 +1511,10 @@ nor, for a passkey, sign in with it.
 Returns 404 if no MFA registration matches the given identifier. Where `mfa.required` is `true`, a user left with no
 method enrolls a new one the next time they sign in.
 
-Revoking a [passkey](/concepts/authentication#removing-a-passkey) also revokes every grant opened by signing in with
+Revoking a [passkey](/concepts/authentication/#removing-a-passkey) also revokes every grant opened by signing in with
 it, as one change: each is then [listed](#list-grants) as `revoked`, with `revoked_by` `passkey_removed` and
 `revoked_by_user_id` naming the administrator, and its clients are
-[told](/concepts/grant#telling-the-client) as for any revocation. A grant opened with a password or a provider, whose
+[told](/concepts/grants/grant#telling-the-client) as for any revocation. A grant opened with a password or a provider, whose
 challenge the passkey answered, is not touched. Revoking a TOTP enrollment revokes no grant.
 
 **Path Parameters**:
@@ -1548,7 +1548,7 @@ challenge the passkey answered, is not touched. Revoking a TOTP enrollment revok
 
 **Authentication**: Access token with `admin:users:write` scope
 
-**Purpose**: Starts a standalone MFA enrollment [interactive flow](/concepts/interactive_flow) on a user's behalf and
+**Purpose**: Starts a standalone MFA enrollment [interactive flow](/concepts/authentication/interactive_flow) on a user's behalf and
 returns a `redirect_url` to hand or send to that user. When the enrollment completes, or the user leaves it, they are
 [returned to a page of the client](/reference/api/client#returning-to-the-client) named by `client_id`; when it fails,
 they are shown the flow's error page first. Because the enrollment is initiated by an administrator rather than the
@@ -1756,7 +1756,7 @@ link exists for the user and provider pair.
 
 **Authentication**: Access token with `admin:users:write` scope
 
-**Purpose**: Starts a standalone provider-link [interactive flow](/concepts/interactive_flow) on a user's behalf and
+**Purpose**: Starts a standalone provider-link [interactive flow](/concepts/authentication/interactive_flow) on a user's behalf and
 returns a `redirect_url` to hand or send to that user. In the flow the end-user is asked to **confirm** the action —
 shown as initiated by "an administrator" — and to **re-authenticate**, then to authorize the target provider; the
 resolved provider identity is attached to their existing account. When the link completes, or the user leaves it, they
@@ -1859,9 +1859,9 @@ and `admin:consent:write` for modifications.
 
 **Authentication**: Access token with `admin:consent:read` scope
 
-**Purpose**: Retrieves all active consents granted by a specific user: the one each [audience](/concepts/audience)'s
-first-party clients share, and the one each [third-party client](/concepts/client#first-party-and-third-party-clients)
-holds on its own — see [who shares a consent](/concepts/consent#who-shares-a-consent).
+**Purpose**: Retrieves all active consents granted by a specific user: the one each [audience](/concepts/clients/audience)'s
+first-party clients share, and the one each [third-party client](/concepts/clients/client#first-party-and-third-party-clients)
+holds on its own — see [who shares a consent](/concepts/authorization/consent#who-shares-a-consent).
 
 **Path Parameters**:
 
@@ -1942,14 +1942,14 @@ identifier and sorts by it, and still offers a client the configuration no longe
     - `client`: The third-party client the consent was given to, as its `id` and `display_name` — the latter absent
       when the configuration gives none, or no longer declares the client. Absent for the consent an audience's
       first-party clients share
-    - `audience_id`: Identifier of the [audience](/concepts/audience) the consent was given in
+    - `audience_id`: Identifier of the [audience](/concepts/clients/audience) the consent was given in
     - `prompted_by_client`: The client whose authorization last updated the consent (kept for audit), as its `id` and
       the `display_name` the [configuration](/reference/configuration/client) gives it — absent when it gives none, or
       no longer declares the client. It records who asked, and decides nothing about which clients act under the
       consent
     - `scopes`: List of scopes the user has consented to
     - `user_consented_scopes`: The scopes among `scopes` the user accepted on the
-      [consent page](/concepts/consent#the-consent-page). The others were consented automatically, and the user is
+      [consent page](/concepts/authorization/consent#the-consent-page). The others were consented automatically, and the user is
       asked for them wherever the consent page is shown
     - `consented_at`: When the consent was first given. It never moves while the consent is active
     - `updated_at`: When a sign-in last added a scope to the consent, or the user accepted on the page one held
@@ -1974,8 +1974,8 @@ identifier and sorts by it, and still offers a client the configuration no longe
 
 **Authentication**: Access token with `admin:consent:write` scope
 
-**Purpose**: Revokes an active consent of a user — the one an [audience](/concepts/audience)'s first-party clients
-share, or one given to a [third-party client](/concepts/client#first-party-and-third-party-clients). The clients
+**Purpose**: Revokes an active consent of a user — the one an [audience](/concepts/clients/audience)'s first-party clients
+share, or one given to a [third-party client](/concepts/clients/client#first-party-and-third-party-clients). The clients
 acting under it can no longer access the user's data until the user authorizes again. Answers `404` `not_found` when
 the user holds no active consent identified by `consent_id`: none has that identifier, it is another user's, or it was
 already revoked.
@@ -1995,7 +1995,7 @@ When a consent is revoked through this endpoint:
 
 1. The consent is marked as revoked — the consent's own `revoked_by` is `admin` — with the administrator's
    identifier.
-2. Every [live](/concepts/grant#where-a-grant-stands) [grant](/concepts/grant) opened under that consent is
+2. Every [live](/concepts/grants/grant#where-a-grant-stands) [grant](/concepts/grants/grant) opened under that consent is
    revoked at the same instant — for an audience's consent, whichever of its first-party clients it was opened for; for
    a third-party client's, that client's alone — and with it every token issued under it, access, ID and refresh alike. Each is refused on the next request rather than lasting until it expires,
    and each of those grants is then [listed](#list-grants) as `revoked`, the grant's `revoked_by` set to
@@ -2007,8 +2007,8 @@ When a consent is revoked through this endpoint:
    `invalid_grant` otherwise — whatever the client's
    [`kind`](/reference/configuration/client#clients-id) is declared to be since.
 
-A grant obtained through [delegation](/concepts/delegation) is the one exception: it rests on the
-[act-as rules](/concepts/delegation#act-as-rules), not on a consent, so its token is left in service and the acting
+A grant obtained through [delegation](/concepts/authorization/delegation) is the one exception: it rests on the
+[act-as rules](/concepts/authorization/delegation#act-as-rules), not on a consent, so its token is left in service and the acting
 client may exchange for another.
 
 **Use Cases**:
@@ -2021,7 +2021,7 @@ client may exchange for another.
 
 ### Grant Management
 
-Endpoints for viewing and revoking the [grants](/concepts/grant) every token is issued under. Requires the
+Endpoints for viewing and revoking the [grants](/concepts/grants/grant) every token is issued under. Requires the
 `admin:grants:read` scope for read operations and `admin:grants:write` to revoke.
 
 Grants are one collection rather than one nested under each user, so a `client_credentials` grant, which no user
@@ -2037,7 +2037,7 @@ with `GET /api/v1/admin/grants?client={client_id}`.
 **Authentication**: Access token with `admin:grants:read` scope
 
 **Purpose**: Retrieves every grant this server still holds, whoever it was opened for, each with
-[where it stands](/concepts/grant#where-a-grant-stands). A grant that is revoked, expired or lapsed is listed only
+[where it stands](/concepts/grants/grant#where-a-grant-stands). A grant that is revoked, expired or lapsed is listed only
 until the [scheduled sweep](/reference/configuration/advanced#scheduled-cleanups) collects it, which is its next run —
 within fifteen minutes — once no authorization code names it.
 
@@ -2064,7 +2064,7 @@ within fifteen minutes — once no authorization code names it.
 
 `id` is the field the response names `grant_id`, and `client` and `user` take the identifiers of the client and the
 account the response publishes as objects. `q` also matches every
-[identifier claim](/concepts/claims#identifier-claims) of the user the grant was opened for, so a person's grants
+[identifier claim](/concepts/claims/#identifier-claims) of the user the grant was opened for, so a person's grants
 are found by typing what they sign in with — their email address, where it is an identifier claim. A grant holds
 several scopes across its granted, consented and client scopes, so `scope=openid` keeps a grant holding `openid` in
 any of the three, and `scope.ne=openid` keeps only the grants holding it in none. `actor_grant_id`, `expires_at`,
@@ -2114,31 +2114,31 @@ it. The [capability document](/reference/api/collections#capabilities) shows eac
     - `grant_id`: Unique identifier of the grant
     - `user`: The user the grant was opened for — on an act-as grant, the user the client acts as — with their
       `user_id`, `status`, `created_at`, and under `claims` the
-      [identifier claims](/concepts/claims#identifier-claims) they hold a value for. It never carries the user's
-      [last activity](/concepts/end-user_management#last-activity), which `admin:users:read` covers and this scope
+      [identifier claims](/concepts/claims/#identifier-claims) they hold a value for. It never carries the user's
+      [last activity](/concepts/accounts/end-user_management#last-activity), which `admin:users:read` covers and this scope
       does not. Absent on a `client_credentials` grant
     - `client`: The client the grant was opened for, as its `id` and the `display_name` the
       [configuration](/reference/configuration/client) gives it — absent when it gives none, or no longer declares
       the client
-    - `audience_id`: The [audience](/concepts/audience) the grant was opened for
+    - `audience_id`: The [audience](/concepts/clients/audience) the grant was opened for
     - `grant_type`: How the client asked for the grant's tokens: `authorization_code` when a person signed in,
       `client_credentials` when the client asked for itself, or the token exchange URN when it acts as a person
-      through [delegation](/concepts/delegation). A refresh opens no grant
-    - `status`: [Where the grant stands](/concepts/grant#where-a-grant-stands) — `live`, `revoked`, `expired` or
+      through [delegation](/concepts/authorization/delegation). A refresh opens no grant
+    - `status`: [Where the grant stands](/concepts/grants/grant#where-a-grant-stands) — `live`, `revoked`, `expired` or
       `lapsed`
     - `created_at`: When the grant was opened
-    - `expires_at`: When the grant's [lifetime](/concepts/grant#how-long-a-grant-lives) ends. Absent when it has
+    - `expires_at`: When the grant's [lifetime](/concepts/grants/grant#how-long-a-grant-lives) ends. Absent when it has
       none
     - `revoked_at`, `revoked_by`: When the grant was revoked, and what revoked it — `client` through the
       [revocation endpoint](/reference/security#token-revocation), `admin`, `consent_revoked`,
       `authorization_code_replayed`, `password_reset` when the password it was opened with was replaced by a
-      [reset](/concepts/authentication#resetting-a-forgotten-password), `passkey_removed` when an administrator
+      [reset](/concepts/authentication/#resetting-a-forgotten-password), `passkey_removed` when an administrator
       [removed](#revoke-mfa-method) the passkey it was opened with, or `logout` when the end-user
       [signed out](/reference/security#logout) of its client. Absent unless `status` is `revoked`
-    - `actor_grant_id`: On a grant obtained through a [token exchange](/concepts/delegation), the grant of the token
+    - `actor_grant_id`: On a grant obtained through a [token exchange](/concepts/authorization/delegation), the grant of the token
       the acting client presented
-    - `granted_scopes`: The [grantable scopes](/concepts/scope#grantable-scope) granted to the end-user
-    - `consented_scopes`: The scopes the end-user [consented](/concepts/consent) to
+    - `granted_scopes`: The [grantable scopes](/concepts/authorization/scope#grantable-scope) granted to the end-user
+    - `consented_scopes`: The scopes the end-user [consented](/concepts/authorization/consent) to
     - `client_scopes`: The scopes a `client_credentials` grant gave the client on its own behalf
 - `page`: Current page number
 - `size`: Number of results per page
@@ -2224,12 +2224,12 @@ A grant already collected is answered `not_found` too.
   unless `revoked_by` is `admin` or `passkey_removed`
 - `granted_at`, `granted_by`: When the scopes in `granted_scopes` were granted, and how:
     - `auto`: every one of them is a scope SympAuthy grants by itself whenever it is requested, as `openid` is
-    - `rule`: a [scope granting rule](/concepts/user_authorization#scope-granting-rules), or
+    - `rule`: a [scope granting rule](/concepts/authorization/user_authorization#scope-granting-rules), or
       [`grant-unhandled-scopes`](/reference/configuration/authorization#features), granted at least one
-    - `webhook`: the [authorization webhook](/integrate/authorization_webhook) granted at least one
-- `consented_at`, `consented_by`: When the end-user [consented](/concepts/consent) to the scopes in
+    - `webhook`: the [authorization webhook](/integrate/beyond_sign_in/authorization_webhook) granted at least one
+- `consented_at`, `consented_by`: When the end-user [consented](/concepts/authorization/consent) to the scopes in
   `consented_scopes`, and how: `user` where every consentable scope the grant was opened with was accepted on the
-  [consent page](/concepts/consent#the-consent-page) — in this sign-in or an earlier one — and `auto` otherwise, a
+  [consent page](/concepts/authorization/consent#the-consent-page) — in this sign-in or an earlier one — and `auto` otherwise, a
   grant opened with no consentable scope included
 - `authenticated_at`: When the end-user authenticated in the flow that opened the grant — the `auth_time` every token
   under it states
@@ -2253,7 +2253,7 @@ the request asked for no claim at all; otherwise a member it asked for none unde
 **Purpose**: Revokes every grant the body names, and every token issued under them. A token of a revoked grant is
 refused on its next request with **401** `grant.revoked`, and its refresh with `invalid_grant` — see
 [Why an access token is refused](/reference/api/client#why-an-access-token-is-refused). A grant opened by
-[exchanging](/concepts/delegation) a token of a revoked grant is revoked with it.
+[exchanging](/concepts/authorization/delegation) a token of a revoked grant is revoked with it.
 
 **Request Format**:
 
@@ -2268,7 +2268,7 @@ refused on its next request with **401** `grant.revoked`, and its refresh with `
 
 - `grant_ids`: Identifiers of the grants to revoke
 - `user_ids`: Identifiers of the users whose grants to revoke. A grant a client holds while
-  [acting as](/concepts/delegation) one of them is reached too — unlike a [consent revoked](#revoke-user-consent) —
+  [acting as](/concepts/authorization/delegation) one of them is reached too — unlike a [consent revoked](#revoke-user-consent) —
   and the acting client may exchange for a new one while the act-as rules allow it
 - `client_ids`: Identifiers of the clients whose grants to revoke, its `client_credentials` grants included, and
   including a client the configuration no longer declares. Nothing stops the client asking for new ones
@@ -2323,8 +2323,8 @@ Each grant revoked is then [listed](#list-grants) as `revoked`, with `revoked_by
 
 ### Invitation Management
 
-Endpoints for creating, viewing, and revoking [invitations](/concepts/invitation). Invitations allow
-invitation-only registration for [audiences](/concepts/audience) where open sign-up is disabled.
+Endpoints for creating, viewing, and revoking [invitations](/concepts/accounts/invitation). Invitations allow
+invitation-only registration for [audiences](/concepts/clients/audience) where open sign-up is disabled.
 Requires `admin:invitations:read` for read operations and `admin:invitations:write` for creation and revocation.
 
 The admin API can see and manage all invitations regardless of who created them (admin or client).
@@ -2358,20 +2358,20 @@ response — it cannot be retrieved later.
 
 **Properties**:
 
-- `audience_id` (required): The [audience](/concepts/audience) the invitation is bound to. When the invitation is
+- `audience_id` (required): The [audience](/concepts/clients/audience) the invitation is bound to. When the invitation is
   redeemed, the requesting client must belong to this audience.
 - `expires_at` (optional): Expiration date as an ISO 8601 date-time with no zone, in UTC — `2026-12-01T00:00:00`.
   A value carrying a zone or an offset (`...Z`, `...+02:00`) is **refused, not converted**, and a value that is not
   in the future is refused too. Defaults to `now + default-expiration`. Capped at `now + max-expiration`. See
   [advanced configuration](/reference/configuration/advanced#advanced-invitation) for these values.
-- `claims` (optional): [Claim](/concepts/claims) values to pre-set on the user's account upon registration. Any
-  enabled claim the audience has can be pre-assigned, an [identifier claim](/concepts/claims#identifier-claims)
+- `claims` (optional): [Claim](/concepts/claims/) values to pre-set on the user's account upon registration. Any
+  enabled claim the audience has can be pre-assigned, an [identifier claim](/concepts/claims/#identifier-claims)
   such as `email` included. Unlike the [Client API](/reference/api/client#create-invitation), admin invitations skip
   the claim [ACL](/reference/configuration/claim#claims-id-acl) check. A claim `locked_claims` does not name is
-  [proposed or written](/concepts/invitation#proposing-a-pre-assigned-value): an identifier claim is proposed on
+  [proposed or written](/concepts/accounts/invitation#proposing-a-pre-assigned-value): an identifier claim is proposed on
   the sign-up step, and the account holds what the person submits.
 - `locked_claims` (optional): Identifiers of the claims of `claims` to
-  [lock](/concepts/invitation#locking-a-pre-assigned-value): the person redeeming the invitation is shown the value
+  [lock](/concepts/accounts/invitation#locking-a-pre-assigned-value): the person redeeming the invitation is shown the value
   of each and cannot sign up with another — a locked identifier claim on the sign-up step, any other locked claim
   on the claims step where that step asks for it. Each must be a key of `claims` holding a value that is not blank.
   A claim named twice is locked once. When absent, the invitation locks none.
@@ -2674,7 +2674,7 @@ the meantime is refused with `invitation.cannot_revoke` naming the status it is 
 
 ### Interactive Flow Session Management
 
-Endpoints for observing the [interactive flow](/concepts/interactive_flow) sessions the server currently holds.
+Endpoints for observing the [interactive flow](/concepts/authentication/interactive_flow) sessions the server currently holds.
 Requires the `admin:interactive-flow-sessions:read` scope.
 
 ::: warning This is not a history
@@ -2692,7 +2692,7 @@ operator read a moment ago may be gone by the time they open it.
 **Authentication**: Access token with `admin:interactive-flow-sessions:read` scope
 
 **Purpose**: Retrieves a paginated list of the interactive flow sessions currently in flight, each with the
-[type](/concepts/interactive_flow#types-and-steps) of flow it runs, the [step](/concepts/interactive_flow#types-and-steps)
+[type](/concepts/authentication/interactive_flow#types-and-steps) of flow it runs, the [step](/concepts/authentication/interactive_flow#types-and-steps)
 it stands on, the account it identified, and the place it was last driven from.
 
 **Query Parameters**:
@@ -2781,7 +2781,7 @@ GET /api/v1/admin/interactive-flow-sessions?status=ongoing&flow_type=oauth2_auth
 | `session_date`       | string  | When the session started.                                                                                          |
 | `signed_up`          | boolean | Whether the account was created during this session. This is what tells a sign-up in progress apart from a person who has not identified themselves at all. |
 | `status`             | string  | `ongoing`, `completed`, `cancelled`, `failed` or `expired`.                                                        |
-| `user`               | object  | The account the session identified. Absent where it identified nobody, and where the account is one this session is still signing up. It never carries the user's [last activity](/concepts/end-user_management#last-activity), which `admin:users:read` covers and this scope does not. |
+| `user`               | object  | The account the session identified. Absent where it identified nobody, and where the account is one this session is still signing up. It never carries the user's [last activity](/concepts/accounts/end-user_management#last-activity), which `admin:users:read` covers and this scope does not. |
 | `user_agent`         | string  | The user agent observed alongside that address.                                                                    |
 
 `ip` and `user_agent` are the place the session was **last** driven from, not the only place it holds, while `q`
@@ -2927,7 +2927,7 @@ terminal session has no `current` step; a session that was ongoing when it expir
 passed and was sent back to is `current` again, not `completed`: a required claim cleared from the claim validation
 page sends them back to the claims.
 
-The list grows while the session runs, as the [interactive flow](/concepts/interactive_flow#types-and-steps) adds
+The list grows while the session runs, as the [interactive flow](/concepts/authentication/interactive_flow#types-and-steps) adds
 steps: an authorization starts with `sign_in` — `sign_up` where an invitation brought the person — then `consent`,
 `claims` and `claims_validation`, and gains the second factor right after the sign-in or sign-up once the account calls for one.
 
@@ -2950,10 +2950,10 @@ codes, each with no `value`: what went wrong is on `error_details_id` and `error
 
 | Step                        | Codes                                                                                                                  |
 |-----------------------------|------------------------------------------------------------------------------------------------------------------------|
-| `claims`                    | `missing_claims`: the identifier claims and required claims holding no value, then the claims the [invitation](/concepts/invitation#proposing-a-pre-assigned-value) proposes that the person has not answered |
+| `claims`                    | `missing_claims`: the identifier claims and required claims holding no value, then the claims the [invitation](/concepts/accounts/invitation#proposing-a-pre-assigned-value) proposes that the person has not answered |
 | `claims_validation`         | `validation_media`: the media a code must still be validated through, such as `email`                                  |
 | `confirm`                   | `action`, `initiated_by` (`client` or `admin`), `client_id` (absent where an administrator started it), `confirmed_at` |
-| `consent`                   | `accepted_scopes`, `accepted_at`: what the person accepted on the [consent page](/concepts/consent#the-consent-page), and when — absent until they accept |
+| `consent`                   | `accepted_scopes`, `accepted_at`: what the person accepted on the [consent page](/concepts/authorization/consent#the-consent-page), and when — absent until they accept |
 | `link_provider`             | `target_provider_id`, `target_subject` (absent unless only one identity at that provider may be linked), `authorizing_provider_id` |
 | `mfa_challenge`             | `mfa_passed_at`, `challengeable_methods`                                                                               |
 | `mfa_enrollment`            | `enrolled_methods` (every method the account holds, enabled or not), `mfa_passed_at`, `second_choice_skipped_at` (when the end-user skipped the [second choice](/reference/api/flow#mfa-enrollment-selection)), `first_choice_passed_over_at` (when an optional enrollment was passed over, the browser able to use none of its methods) |
@@ -2994,7 +2994,7 @@ A session that has already been collected answers `not_found` like one that neve
 
 - See which step a stalled session is stopped at, and the values the session holds for it
 - Read what a failed or expired session ended with, to see why the person did not get through: the failure is
-  recorded on the session, not written to the [log](/deploy/monitoring/logs#what-is-not-logged)
+  recorded on the session, not written to the [log](/deploy/run/monitoring/logs#what-is-not-logged)
 - Confirm whether a session signed a new account up or identified an existing one
 
 #### List Session Security Contexts

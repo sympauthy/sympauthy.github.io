@@ -17,7 +17,7 @@ reference.
 
 SympAuthy reads the address a request came from, the user agent it declares, and the location the
 deployment's edge attributes to that address, and keeps where a signed-in person is seen from as a
-[place](/concepts/grant#the-places-a-grant-is-used-from) on the grant they were seen under. By default it
+[place](/concepts/grants/grant#the-places-a-grant-is-used-from) on the grant they were seen under. By default it
 trusts nothing: the address is the peer of the socket the request arrived on, no forwarded header is read, and
 no location is recorded.
 
@@ -65,7 +65,7 @@ The scrypt parameters are configurable under `advanced.hash`:
 
 ## Password rules
 
-A password a person [chooses](/concepts/authentication#choosing-a-password), at sign-up or in a
+A password a person [chooses](/concepts/authentication/#choosing-a-password), at sign-up or in a
 [password reset](#password-reset), is held to a length, following
 [NIST SP 800-63B](https://pages.nist.gov/800-63-4/sp800-63b.html) (rev. 4, §3.1.1.2):
 
@@ -101,7 +101,7 @@ one NFC refuses, with `flow.password.unassigned_code_point` or `flow.password.to
 
 ## Token signing
 
-SympAuthy issues [tokens](/concepts/tokens) as JSON Web Tokens (JWTs). Each token is cryptographically signed so
+SympAuthy issues [tokens](/concepts/grants/tokens) as JSON Web Tokens (JWTs). Each token is cryptographically signed so
 that its integrity can be verified by any party holding the corresponding public key.
 
 Two categories of keys are used:
@@ -137,10 +137,10 @@ them must be greater than zero: given zero or less, the server starts unready an
 | Access token              | How long an access token is accepted, from when it is issued                       | 1 hour                     | [`auth.token.access-expiration`](/reference/configuration/authorization#auth-token)                                  |
 | ID token                  | How long an ID token is valid, from when it is issued                              | The access token's         | [`auth.token.id-expiration`](/reference/configuration/authorization#auth-token)                                      |
 | Refresh token             | How long a refresh token can be used, from when it is issued                       | 30 days                    | [`auth.token.refresh-expiration`](/reference/configuration/authorization#auth-token)                                 |
-| Grant                     | Everything issued under a [grant](/concepts/grant), from when it is opened       | None                       | [`auth.grant.expiration`](/reference/configuration/authorization#auth-grant)                                         |
+| Grant                     | Everything issued under a [grant](/concepts/grants/grant), from when it is opened       | None                       | [`auth.grant.expiration`](/reference/configuration/authorization#auth-grant)                                         |
 | Validation code           | How long an email validation or password reset code is accepted, from when it is sent | 10 minutes              | [`advanced.validation-code.expiration`](/reference/configuration/advanced#advanced-validation-code)                  |
-| Invitation                | How long an [invitation](/concepts/invitation) can be accepted                   | 7 days, capped at 30 days  | [`advanced.invitation.default-expiration` and `max-expiration`](/reference/configuration/advanced#advanced-invitation) |
-| Known place of sign-in    | How long a place a person signs in from is remembered, from when they were last seen there; it goes earlier with its [grant](/concepts/grant) | 180 days           | [`advanced.security-context.known-user-retention`](/reference/configuration/advanced#advanced-security-context)      |
+| Invitation                | How long an [invitation](/concepts/accounts/invitation) can be accepted                   | 7 days, capped at 30 days  | [`advanced.invitation.default-expiration` and `max-expiration`](/reference/configuration/advanced#advanced-invitation) |
+| Known place of sign-in    | How long a place a person signs in from is remembered, from when they were last seen there; it goes earlier with its [grant](/concepts/grants/grant) | 180 days           | [`advanced.security-context.known-user-retention`](/reference/configuration/advanced#advanced-security-context)      |
 
 The defaults above are the ones the [`default` environment](/reference/configuration/environments) sets. A deployment
 that does not activate it, or that overrides `auth.token.refresh-expiration` with no value, issues refresh tokens that
@@ -148,14 +148,14 @@ never expire — and a compromised one then stays valid indefinitely, which is w
 duration rather than clearing the key.
 
 `auth.grant.expiration` is the one lifetime a refresh does not extend. It bounds the whole
-[grant](/concepts/grant) — once it has passed, the refresh is refused with `invalid_grant` and `grant.expired`
+[grant](/concepts/grants/grant) — once it has passed, the refresh is refused with `invalid_grant` and `grant.expired`
 however long the refresh token itself had left, and the end-user signs in again. **No token outlives the grant it was
 issued under**: an access token issued a minute before its grant ends states that minute as its `exp`, so a resource
 server that is not SympAuthy stops honouring it when the grant stops — and so that no access token is ever refused for
 its grant's lifetime, only for its own expiry.
 
-For more detail on the purpose and lifecycle of each token, see the [Tokens](/concepts/tokens) documentation, and on
-the record they are issued under, the [Grant](/concepts/grant) documentation.
+For more detail on the purpose and lifecycle of each token, see the [Tokens](/concepts/grants/tokens) documentation, and on
+the record they are issued under, the [Grant](/concepts/grants/grant) documentation.
 
 ## Revocation {#token-revocation}
 
@@ -164,7 +164,7 @@ the [OAuth 2.0 Token Revocation specification (RFC 7009)](https://datatracker.ie
 `/api/oauth2/revoke`. Clients can proactively revoke — for example, when a user signs out — so that what they hold is
 rejected immediately rather than waiting for expiration.
 
-**What a revocation takes out of service is the [grant](/concepts/grant), never a single token.** The endpoint
+**What a revocation takes out of service is the [grant](/concepts/grants/grant), never a single token.** The endpoint
 revokes the grant the token it is given was issued under, whichever kind that token is: an access token takes the
 refresh token beside it, and every other token the same authorization produced, down with it.
 [RFC 7009 section 2.1](https://datatracker.ietf.org/doc/html/rfc7009#section-2.1) allows a server to revoke the refresh
@@ -173,7 +173,7 @@ rare client that revokes an access token to discard it while keeping its refresh
 end-user in again.
 
 A confidential client authenticates as it does elsewhere (Client Secret Basic or Client Secret Post), and a
-[public client](/concepts/client#confidential-and-public-clients) sends its `client_id` alone, as RFC 7009 section
+[public client](/concepts/clients/client#confidential-and-public-clients) sends its `client_id` alone, as RFC 7009 section
 2.1 has it. Either way only a grant opened for the client asking is revoked. The `token_type_hint` parameter is
 accepted and **ignored**: the server reads the type off the token itself, so a hint naming the wrong type does not
 hide it.
@@ -192,7 +192,7 @@ grant already revoked keeps the record of its first revocation, and one that lap
 revoked afterwards — so a count of what a revocation took out of service counts only the grants it ended.
 
 Revoking a grant also revokes the grants opened by exchanging its tokens: a client revoking the token it presented to a
-[token exchange](/concepts/delegation) takes every delegated token obtained from it out of service too.
+[token exchange](/concepts/authorization/delegation) takes every delegated token obtained from it out of service too.
 
 **A grant does not outlive its client.** When a deployment removes a client from its configuration, every unexpired
 token of every grant opened for that client is refused with **401** `grant.client_disabled` on every surface. The
@@ -239,15 +239,15 @@ SympAuthy implements [OpenID Connect Back-Channel Logout 1.0](https://openid.net
 A client whose application keeps a session of its own with the end-user — the cookie it set after the sign-in — would
 otherwise keep it until a refresh is refused, however soon its tokens stop working. When a grant that issued the client
 an ID token is taken out of service, SympAuthy posts a **logout token** to each of the client's
-[receivers](/concepts/client#receivers) declaring the `backchannel-logout` callback, at its
+[receivers](/concepts/clients/client#receivers) declaring the `backchannel-logout` callback, at its
 [`backchannel-logout.uri`](/reference/configuration/receiver#receivers-id-backchannel-logout). Every
-[revocation](/concepts/grant#what-takes-a-grant-out-of-service) sends one: an administrator's, a consent revoked, a
+[revocation](/concepts/grants/grant#what-takes-a-grant-out-of-service) sends one: an administrator's, a consent revoked, a
 password reset, a passkey removed, a replayed authorization code, a [logout](#logout), and the client's own call to the
 [revocation endpoint](#token-revocation).
 
 No token is sent for a grant that issued no ID token: one whose authorization did not ask for
-[`openid`](/concepts/scope#grantable-scope), a `client_credentials` grant, an
-[act-as grant](/concepts/grant#act-as-grants), or a grant revoked before its code was exchanged. Nor for a grant
+[`openid`](/concepts/authorization/scope#grantable-scope), a `client_credentials` grant, an
+[act-as grant](/concepts/grants/grant#act-as-grants), or a grant revoked before its code was exchanged. Nor for a grant
 already revoked, expired or lapsed, nor for a grant that stops being served without being revoked — past
 `auth.grant.expiration`, or whose client was removed or moved to another audience, as
 [above](#token-revocation): the application still handles a refused refresh for those.
@@ -286,7 +286,7 @@ Each attempt signs a new token with a new `jti`, so a token received twice is a 
 | answers a redirect (`3xx`)                                                                                | given up, not followed |
 | answers any other `4xx`, `400` included                                                                   | given up               |
 
-Every answer but a `2xx` degrades the receiver's [condition](/deploy/monitoring/conditions) and counts toward its
+Every answer but a `2xx` degrades the receiver's [condition](/deploy/run/monitoring/conditions) and counts toward its
 [circuit breaker](/reference/configuration/advanced#advanced-circuit-breakers), which a receiver's authorization
 webhook shares: a logout endpoint answering `400`, as the specification has an endpoint answer a token it could not
 process, can stop the webhook calls of every client on that receiver.
@@ -301,12 +301,12 @@ advertises `backchannel_logout_supported` and `backchannel_logout_session_suppor
 
 ## Pushing Shared Signals events to a risk platform {#shared-signals}
 
-A [risk platform](/concepts/client#risk-platforms) needs to hear when something happens to an account it watches.
+A [risk platform](/concepts/clients/client#risk-platforms) needs to hear when something happens to an account it watches.
 SympAuthy tells it as a transmitter of [OpenID Shared Signals Framework 1.0](https://openid.net/specs/openid-sharedsignals-framework-1_0.html):
 shortly after the change, it POSTs a signed **Security Event Token** ([RFC 8417](https://www.rfc-editor.org/rfc/rfc8417))
 carrying a [CAEP](https://openid.net/specs/openid-caep-1_0.html) event to the platform's endpoint, as
 [RFC 8935](https://www.rfc-editor.org/rfc/rfc8935) push delivery has it. The platform is declared as a
-[receiver](/concepts/client#receivers) declaring the `shared-signals` callback, at its
+[receiver](/concepts/clients/client#receivers) declaring the `shared-signals` callback, at its
 [`shared-signals.endpoint`](/reference/configuration/receiver#receivers-id-shared-signals). The platform is what the
 specification calls the *Receiver*; on this page, a receiver is SympAuthy's configuration entry. SympAuthy only
 transmits, and only by push: it neither receives events nor delivers them by poll ([RFC 8936](https://www.rfc-editor.org/rfc/rfc8936)).
@@ -319,7 +319,7 @@ every one by default:
 | Event                                                                     | Sent when                                                                                                                                                          | To the stream of                                                                    |
 |---------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
 | `https://schemas.openid.net/secevent/caep/event-type/session-revoked`     | a grant that issued the client an ID token is revoked: on exactly the revocations a [logout token](#backchannel-logout) is sent on, beside it where the client has both | the client of the grant, and no other                                               |
-| `https://schemas.openid.net/secevent/caep/event-type/credential-change`   | a [password reset](#password-reset) replaces a password, or a [second factor](/concepts/authentication#multi-factor-authentication-mfa) is enrolled or [revoked](/reference/api/admin#revoke-mfa-method) | every client acting under a [consent](/concepts/consent#who-shares-a-consent) the end-user holds — each first-party client of an [audience](/concepts/audience) they consented to, and each third-party client they consented to — a consent written by the sign-in that enrolled the factor or completed the reset included |
+| `https://schemas.openid.net/secevent/caep/event-type/credential-change`   | a [password reset](#password-reset) replaces a password, or a [second factor](/concepts/authentication/#multi-factor-authentication-mfa) is enrolled or [revoked](/reference/api/admin#revoke-mfa-method) | every client acting under a [consent](/concepts/authorization/consent#who-shares-a-consent) the end-user holds — each first-party client of an [audience](/concepts/clients/audience) they consented to, and each third-party client they consented to — a consent written by the sign-in that enrolled the factor or completed the reset included |
 | `https://schemas.openid.net/secevent/ssf/event-type/verification`         | the client asks for one to check that delivery works, [below](#shared-signals-stream); never listed in `events`                                                    | the client asking                                                                   |
 
 To connect a platform, declare the URL it takes events at and the `Authorization` value it expects on a receiver the
@@ -352,14 +352,14 @@ The answer is read [as a logout endpoint's is](#what-its-answer-does): a `2xx` d
 `5xx`, a timeout past [`advanced.client-events.timeout`](/reference/configuration/advanced#advanced-client-events) or an
 endpoint out of reach retries it; a redirect, never followed, or any other `4xx` gives it up — a `400`, which RFC 8935
 has the platform answer for an event it cannot accept, and a `401` or `403`, which the same header would get again.
-Every answer but a `2xx` degrades the receiver's [condition](/deploy/monitoring/conditions) and counts toward the
+Every answer but a `2xx` degrades the receiver's [condition](/deploy/run/monitoring/conditions) and counts toward the
 breaker every callback of the receiver shares.
 
 An event is retried until it is delivered or given up, for as long as its type allows: a `session-revoked` as long as
 the logout token of its grant, a verification event ten minutes, and a `credential-change` without end — once retries
 have slowed, every [`retry.max-delay`](/reference/configuration/advanced#advanced-queue-retry). An event given up is
 never sent again, and cannot be fetched: when the platform changes the `Authorization` value it accepts, change
-`authorization-header` first, and watch the receiver's condition on [`/health`](/deploy/monitoring/conditions#on-health).
+`authorization-header` first, and watch the receiver's condition on [`/health`](/deploy/run/monitoring/conditions#on-health).
 An event whose receiver, callback, client or reference the configuration no longer holds, or whose receiver no longer
 lists its type, is given up at its next attempt; one waiting when the deployment restarts with a new endpoint or header
 goes to the new one.
@@ -378,8 +378,8 @@ present a credential of its own. The client needs:
 
 - to be confidential and allowed [`client_credentials`](/reference/configuration/client#clients-id-allowed-grant-types),
   through which it [obtains its token](/reference/api/client#obtaining-an-access-token);
-- the [client scope](/concepts/scope#client-scope) `ssf:stream:read`, granted by a
-  [client scope granting rule](/concepts/client_authorization#scope-granting-rules) — none grants it out of the box.
+- the [client scope](/concepts/authorization/scope#client-scope) `ssf:stream:read`, granted by a
+  [client scope granting rule](/concepts/authorization/client_authorization#scope-granting-rules) — none grants it out of the box.
 
 A token refused, or lacking the scope, is answered [as by the Client API](/reference/api/client#authorization). To a
 token it accepts, each endpoint answers `404` `not_found` while no client has a stream:
@@ -410,14 +410,14 @@ Secret Post). A token issued to another client, or under a grant opened for anot
 belongs to now, is answered as inactive, as is one that does not validate, has expired or was revoked. As at the revocation endpoint, `token_type_hint` is accepted and ignored — the type is
 read off the token.
 
-The response reports `auth_time`, [when the end-user authenticated](/concepts/tokens#when-the-user-authenticated),
+The response reports `auth_time`, [when the end-user authenticated](/concepts/grants/tokens#when-the-user-authenticated),
 where [RFC 9470 section 6.2](https://www.rfc-editor.org/rfc/rfc9470#section-6.2) puts it — so a resource server that
 validates by asking rather than by verifying a signature can decide how recent the authentication is. It is absent for a
 token no end-user authentication is behind: a `client_credentials` token, or one obtained through
-[token exchange](/concepts/delegation). An absent value means no end-user authenticated, not that one just did.
+[token exchange](/concepts/authorization/delegation). An absent value means no end-user authenticated, not that one just did.
 
-Beside the members RFC 7662 names, the response carries the [claims](/concepts/claims) a deployment
-[exposes](/concepts/claims#where-a-claim-is-exposed) in the introspection response, each as a top-level
+Beside the members RFC 7662 names, the response carries the [claims](/concepts/claims/) a deployment
+[exposes](/concepts/claims/#where-a-claim-is-exposed) in the introspection response, each as a top-level
 member under the claim's own identifier. What the introspecting client may be told is still the claim's
 [ACL](/reference/configuration/claim#claims-id-acl) decision, and a claim named after one of RFC 7662's
 own members is left out rather than written over it.
@@ -433,7 +433,7 @@ The authorization code is a short-lived, single-use credential. SympAuthy enforc
   presented after that is refused with `invalid_grant`, and revokes nothing even if it was already exchanged.
 - **One-time use**: Each authorization code is spent by the exchange that is issued tokens. A second exchange of the
   same code is refused with `invalid_grant` and, where it passes client authentication and the PKCE verifier, **revokes
-  the [grant](/concepts/grant) the code was issued under** — and with it the first exchange's access and refresh
+  the [grant](/concepts/grants/grant) the code was issued under** — and with it the first exchange's access and refresh
   tokens, and every token refreshed from them. The end-user must sign in again, which is what
   [RFC 6749 section 4.1.2](https://datatracker.ietf.org/doc/html/rfc6749#section-4.1.2) asks of a server that detects a
   replay. A client that retries an exchange whose response it lost therefore signs the end-user out: retry the
@@ -452,7 +452,7 @@ The authorization code is a short-lived, single-use credential. SympAuthy enforc
 
 SympAuthy implements [PKCE (RFC 7636)](https://www.rfc-editor.org/rfc/rfc7636) to protect the authorization code
 exchange
-against interception attacks — particularly for [public clients](/concepts/client#confidential-and-public-clients)
+against interception attacks — particularly for [public clients](/concepts/clients/client#confidential-and-public-clients)
 that cannot store a client secret.
 
 The mechanism works as follows:
@@ -671,7 +671,7 @@ The Implicit Grant and Resource Owner Password Credentials flows have been remov
 them, SympAuthy prevents patterns that expose credentials or tokens to third parties.
 
 A refresh token goes only to a client that asked for it with the
-[`offline_access`](/concepts/scope#offline-access) scope, and only where the deployment issues refresh tokens and the
+[`offline_access`](/concepts/authorization/scope#offline-access) scope, and only where the deployment issues refresh tokens and the
 client is allowed the `refresh_token` grant type. A client that did not ask holds nothing to renew its access with once
 its access token expires.
 
@@ -682,14 +682,14 @@ or a `client_credentials` token request, naming a scope outside this list is ref
 obtaining unintended access.
 
 The `features.grant-unhandled-scopes` option is `false` by default. When disabled, any
-[grantable scope](/concepts/scope#grantable-scope) that is not explicitly granted by a rule or
+[grantable scope](/concepts/authorization/scope#grantable-scope) that is not explicitly granted by a rule or
 the API is rejected rather than automatically granted — `openid` and `offline_access` aside, granted whenever asked
 for. This setting does not affect
-[consentable scopes](/concepts/scope#consentable-scope), which are always granted through
+[consentable scopes](/concepts/authorization/scope#consentable-scope), which are always granted through
 end-user consent. Enabling this setting is marked as unsafe and intended for development use only.
 
-See the [User Authorization](/concepts/user_authorization)
-and [Client Authorization](/concepts/client_authorization) documentation for details on scope granting rules.
+See the [User Authorization](/concepts/authorization/user_authorization)
+and [Client Authorization](/concepts/authorization/client_authorization) documentation for details on scope granting rules.
 
 ## Client authentication
 
@@ -705,7 +705,7 @@ SympAuthy supports two categories of clients:
   [PKCE](#pkce-proof-key-for-code-exchange). Public clients can only use the authorization code and refresh token
   grants — the client credentials grant requires a secret and is not available to them.
 
-See the [Client](/concepts/client#confidential-and-public-clients) documentation for more details.
+See the [Client](/concepts/clients/client#confidential-and-public-clients) documentation for more details.
 
 ## Email validation
 
@@ -726,7 +726,7 @@ one address never validates another. A new value is sent a code of its own, no s
 
 ## Password reset
 
-A [password reset](/concepts/authentication#resetting-a-forgotten-password) proves the account with a validation
+A [password reset](/concepts/authentication/#resetting-a-forgotten-password) proves the account with a validation
 code, so the settings above apply to it too. It is guarded as follows:
 
 - **No account enumeration**: every identifier leads to the same code page, a code typed for an identifier no code
@@ -740,7 +740,7 @@ code, so the settings above apply to it too. It is guarded as follows:
 - **Second factor still required**: the code proves the account as a password does, and an enrolled second factor
   is challenged after it.
 - **The old password's grants are revoked**: when the flow completes, the new password replaces every other, the
-  [grants](/concepts/grant#what-takes-a-grant-out-of-service) opened with a replaced password are revoked —
+  [grants](/concepts/grants/grant#what-takes-a-grant-out-of-service) opened with a replaced password are revoked —
   listed with `revoked_by` `password_reset` — and the account is told by mail. A sign-in still in progress under the
   replaced password fails with `flow.authorization_flow.complete.password_replaced` rather than open a grant.
 
@@ -748,7 +748,7 @@ code, so the settings above apply to it too. It is guarded as follows:
 Nothing limits how many codes a person may type during a flow: a code can be guessed at for as long as it is valid. Keep
 [`advanced.validation-code.length`](/reference/configuration/advanced#advanced-validation-code) and `expiration` at
 their defaults or stricter, and watch the refusals of `kind` `reset` on
-[`sympauthy.authentication.attempts`](/deploy/monitoring/metrics#authentication).
+[`sympauthy.authentication.attempts`](/deploy/run/monitoring/metrics#authentication).
 :::
 
 ## Multi-factor authentication
@@ -774,7 +774,7 @@ Several safeguards are in place:
 ## Passkeys
 
 When [passkeys are enabled](/reference/configuration/authorization#mfa), a user may register one as a second factor
-and sign in with it alone — see [Passkeys](/concepts/authentication#passkeys). They follow
+and sign in with it alone — see [Passkeys](/concepts/authentication/#passkeys). They follow
 [WebAuthn](https://www.w3.org/TR/webauthn-3/), which browsers expose only on `https://` pages and on `localhost`: a
 deployment serving its pages over plain `http://` from any other host has no browser that can use a passkey. The
 safeguards:
@@ -800,7 +800,7 @@ safeguards:
   *signature counter* either, a number a device raises on every use, which a passkey synced between devices reports as
   0 every time, so a cloned passkey is not detected by it.
 - **No secret on the server**: the device keeps the passkey's secret. Removing a passkey
-  [revokes the grants](/concepts/authentication#removing-a-passkey) opened by signing in with it.
+  [revokes the grants](/concepts/authentication/#removing-a-passkey) opened by signing in with it.
 - **Turning passkeys off** with `mfa.passkey.enabled` keeps the passkeys registered but accepts none, so an account
   whose only second factor is a passkey counts as enrolled in none: it signs in with its password alone while
   `mfa.required` is `false`, and is asked to enroll another factor at its next sign-in while it is `true`.
@@ -811,13 +811,13 @@ When a user authenticates through a third-party provider (such as Google or Disc
 client towards that provider. The user authenticates directly on the provider's login page — their credentials are never
 shared with SympAuthy or with the client application.
 
-With [account merging](/concepts/authentication#account-merging) enabled, a provider sign-in asserting an existing
+With [account merging](/concepts/authentication/#account-merging) enabled, a provider sign-in asserting an existing
 account's identifier claims is not trusted to reach that account: the user must sign in to it with one of its own
 methods before the provider is linked. A flow is not tied to the browser that started it, though: someone who sends a
 person the link of a flow they started, and gets them to sign in on it, can then link their own provider identity to
 that person's account.
 
-See [Authentication](/concepts/authentication#third-party-providers) for a description of the provider flow.
+See [Authentication](/concepts/authentication/#third-party-providers) for a description of the provider flow.
 
 ## Brand images
 

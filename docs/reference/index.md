@@ -36,8 +36,8 @@ for a complete overview.
 
 ## Expressions
 
-[Scope granting rules](/concepts/user_authorization#scope-granting-rules),
-[act-as rules](/concepts/delegation#act-as-rules) and the [doors](/concepts/claim_access#doors) of a claim's
-[ACL](/concepts/claim_access) are driven by expressions you write in configuration. See the
+[Scope granting rules](/concepts/authorization/user_authorization#scope-granting-rules),
+[act-as rules](/concepts/authorization/delegation#act-as-rules) and the [doors](/concepts/claims/access#doors) of a claim's
+[ACL](/concepts/claims/access) are driven by expressions you write in configuration. See the
 [Expressions](/reference/expressions/) documentation for the functions available in those
 expressions and where each one can be used.

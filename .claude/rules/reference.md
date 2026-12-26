@@ -1,8 +1,8 @@
 ---
 paths:
   - "docs/reference/**/*.md"
-  - "docs/deploy/monitoring/**/*.md"
-  - "docs/integrate/authorization_webhook.md"
+  - "docs/deploy/run/monitoring/**/*.md"
+  - "docs/integrate/beyond_sign_in/authorization_webhook.md"
 ---
 
 # Writing rules for the reference documentation

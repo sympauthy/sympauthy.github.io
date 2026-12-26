@@ -6,6 +6,16 @@ paths:
 # Writing rules for the whole documentation
 
 - Internal links use root-relative paths without `.md` extension: `/reference/configuration`
+- A page's folder follows its place in the sidebar. A page in a sidebar group lives in a folder of its own for that
+  group, given a short snake_case name for it (`concepts/claims/`, `deploy/run/`, `integrate/beyond_sign_in/`), and
+  a page outside any group sits at its section's root. A group led by a page of the same name has that page as the
+  folder's `index.md` (`/concepts/claims/`), and the folder's other pages don't repeat the group's name
+  (`claims/kinds.md`, not `claims/claim_kinds.md`). A section's `index.md` is its overview, never one of its guides.
+- A new page goes at the path the Architecture section of CLAUDE.md lists for it, and into its group in the sidebar
+  in `docs/.vitepress/config.ts`. A page CLAUDE.md does not list yet is added there too, in the same change.
+- A moved page gets an entry in `docs/.vitepress/redirects.ts` from its old path to its new one, and the entries that
+  pointed to its old path are changed to point to the new one, so an old URL is redirected once, straight to where
+  the page is now.
 - YAML examples should only illustrate the feature they document — do not inject unrelated config keys into existing
   examples. An example is about its own feature, not a complete reference of the object it configures: a new key
   goes into an example only when the example is about it, or into a new example of its own.

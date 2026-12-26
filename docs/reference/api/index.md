@@ -66,4 +66,4 @@ See [Collections](/reference/api/collections) for the grammar, the operators, th
 
 Every endpoint but `/health` reads a W3C `traceparent` header, so a call your application traces joins its trace.
 Whether the server records its part depends on the deployment, which ships traces off:
-[A caller's trace](/deploy/monitoring/traces#a-caller-s-trace) says how a deployment's sampler treats the header.
+[A caller's trace](/deploy/run/monitoring/traces#a-caller-s-trace) says how a deployment's sampler treats the header.
