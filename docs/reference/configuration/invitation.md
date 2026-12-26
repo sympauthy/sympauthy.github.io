@@ -57,8 +57,11 @@ share; a consent given only to a third-party client does not count:
 - **At least one active consent**: the invitation is skipped — someone already registered for this audience and
   the bootstrap invitation is no longer needed.
 
-On each startup where the invitation is (re)created, a **new token is generated** and any previous pending
-bootstrap invitations for this audience are revoked. The operator should use the token from the latest startup log.
+On each startup where the invitation is (re)created, a **new token is generated** and the previous pending invitation
+of the same identifier is revoked, along with any pending bootstrap invitation of the audience under an identifier the
+configuration no longer declares for it. Bootstrap invitations declared for one audience under different identifiers
+each keep their own token. The operator should use the token from the latest startup log. A revoked invitation names
+the identifier of the one created in its place as its [revoker](/reference/api/admin#get-invitation).
 
 ## Example
 

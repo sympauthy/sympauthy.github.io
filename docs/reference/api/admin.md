@@ -2330,7 +2330,14 @@ Endpoints for creating, viewing, and revoking [invitations](/concepts/accounts/i
 invitation-only registration for [audiences](/concepts/clients/audience) where open sign-up is disabled.
 Requires `admin:invitations:read` for read operations and `admin:invitations:write` for creation and revocation.
 
-The admin API can see and manage all invitations regardless of who created them (admin or client).
+The admin API can see and manage all invitations regardless of who created them: an administrator, a client, or the
+server from a [bootstrap invitation](/reference/configuration/invitation) of the configuration.
+
+Reading an invitation names who created it, who revoked it and who signed up with it, each person with the
+[identifier claims](/concepts/claims/#identifier-claims) they hold a value for. These are read under
+`admin:invitations:read` alone, which does not cover users, and revoking answers them under `admin:invitations:write`
+alone: a token carrying only the write scope reads the identifier claims of the administrator who created the
+invitation, and of its own user as the revoker.
 
 #### Create Invitation
 
@@ -2457,7 +2464,7 @@ response — it cannot be retrieved later.
 | `consumed_by_user_id` | `uuid` | — | — |
 | `created_at` | `date_time` | Yes | — |
 | `created_by` | `enum` — `admin`, `client`, `bootstrap` | Yes | — |
-| `created_by_id` | `string` — the client that created the invitation, where a client did | — | — |
+| `created_by_id` | `string` — whoever created the invitation, as `created_by.id` names them | — | — |
 | `expires_at` | `date_time` | Yes | — |
 | `id` | `uuid` | — | — |
 | `note` | `string` | — | Yes |
@@ -2465,8 +2472,10 @@ response — it cannot be retrieved later.
 | `status` | `enum` — `pending`, `consumed`, `revoked`, `expired` | Yes | — |
 | `token_prefix` | `string` | — | Yes |
 
-`consumed_at`, `consumed_by_user_id`, `created_by_id`, `note` and `revoked_at` may be absent, so each also
-admits `is_null` — `revoked_at.is_null=false` lists the invitations that were revoked.
+`created_by_id` matches the identifier of the user who created an invitation as an administrator, of the client
+that created it, or the key of a bootstrap invitation, such as `first-admin`; `created_by=client&created_by_id=my-app`
+keeps one client's invitations. `consumed_at`, `consumed_by_user_id`, `note` and `revoked_at` may be absent, so each
+also admits `is_null` — `revoked_at.is_null=false` lists the invitations that were revoked.
 
 **Default order**: `created_at`, ascending.
 
@@ -2487,7 +2496,11 @@ admits `is_null` — `revoked_at.is_null=false` lists the invitations that were 
       },
       "locked_claims": ["email"],
       "note": "Onboarding Jane from the Engineering team",
-      "created_by": "admin",
+      "created_by": {
+        "kind": "client",
+        "id": "my-client-app",
+        "display_name": "My Client App"
+      },
       "created_at": "2026-03-28T10:00:00",
       "expires_at": "2026-04-04T10:00:00"
     }
@@ -2510,10 +2523,13 @@ admits `is_null` — `revoked_at.is_null=false` lists the invitations that were 
     - `locked_claims`: Identifiers of the claims of `claims` the invitation locks, a bootstrap invitation's
       included, which come from its [`locked-claims`](/reference/configuration/invitation). Absent when it locks none
     - `note`: Admin note
-    - `created_by`: Who created the invitation — `admin`, `client`, or `bootstrap`
+    - `created_by`: Who created the invitation, as [Get Invitation](#get-invitation) names them — its `kind`, its
+      `id` and a client's `display_name` — but never with the administrator's `user`
     - `created_at`: When the invitation was created
     - `expires_at`: When the invitation expires
-    - `user_id`, `consumed_at`, `revoked_at`: Present only once the invitation has been redeemed or revoked
+    - `user_id`, `consumed_at`, `revoked_at`: Present only once the invitation has been redeemed or revoked: the
+      identifier of the user who signed up with it, and when. No item names who revoked it, which
+      [Get Invitation](#get-invitation) does
 - `page`: Current page number
 - `size`: Number of results per page
 - `total`: Total number of invitations matching the filters
@@ -2534,8 +2550,8 @@ admits `is_null` — `revoked_at.is_null=false` lists the invitations that were 
 
 **Authentication**: Access token with `admin:invitations:read` scope
 
-**Purpose**: Retrieves details for a specific invitation. When the invitation has been consumed, the response includes
-the `user_id` and `consumed_at` fields.
+**Purpose**: Retrieves everything an invitation records, with who created it, who revoked it and who signed up with
+it.
 
 **Path Parameters**:
 
@@ -2543,7 +2559,7 @@ the `user_id` and `consumed_at` fields.
 
 **Response Format**:
 
-`200 OK` (pending invitation):
+`200 OK` (pending invitation, created by an administrator):
 
 ```json
 {
@@ -2558,32 +2574,50 @@ the `user_id` and `consumed_at` fields.
   },
   "locked_claims": ["email"],
   "note": "Onboarding Jane from the Engineering team",
-  "created_by": "admin",
+  "created_by": {
+    "kind": "admin",
+    "id": "1f0e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b",
+    "user": {
+      "user_id": "1f0e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b",
+      "status": "enabled",
+      "created_at": "2026-01-02T09:00:00",
+      "claims": {
+        "email": "admin@enterprise.com"
+      }
+    }
+  },
   "created_at": "2026-03-28T10:00:00",
   "expires_at": "2026-04-04T10:00:00"
 }
 ```
 
-`200 OK` (used invitation):
+`200 OK` (consumed invitation, created from the configuration):
 
 ```json
 {
-  "invitation_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-  "token_prefix": "dGhpcyBp",
-  "audience_id": "default",
+  "invitation_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+  "token_prefix": "aW52aXRl",
+  "audience_id": "admin",
   "status": "consumed",
   "claims": {
-    "custom_department": "Engineering",
-    "email": "jane@enterprise.com",
-    "role": "admin"
+    "is_sympauthy_admin": "true"
   },
-  "locked_claims": ["email"],
-  "note": "Onboarding Jane from the Engineering team",
-  "created_by": "admin",
-  "created_at": "2026-03-28T10:00:00",
-  "expires_at": "2026-04-04T10:00:00",
-  "user_id": "550e8400-e29b-41d4-a716-446655440000",
-  "consumed_at": "2026-03-29T09:15:00"
+  "note": "Bootstrap invitation for the first admin user",
+  "created_by": {
+    "kind": "bootstrap",
+    "id": "first-admin"
+  },
+  "created_at": "2026-01-02T08:55:00",
+  "expires_at": "2026-01-09T08:55:00",
+  "user": {
+    "user_id": "1f0e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b",
+    "status": "enabled",
+    "created_at": "2026-01-02T09:00:00",
+    "claims": {
+      "email": "admin@enterprise.com"
+    }
+  },
+  "consumed_at": "2026-01-02T09:00:00"
 }
 ```
 
@@ -2602,14 +2636,33 @@ the `user_id` and `consumed_at` fields.
 - `claims`: Pre-assigned claims
 - `locked_claims`: Identifiers of the claims of `claims` the invitation locks
 - `note`: Admin note
-- `created_by`: Who created the invitation — `admin`, `client`, or `bootstrap`
+- `created_by`: Who created the invitation
+    - `kind`: `admin` for an administrator, through this API; `client` for a client, through the
+      [Client API](/reference/api/client#create-invitation); `bootstrap` for the server at startup, from a
+      [bootstrap invitation](/reference/configuration/invitation) of the configuration
+    - `id`: Read within `kind`: the identifier of the user who acted as an administrator, the identifier of the
+      client, or the key the configuration declares the bootstrap invitation under, such as `first-admin`
+    - `display_name`: The `display_name` the [configuration](/reference/configuration/client) gives the client.
+      Absent unless `kind` is `client`, and absent when the configuration gives the client none or no longer
+      declares it
+    - `user`: The administrator, with their `user_id`, `status`, `created_at`, and under `claims` the
+      [identifier claims](/concepts/claims/#identifier-claims) they hold a value for. It never carries the user's
+      [last activity](/concepts/accounts/end-user_management#last-activity), which `admin:users:read` covers and this
+      scope does not. Absent unless `kind` is `admin`, and absent when the user no longer exists
 - `created_at`: When the invitation was created
 - `expires_at`: When the invitation expires
-- `user_id`: Identifier of the user who redeemed the invitation (only present when `status` is `consumed`)
+- `user`: The user who signed up with the invitation, in the shape of `created_by.user`. Absent unless `status` is
+  `consumed`, and absent when the user no longer exists
 - `consumed_at`: When the invitation was redeemed (only present when `status` is `consumed`)
 - `revoked_at`: When the invitation was revoked (only present when `status` is `revoked`)
+- `revoked_by`: Who revoked the invitation, in the shape of `created_by`. Absent unless `status` is `revoked`.
+  `admin` is an administrator revoking it through [Revoke Invitation](#revoke-invitation), `client` a client
+  revoking it through the [Client API](/reference/api/client#revoke-invitation), and `bootstrap` the server at
+  startup, revoking a bootstrap invitation because it [creates a new one](/reference/configuration/invitation#startup-behavior)
+  in its place: `id` is then the key of that new one
 
-`claims`, `locked_claims`, `note`, `user_id`, `consumed_at` and `revoked_at` are omitted from the response when they hold no value.
+`claims`, `locked_claims`, `note`, `user`, `consumed_at`, `revoked_at` and `revoked_by` are omitted from the response
+when they hold no value.
 
 **Use Cases**:
 
@@ -2628,7 +2681,8 @@ the `user_id` and `consumed_at` fields.
 **Authentication**: Access token with `admin:invitations:write` scope
 
 **Purpose**: Revokes a pending invitation. The invitation can no longer be redeemed. This operation is immediate
-and permanent. The response is the full invitation, with `status` now `revoked` and `revoked_at` set.
+and permanent. The response is the invitation as [Get Invitation](#get-invitation) answers it, with `status` now
+`revoked`, `revoked_at` set, and `revoked_by` naming the administrator the access token was issued to.
 
 Only a **pending** invitation can be revoked. One that is already revoked, expired, or was consumed by a sign-up in
 the meantime is refused with `invitation.cannot_revoke` naming the status it is in, and is left as it is.
@@ -2654,10 +2708,26 @@ the meantime is refused with `invitation.cannot_revoke` naming the status it is 
   },
   "locked_claims": ["email"],
   "note": "Onboarding Jane from the Engineering team",
-  "created_by": "admin",
+  "created_by": {
+    "kind": "client",
+    "id": "my-client-app",
+    "display_name": "My Client App"
+  },
   "created_at": "2026-03-28T10:00:00",
   "expires_at": "2026-04-04T10:00:00",
-  "revoked_at": "2026-03-30T11:05:00"
+  "revoked_at": "2026-03-30T11:05:00",
+  "revoked_by": {
+    "kind": "admin",
+    "id": "1f0e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b",
+    "user": {
+      "user_id": "1f0e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b",
+      "status": "enabled",
+      "created_at": "2026-01-02T09:00:00",
+      "claims": {
+        "email": "admin@enterprise.com"
+      }
+    }
+  }
 }
 ```
 
