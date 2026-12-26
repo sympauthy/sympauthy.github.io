@@ -1,0 +1,105 @@
+// Redirects for the pages moved when the documentation was split into Get started, Concepts, Deploy & Operate,
+// Integrate and Reference. GitHub Pages cannot answer with a server redirect, so `config.ts` writes a script built
+// from these maps into the pages an old URL lands on, and the script sends the browser on, keeping the anchor.
+
+// Old path → new path. A path names a page without its `.html`, and a folder's index with a trailing `/`.
+export const redirects: Record<string, string> = {
+  '/documentation': '/getting-started/',
+  '/functional/': '/concepts/',
+  '/functional/audience': '/concepts/audience',
+  '/functional/authentication': '/concepts/authentication',
+  '/functional/branding': '/concepts/branding',
+  '/functional/claim_access': '/concepts/claim_access',
+  '/functional/claim_kinds': '/concepts/claim_kinds',
+  '/functional/claims': '/concepts/claims',
+  '/functional/client_authorization': '/concepts/client_authorization',
+  '/functional/client': '/concepts/client',
+  '/functional/consent': '/concepts/consent',
+  '/functional/delegation': '/concepts/delegation',
+  '/functional/end-user_management': '/concepts/end-user_management',
+  '/functional/grant': '/concepts/grant',
+  '/functional/how_it_works': '/getting-started/how_it_works',
+  '/functional/interactive_flow': '/concepts/interactive_flow',
+  '/functional/invitation': '/concepts/invitation',
+  '/functional/scope': '/concepts/scope',
+  '/functional/tokens': '/concepts/tokens',
+  '/functional/user_authorization': '/concepts/user_authorization',
+  '/technical/': '/reference/',
+  '/technical/api/': '/reference/api/',
+  '/technical/api/admin': '/reference/api/admin',
+  '/technical/api/client': '/reference/api/client',
+  '/technical/api/collections': '/reference/api/collections',
+  '/technical/api/flow': '/reference/api/flow',
+  '/technical/authorization_webhook': '/integrate/authorization_webhook',
+  '/technical/branding_assets': '/reference/branding_assets',
+  '/technical/configuration/': '/reference/configuration/',
+  '/technical/configuration/admin': '/reference/configuration/admin',
+  '/technical/configuration/advanced': '/reference/configuration/advanced',
+  '/technical/configuration/audience': '/reference/configuration/audience',
+  '/technical/configuration/authorization': '/reference/configuration/authorization',
+  '/technical/configuration/claim': '/reference/configuration/claim',
+  '/technical/configuration/client': '/reference/configuration/client',
+  '/technical/configuration/cors': '/reference/configuration/cors',
+  '/technical/configuration/database': '/reference/configuration/database',
+  '/technical/configuration/environments': '/reference/configuration/environments',
+  '/technical/configuration/invitation': '/reference/configuration/invitation',
+  '/technical/configuration/mail': '/reference/configuration/mail',
+  '/technical/configuration/provider': '/reference/configuration/provider',
+  '/technical/configuration/receiver': '/reference/configuration/receiver',
+  '/technical/configuration/scope': '/reference/configuration/scope',
+  '/technical/configuration/security-context': '/reference/configuration/security-context',
+  '/technical/configuration/ui': '/reference/configuration/ui',
+  '/technical/expressions/': '/reference/expressions/',
+  '/technical/expressions/functions': '/reference/expressions/functions',
+  '/technical/monitoring/': '/deploy/monitoring/',
+  '/technical/monitoring/conditions': '/deploy/monitoring/conditions',
+  '/technical/monitoring/logs': '/deploy/monitoring/logs',
+  '/technical/monitoring/metrics': '/deploy/monitoring/metrics',
+  '/technical/monitoring/traces': '/deploy/monitoring/traces',
+  '/technical/oauth2_compatibility': '/reference/oauth2_compatibility',
+  '/technical/security': '/reference/security',
+  '/technical/well-known_providers': '/reference/well-known_providers',
+  '/testcontainers/': '/integrate/testcontainers/',
+  '/testcontainers/admin': '/integrate/testcontainers/admin',
+  '/testcontainers/clients': '/integrate/testcontainers/clients',
+  '/testcontainers/configuration': '/integrate/testcontainers/configuration',
+  '/testcontainers/getting_started': '/integrate/testcontainers/getting_started',
+  '/testcontainers/interactive_flow': '/integrate/testcontainers/interactive_flow',
+  '/testcontainers/invitation': '/integrate/testcontainers/invitation',
+  '/testcontainers/mfa': '/integrate/testcontainers/mfa',
+  '/testcontainers/server_initiated_flows': '/integrate/testcontainers/server_initiated_flows',
+}
+
+// The guide that was the index of `/getting-started/` moved to `/getting-started/run_locally`, and a new page took
+// its path, so only a link to one of the guide's anchors can be told apart and sent on. These are the anchors the
+// guide had when it moved; a link written since names the new path.
+export const gettingStartedAnchors = [
+  'getting-started', 'requirements', 'windows', 'macos', 'linux', 'ubuntu-debian', 'fedora-rhel-centos', 'arch-linux',
+  'other-distributions', 'running-postgresql-and-preparing-the-database', 'running-sympauthy-locally',
+  'running-sympauthy', 'breaking-down-the-command', 'configure-the-database', 'configure-the-authorization-server',
+  'enable-the-admin-ui', 'test-your-sympauthy-instance', 'cleanup',
+]
+
+// The scripts are written as plain strings, so what the browser runs is exactly what is written here.
+
+// For 404.html: an old path is sent to its new one, and the old guide's anchors written on `/getting-started.html`,
+// a path that no longer exists, are sent on to the guide.
+export function notFoundRedirectScript(): string {
+  return `(function (paths, anchors) {
+  var path = location.pathname.replace(/\\.html$/, '').replace(/\\/index$/, '/');
+  var target = paths[path] || paths[path + '/'];
+  if (!target && path.replace(/\\/$/, '') === '/getting-started' && anchors.indexOf(location.hash.slice(1)) >= 0) {
+    target = '/getting-started/run_locally';
+  }
+  if (target) location.replace(target + location.search + location.hash);
+})(${JSON.stringify(redirects)}, ${JSON.stringify(gettingStartedAnchors)});`
+}
+
+// For getting-started/index.html: a link to one of the old guide's anchors is sent on to the guide.
+export function gettingStartedRedirectScript(): string {
+  return `(function (anchors) {
+  if (anchors.indexOf(location.hash.slice(1)) >= 0) {
+    location.replace('/getting-started/run_locally' + location.search + location.hash);
+  }
+})(${JSON.stringify(gettingStartedAnchors)});`
+}

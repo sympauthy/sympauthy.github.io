@@ -68,11 +68,11 @@ The documentation is organized as follows:
 ```
 docs/
 ├── .vitepress/          # VitePress configuration
-├── functional/          # Functional documentation
-├── technical/           # Technical documentation
-├── contributing/        # Contributing guides
-├── getting-started/     # Getting started guide
-├── documentation.md     # Documentation overview
+├── getting-started/     # Get started: pick your path, run locally, how it works
+├── concepts/            # Concepts: what SympAuthy does
+├── deploy/              # Deploy & Operate: guides for the operator, and monitoring
+├── integrate/           # Integrate: guides for the application developer, and Testcontainers
+├── reference/           # Reference: configuration, APIs, expressions, compatibility, security
 └── index.md             # Homepage
 ```
 
@@ -86,7 +86,7 @@ This documentation site is built with:
 
 When contributing to the documentation:
 
-1. Make sure all internal links use the correct format: `/technical/configuration`
+1. Make sure all internal links use the correct format: `/reference/configuration`
 2. Test your changes locally before submitting
 3. Ensure the build completes successfully with `npm run docs:build`
 

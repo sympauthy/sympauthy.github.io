@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitepress'
 import { sympauthyCodeTheme } from './code-theme.ts'
+import { gettingStartedRedirectScript, notFoundRedirectScript } from './redirects.ts'
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
@@ -15,180 +16,199 @@ export default defineConfig({
   markdown: {
     theme: { light: sympauthyCodeTheme, dark: sympauthyCodeTheme }
   },
+  // An old URL lands on the 404 page, or on the new page at /getting-started/: send it on to where its page moved.
+  transformHtml(code, id) {
+    if (id.endsWith('/404.html')) {
+      return code.replace('<head>', `<head><script>${notFoundRedirectScript()}</script>`)
+    }
+    if (id.endsWith('/getting-started/index.html')) {
+      return code.replace('<head>', `<head><script>${gettingStartedRedirectScript()}</script>`)
+    }
+  },
   themeConfig: {
     // https://vitepress.dev/reference/default-theme-config
     logo: { src: '/logo.svg', alt: '' },
     siteTitle: 'Symp<span class="wordmark-strong">Authy</span>',
 
     nav: [
-      { text: 'Getting Started', link: '/getting-started/' },
-      {
-        text: 'Documentation',
-        items: [
-          { text: 'Overview', link: '/documentation' },
-          { text: 'Functional', link: '/functional/' },
-          { text: 'Technical', link: '/technical/' },
-          { text: 'Testcontainers', link: '/testcontainers/' }
-        ]
-      }
+      { text: 'Get started', link: '/getting-started/', activeMatch: '^/getting-started/' },
+      { text: 'Concepts', link: '/concepts/', activeMatch: '^/concepts/' },
+      { text: 'Deploy &amp; Operate', link: '/deploy/', activeMatch: '^/deploy/' },
+      { text: 'Integrate', link: '/integrate/', activeMatch: '^/integrate/' },
+      { text: 'Reference', link: '/reference/', activeMatch: '^/reference/' }
     ],
 
     sidebar: {
       '/getting-started/': [
         {
-          text: 'Getting Started',
+          text: 'Get started',
           items: [
-            { text: 'Overview', link: '/getting-started/' }
+            { text: 'Pick your path', link: '/getting-started/' },
+            { text: 'Run locally', link: '/getting-started/run_locally' },
+            { text: 'How it works', link: '/getting-started/how_it_works' }
           ]
         }
       ],
-      '/functional/': [
+      '/concepts/': [
         {
-          text: 'Functional Documentation',
+          text: 'Concepts',
           items: [
-            { text: 'Overview', link: '/functional/' },
-            { text: 'How it works', link: '/functional/how_it_works' },
+            { text: 'Overview', link: '/concepts/' },
             {
               text: 'Clients &amp; Audiences',
               collapsed: false,
               items: [
-                { text: 'Audience', link: '/functional/audience' },
-                { text: 'Client', link: '/functional/client' },
+                { text: 'Audience', link: '/concepts/audience' },
+                { text: 'Client', link: '/concepts/client' },
               ]
             },
             {
               text: 'Authentication',
               collapsed: false,
               items: [
-                { text: 'Authentication', link: '/functional/authentication' },
-                { text: 'Interactive Flow', link: '/functional/interactive_flow' },
+                { text: 'Authentication', link: '/concepts/authentication' },
+                { text: 'Interactive Flow', link: '/concepts/interactive_flow' },
               ]
             },
             {
               text: 'User Accounts',
               collapsed: false,
               items: [
-                { text: 'Invitation', link: '/functional/invitation' },
-                { text: 'End-User Management', link: '/functional/end-user_management' },
+                { text: 'Invitation', link: '/concepts/invitation' },
+                { text: 'End-User Management', link: '/concepts/end-user_management' },
               ]
             },
             {
               text: 'Authorization',
               collapsed: false,
               items: [
-                { text: 'Scopes', link: '/functional/scope' },
-                { text: 'Consent', link: '/functional/consent' },
-                { text: 'User Authorization', link: '/functional/user_authorization' },
-                { text: 'Client Authorization', link: '/functional/client_authorization' },
-                { text: 'Delegation', link: '/functional/delegation' },
+                { text: 'Scopes', link: '/concepts/scope' },
+                { text: 'Consent', link: '/concepts/consent' },
+                { text: 'User Authorization', link: '/concepts/user_authorization' },
+                { text: 'Client Authorization', link: '/concepts/client_authorization' },
+                { text: 'Delegation', link: '/concepts/delegation' },
               ]
             },
             {
               text: 'Claims',
               collapsed: false,
               items: [
-                { text: 'Overview', link: '/functional/claims' },
-                { text: 'Kinds of claims', link: '/functional/claim_kinds' },
-                { text: 'Access Control', link: '/functional/claim_access' },
+                { text: 'Overview', link: '/concepts/claims' },
+                { text: 'Kinds of claims', link: '/concepts/claim_kinds' },
+                { text: 'Access Control', link: '/concepts/claim_access' },
               ]
             },
             {
               text: 'Grants &amp; Tokens',
               collapsed: false,
               items: [
-                { text: 'Grant', link: '/functional/grant' },
-                { text: 'Tokens', link: '/functional/tokens' },
+                { text: 'Grant', link: '/concepts/grant' },
+                { text: 'Tokens', link: '/concepts/tokens' },
               ]
             },
-            { text: 'Branding', link: '/functional/branding' },
+            { text: 'Branding', link: '/concepts/branding' },
           ]
         }
       ],
-      '/technical/': [
+      '/deploy/': [
         {
-          text: 'Technical Documentation',
+          text: 'Deploy &amp; Operate',
           items: [
-            { text: 'Overview', link: '/technical/' },
+            { text: 'Overview', link: '/deploy/' },
+            {
+              text: 'Monitoring',
+              link: '/deploy/monitoring/',
+              collapsed: false,
+              items: [
+                { text: 'Logs', link: '/deploy/monitoring/logs' },
+                { text: 'Conditions', link: '/deploy/monitoring/conditions' },
+                { text: 'Metrics', link: '/deploy/monitoring/metrics' },
+                { text: 'Traces', link: '/deploy/monitoring/traces' },
+              ]
+            },
+          ]
+        }
+      ],
+      '/integrate/': [
+        {
+          text: 'Integrate',
+          items: [
+            { text: 'Overview', link: '/integrate/' },
+            { text: 'Authorization Webhook', link: '/integrate/authorization_webhook' },
+          ]
+        },
+        {
+          text: 'Test',
+          items: [
+            { text: 'Testcontainers', link: '/integrate/testcontainers/' },
+            { text: 'Getting started', link: '/integrate/testcontainers/getting_started' },
+            { text: 'Configuration', link: '/integrate/testcontainers/configuration' },
+            {
+              text: 'Interactive Flow',
+              link: '/integrate/testcontainers/interactive_flow',
+              collapsed: false,
+              items: [
+                { text: 'Server-initiated Flows', link: '/integrate/testcontainers/server_initiated_flows' },
+              ]
+            },
+            { text: 'Clients', link: '/integrate/testcontainers/clients' },
+            { text: 'Multi-factor Authentication', link: '/integrate/testcontainers/mfa' },
+            { text: 'Invitation', link: '/integrate/testcontainers/invitation' },
+            { text: 'Admin API', link: '/integrate/testcontainers/admin' },
+          ]
+        }
+      ],
+      '/reference/': [
+        {
+          text: 'Reference',
+          items: [
+            { text: 'Overview', link: '/reference/' },
             {
               text: 'Configuration',
               collapsed: false,
               items: [
-                { text: 'Overview', link: '/technical/configuration/' },
-                { text: 'Environments', link: '/technical/configuration/environments' },
-                { text: 'Database', link: '/technical/configuration/database' },
-                { text: 'Mail', link: '/technical/configuration/mail' },
-                { text: 'Admin', link: '/technical/configuration/admin' },
-                { text: 'UI', link: '/technical/configuration/ui' },
-                { text: 'Client', link: '/technical/configuration/client' },
-                { text: 'Audience', link: '/technical/configuration/audience' },
-                { text: 'Authorization', link: '/technical/configuration/authorization' },
-                { text: 'Invitation', link: '/technical/configuration/invitation' },
-                { text: 'Provider', link: '/technical/configuration/provider' },
-                { text: 'Receiver', link: '/technical/configuration/receiver' },
-                { text: 'Claim', link: '/technical/configuration/claim' },
-                { text: 'Scope', link: '/technical/configuration/scope' },
-                { text: 'CORS', link: '/technical/configuration/cors' },
-                { text: 'Security Context', link: '/technical/configuration/security-context' },
-                { text: 'Advanced', link: '/technical/configuration/advanced' },
+                { text: 'Overview', link: '/reference/configuration/' },
+                { text: 'Environments', link: '/reference/configuration/environments' },
+                { text: 'Database', link: '/reference/configuration/database' },
+                { text: 'Mail', link: '/reference/configuration/mail' },
+                { text: 'Admin', link: '/reference/configuration/admin' },
+                { text: 'UI', link: '/reference/configuration/ui' },
+                { text: 'Client', link: '/reference/configuration/client' },
+                { text: 'Audience', link: '/reference/configuration/audience' },
+                { text: 'Authorization', link: '/reference/configuration/authorization' },
+                { text: 'Invitation', link: '/reference/configuration/invitation' },
+                { text: 'Provider', link: '/reference/configuration/provider' },
+                { text: 'Receiver', link: '/reference/configuration/receiver' },
+                { text: 'Claim', link: '/reference/configuration/claim' },
+                { text: 'Scope', link: '/reference/configuration/scope' },
+                { text: 'CORS', link: '/reference/configuration/cors' },
+                { text: 'Security Context', link: '/reference/configuration/security-context' },
+                { text: 'Advanced', link: '/reference/configuration/advanced' },
               ]
             },
-            { text: 'OAuth 2.1 & OpenID Compatibility Matrix', link: '/technical/oauth2_compatibility' },
+            { text: 'OAuth 2.1 & OpenID Compatibility Matrix', link: '/reference/oauth2_compatibility' },
             {
               text: 'API',
               collapsed: false,
               items: [
-                { text: 'Overview', link: '/technical/api/' },
-                { text: 'Flow API', link: '/technical/api/flow' },
-                { text: 'Client API', link: '/technical/api/client' },
-                { text: 'Admin API', link: '/technical/api/admin' },
-                { text: 'Collections', link: '/technical/api/collections' },
+                { text: 'Overview', link: '/reference/api/' },
+                { text: 'Flow API', link: '/reference/api/flow' },
+                { text: 'Client API', link: '/reference/api/client' },
+                { text: 'Admin API', link: '/reference/api/admin' },
+                { text: 'Collections', link: '/reference/api/collections' },
               ]
             },
-            { text: 'Authorization Webhook', link: '/technical/authorization_webhook' },
-            { text: 'Branding Assets', link: '/technical/branding_assets' },
+            { text: 'Branding Assets', link: '/reference/branding_assets' },
             {
               text: 'Expressions',
-              link: '/technical/expressions/',
+              link: '/reference/expressions/',
               collapsed: false,
               items: [
-                { text: 'Functions', link: '/technical/expressions/functions' },
+                { text: 'Functions', link: '/reference/expressions/functions' },
               ]
             },
-            { text: 'Well-known Providers', link: '/technical/well-known_providers' },
-            { text: 'Security', link: '/technical/security' },
-            {
-              text: 'Monitoring',
-              link: '/technical/monitoring/',
-              collapsed: false,
-              items: [
-                { text: 'Logs', link: '/technical/monitoring/logs' },
-                { text: 'Conditions', link: '/technical/monitoring/conditions' },
-                { text: 'Metrics', link: '/technical/monitoring/metrics' },
-                { text: 'Traces', link: '/technical/monitoring/traces' },
-              ]
-            },
-          ]
-        }
-      ],
-      '/testcontainers/': [
-        {
-          text: 'Testcontainers Documentation',
-          items: [
-            { text: 'Overview', link: '/testcontainers/' },
-            { text: 'Getting started', link: '/testcontainers/getting_started' },
-            { text: 'Configuration', link: '/testcontainers/configuration' },
-            {
-              text: 'Interactive Flow',
-              link: '/testcontainers/interactive_flow',
-              collapsed: false,
-              items: [
-                { text: 'Server-initiated Flows', link: '/testcontainers/server_initiated_flows' },
-              ]
-            },
-            { text: 'Clients', link: '/testcontainers/clients' },
-            { text: 'Multi-factor Authentication', link: '/testcontainers/mfa' },
-            { text: 'Invitation', link: '/testcontainers/invitation' },
-            { text: 'Admin API', link: '/testcontainers/admin' },
+            { text: 'Well-known Providers', link: '/reference/well-known_providers' },
+            { text: 'Security', link: '/reference/security' },
           ]
         }
       ]

@@ -1,0 +1,23 @@
+# Integrate
+
+This section is for the developer of an application that signs its users in through SympAuthy: your application is
+one of its [clients](/concepts/client). It sends authorization requests, exchanges codes for
+[tokens](/concepts/tokens), calls SympAuthy's APIs, and is tested against a real SympAuthy server.
+
+## What is here today
+
+- [Authorization Webhook](/integrate/authorization_webhook): let your application's backend decide which
+  [scopes](/concepts/scope) a user is granted, when the rules a deployment can write in its configuration are not
+  enough.
+- [Testcontainers](/integrate/testcontainers/): run a real SympAuthy server in your JVM tests, and script its sign-in
+  flow from test code, without a browser, to obtain real authorization codes and tokens.
+
+## What is still to be written
+
+Guides that take you through an integration step by step are still being written: planning your integration, using
+any OpenID Connect library, a server-side web application, a single-page application with `oidc-client-ts`, and
+protecting an API with Micronaut Security.
+
+Until they are: SympAuthy speaks standard OAuth 2.1 and OpenID Connect, so any compliant client library can sign your
+users in. The [compatibility matrix](/reference/oauth2_compatibility) says which parts of the standards SympAuthy
+implements, and the [API overview](/reference/api/) lists the endpoints your application can call.
