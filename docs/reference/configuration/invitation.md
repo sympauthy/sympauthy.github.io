@@ -5,7 +5,7 @@ startup. This follows the same Infrastructure-as-Code pattern as
 [clients](/reference/configuration/client), [claims](/reference/configuration/claim), and
 [scopes](/reference/configuration/scope).
 
-See [Invitation](/concepts/invitation) for an overview of the concept.
+See [Invitation](/concepts/accounts/invitation) for an overview of the concept.
 
 ## ```invitations.<id>```
 
@@ -14,7 +14,7 @@ See [Invitation](/concepts/invitation) for an overview of the concept.
 | ```<id>```          | string          | Unique identifier of the invitation.                                                                                                                                                                                                      | **YES**             |
 | ```audience```      | string          | Audience the invitation is bound to. Must match an [audience](/reference/configuration/audience) identifier.                                                                                                                              | **YES**             |
 | ```claims```        | object          | Claim values to pre-set on the user's account upon registration. Each key must match an enabled claim the invitation's audience has.                                                                                                      | NO                  |
-| ```locked-claims``` | list of strings | Claims of `claims` the invitation [locks](/concepts/invitation#locking-a-pre-assigned-value). Each entry must name a key of `claims` holding a value that is not blank, matched like those keys: case-insensitively, `_` and `-` alike. | NO<br>`[]`          |
+| ```locked-claims``` | list of strings | Claims of `claims` the invitation [locks](/concepts/accounts/invitation#locking-a-pre-assigned-value). Each entry must name a key of `claims` holding a value that is not blank, matched like those keys: case-insensitively, `_` and `-` alike. | NO<br>`[]`          |
 | ```note```          | string          | Admin note attached to the invitation. Defaults to `Bootstrap invitation '<id>'`.                                                                                                                                                         | NO                  |
 | ```url-template```  | string          | URL template with a `{token}` placeholder. Used to generate a clickable URL in the startup log.                                                                                                                                           | NO                  |
 
@@ -43,13 +43,13 @@ In practice these are custom claims, because OpenID Connect claims (`email`, `na
 you explicitly enable an OpenID Connect claim, it may be pre-assigned here as well.
 
 Pre-assigned claims are commonly consumed by
-[scope granting rules](/concepts/user_authorization#scope-granting-rules) to control which scopes the user
+[scope granting rules](/concepts/authorization/user_authorization#scope-granting-rules) to control which scopes the user
 receives.
 
 ## Startup behavior
 
 For each configured invitation, SympAuthy checks whether **any user holds an active (non-revoked) consent for the
-configured audience** — the one its [first-party clients](/concepts/client#first-party-and-third-party-clients)
+configured audience** — the one its [first-party clients](/concepts/clients/client#first-party-and-third-party-clients)
 share; a consent given only to a third-party client does not count:
 
 - **No active consent**: the invitation is created. If `url-template` is set, the resulting URL is logged to

@@ -1,7 +1,7 @@
 # Client API
 
 The Client API provides endpoints allowing client applications to query the authorization server for information about
-end-users. This API enables client applications to retrieve user data and manage the [claims](/concepts/claims) —
+end-users. This API enables client applications to retrieve user data and manage the [claims](/concepts/claims/) —
 the pieces of information held about an end-user — they are authorized to write.
 
 All Client API endpoints are under `/api/v1/client/` and require client authentication.
@@ -9,14 +9,14 @@ All Client API endpoints are under `/api/v1/client/` and require client authenti
 ## Client Scopes
 
 Client scopes follow the `{resource}:{action}` naming convention. They control what operations a client application
-can perform through the Client API, or open the claim [doors](/concepts/claim_access#doors) whose expression asks
-for them. See [Scope](/concepts/scope#client-scope) for details on how client scopes
+can perform through the Client API, or open the claim [doors](/concepts/claims/access#doors) whose expression asks
+for them. See [Scope](/concepts/authorization/scope#client-scope) for details on how client scopes
 are granted.
 
 | Scope                | Description                                              |
 |----------------------|----------------------------------------------------------|
-| `invitations:read`   | List and view [invitations](/concepts/invitation) created by this client |
-| `invitations:write`  | Create and revoke [invitations](/concepts/invitation)  |
+| `invitations:read`   | List and view [invitations](/concepts/accounts/invitation) created by this client |
+| `invitations:write`  | Create and revoke [invitations](/concepts/accounts/invitation)  |
 | `ssf:stream:read`    | Read the client's [Shared Signals stream](/reference/security#shared-signals-stream) and ask for a verification event, a test of delivery, at `/api/ssf` rather than under `/api/v1/client/` |
 | `users:read`         | List users with consented scopes                         |
 | `users:claims:read`  | Read, through the [claim endpoints](#claims), the claims whose `readable-by-client` door asks for it — as the shipped `application` [template](/reference/configuration/claim#templates-claims-id)'s door does |
@@ -85,7 +85,7 @@ DPoP: eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7...
 ### Authorization
 
 Most Client API endpoints require a specific client scope, and the access token must include it. The
-[claim endpoints](#claims) require none: each claim's [ACL](/concepts/claim_access) decides what the client
+[claim endpoints](#claims) require none: each claim's [ACL](/concepts/claims/access) decides what the client
 reads and writes there.
 
 - If no access token is sent: **401 Unauthorized** (`unauthorized`)
@@ -126,7 +126,7 @@ The following errors may be returned by any endpoint:
 | `method.unsupported`    | 405    | The route does not answer the request's method.                                |
 | `accept.unsupported`    | 406    | The operation answers with none of the media types the request accepts.         |
 | `internal_server_error` | 500    | Internal server error.                                                         |
-| `temporarily_unavailable` | 503  | The server cannot serve this request for now. Please try again shortly. Answered while the database is not called after failing repeatedly, as its [condition](/deploy/monitoring/conditions#the-conditions) describes; the `Retry-After` header gives the seconds to wait before sending the request again. |
+| `temporarily_unavailable` | 503  | The server cannot serve this request for now. Please try again shortly. Answered while the database is not called after failing repeatedly, as its [condition](/deploy/run/monitoring/conditions#the-conditions) describes; the `Retry-After` header gives the seconds to wait before sending the request again. |
 
 An endpoint taking a JSON body may also answer:
 
@@ -149,9 +149,9 @@ why.
 | `jwt.invalid_signature`       | The access token is not signed with the key this server signs access tokens with.                    |
 | `jwt.expired`                 | The access token has expired.                                                                        |
 | `token.invalid_token_id`      | This server issued no such access token.                                                             |
-| `grant.revoked`               | The [grant](/concepts/grant) the access token was issued under was revoked.                         |
+| `grant.revoked`               | The [grant](/concepts/grants/grant) the access token was issued under was revoked.                         |
 | `grant.client_disabled`       | The client the grant of the access token was opened for is [no longer in the configuration](/reference/configuration/client#removing-a-client). |
-| `grant.mismatching_audience`  | The grant of the access token was opened for an audience the client has since [moved out of](/concepts/grant#a-grant-does-not-outlive-its-client). |
+| `grant.mismatching_audience`  | The grant of the access token was opened for an audience the client has since [moved out of](/concepts/grants/grant#a-grant-does-not-outlive-its-client). |
 | `grant.actor_revoked`         | The access token was obtained by token exchange, and the grant of the token presented in that exchange was revoked. |
 | `grant.actor_expired`         | The access token was obtained by token exchange, and the grant of the token presented in that exchange has expired. |
 
@@ -210,7 +210,7 @@ Endpoints for listing users and viewing their authorization status. Requires the
 
 **Authentication**: Access token with `users:read` scope
 
-**Purpose**: Retrieves a paginated list of all end-users holding the [consent](/concepts/consent#who-shares-a-consent) the requesting client acts under: the one they gave the [audience](/concepts/audience) the client belongs to, for a [first-party client](/concepts/client#first-party-and-third-party-clients), or the one they gave the client itself, for a third-party client.
+**Purpose**: Retrieves a paginated list of all end-users holding the [consent](/concepts/authorization/consent#who-shares-a-consent) the requesting client acts under: the one they gave the [audience](/concepts/clients/audience) the client belongs to, for a [first-party client](/concepts/clients/client#first-party-and-third-party-clients), or the one they gave the client itself, for a third-party client.
 
 **Query Parameters**:
 
@@ -388,13 +388,13 @@ It orders on nothing and searches nothing, so a `sort` or a `q` sent to it is re
 ### Claims
 
 Endpoints for reading and updating user claims. Calling them requires no scope: what a client may read or write is
-decided by each claim's [ACL](/concepts/claim_access), not by a scope of the endpoint. `users:claims:read` and
-`users:claims:write` matter only where a claim's [door](/concepts/claim_access#doors) asks for them, as the shipped
+decided by each claim's [ACL](/concepts/claims/access), not by a scope of the endpoint. `users:claims:read` and
+`users:claims:write` matter only where a claim's [door](/concepts/claims/access#doors) asks for them, as the shipped
 `application` [template](/reference/configuration/claim#templates-claims-id)'s doors do.
 
-Both endpoints answer `not_found` for a user who does not hold the active [consent](/concepts/consent) the client
-acts under — its [audience](/concepts/audience)'s for a
-[first-party client](/concepts/client#first-party-and-third-party-clients), its own for a third-party client — one
+Both endpoints answer `not_found` for a user who does not hold the active [consent](/concepts/authorization/consent) the client
+acts under — its [audience](/concepts/clients/audience)'s for a
+[first-party client](/concepts/clients/client#first-party-and-third-party-clients), its own for a third-party client — one
 that never consented, or whose consent was revoked, exactly as for a user that does not exist. A user who consented
 only to the audience's own applications is not found by a third-party client, and the other way round. For a user who consented, the ACL decides which of their claims the client reads and writes.
 
@@ -463,7 +463,7 @@ for its audience:
 
 **Important Notes**:
 
-- Claims scoped to a different [audience](/concepts/audience) than the requesting client are filtered out. Only
+- Claims scoped to a different [audience](/concepts/clients/audience) than the requesting client are filtered out. Only
   claims that are unscoped or scoped to the client's audience are returned.
 - Each OpenID Connect claim the shipped configuration declares requires the end-user's consent to the scope the
   specification puts it in; a claim on the shipped `application` template is returned to any client holding
@@ -473,8 +473,8 @@ for its audience:
   consented to `profile` for, or to one holding `users:claims:read`, and no configuration changes that.
 - A claim whose `readable-by-client` door is shut to the client is left out of `claims`, and the response is
   `200 OK` even when none is left. The client is not told why a claim is missing: it comes back once the end-user
-  consents to the scope its door asks for, through an [authorization](/concepts/user_authorization) that requests
-  it, or once the deployment [grants the client](/concepts/client_authorization) the client scope its door asks
+  consents to the scope its door asks for, through an [authorization](/concepts/authorization/user_authorization) that requests
+  it, or once the deployment [grants the client](/concepts/authorization/client_authorization) the client scope its door asks
   for.
 
 **Use Cases**:
@@ -563,14 +563,14 @@ claim's [ACL](/reference/configuration/claim#claims-id-acl) can be modified thro
 **Important Notes**:
 
 - Only claims whose [ACL](/reference/configuration/claim#claims-id-acl) grants write access to the client can be
-  modified. An [application claim](/concepts/claim_kinds#an-application-claim) — a value a backend answers for — on the
-  shipped `application` template is writable by a client holding `users:claims:write`. A [personal claim](/concepts/claim_kinds#a-personal-claim) is
-  writable only where it is restricted to this client's own [audience](/concepts/audience): a shared one grants no
+  modified. An [application claim](/concepts/claims/kinds#an-application-claim) — a value a backend answers for — on the
+  shipped `application` template is writable by a client holding `users:claims:write`. A [personal claim](/concepts/claims/kinds#a-personal-claim) is
+  writable only where it is restricted to this client's own [audience](/concepts/clients/audience): a shared one grants no
   client write at all, and a deployment configuring one is refused at startup.
-- An [identifier claim](/concepts/claims#identifier-claims) is refused to every client, whatever its scopes, with
+- An [identifier claim](/concepts/claims/#identifier-claims) is refused to every client, whatever its scopes, with
   `client.identifier_claim`.
 - `client.invalid_claim` is answered for a claim that is not configured, not
-  [enabled](/reference/configuration/claim#claims-id), restricted to another [audience](/concepts/audience), or whose
+  [enabled](/reference/configuration/claim#claims-id), restricted to another [audience](/concepts/clients/audience), or whose
   `writable-by-client` door is shut to the client. No scope is asked of the endpoint: a client missing
   `users:claims:write` is refused only the claims whose door asks for it.
 - The error names the first refused claim in the body, and the request is refused as a whole: no claim in the body is
@@ -620,7 +620,7 @@ claim's [ACL](/reference/configuration/claim#claims-id-acl) can be modified thro
 
 ### Multi-Factor Authentication (MFA)
 
-Endpoint for starting [multi-factor authentication](/concepts/authentication#multi-factor-authentication-mfa)
+Endpoint for starting [multi-factor authentication](/concepts/authentication/#multi-factor-authentication-mfa)
 enrollment for a signed-in end-user on demand — outside of a sign-in flow. This lets an application offer MFA
 enrollment from, for example, an account-settings or security screen. Requires the `users:mfa:write` scope.
 
@@ -633,7 +633,7 @@ enrollment from, for example, an account-settings or security screen. Requires t
 **Authentication**: Access token with `users:mfa:write` scope, **plus** the end-user's access token in the request
 body (see **Dual authentication** below)
 
-**Purpose**: Starts a standalone MFA enrollment [interactive flow](/concepts/interactive_flow) for an
+**Purpose**: Starts a standalone MFA enrollment [interactive flow](/concepts/authentication/interactive_flow) for an
 already-signed-in end-user and returns a URL to send them to. When the enrollment completes, or the end-user leaves
 it, they are [returned to a page of your application](#returning-to-the-client); when it fails, they are shown the
 flow's error page first. Unlike enrollment
@@ -702,7 +702,7 @@ than issuing a `303` redirect because the caller is a client backend holding an 
 
 **Important Notes**:
 
-- The enrollment offers TOTP alone, never a [passkey](/concepts/authentication#passkeys): the approval proves
+- The enrollment offers TOTP alone, never a [passkey](/concepts/authentication/#passkeys): the approval proves
   nothing about who is at the browser, and a passkey would hand them a way to sign in. Your application cannot offer
   one at all: a passkey is registered only in the flow where an account enrolls its first second factor. A user who
   already holds TOTP adds another authenticator app beside the first, and a code from either then passes. The check happens up front: if
@@ -711,7 +711,7 @@ than issuing a `303` redirect because the caller is a client backend holding an 
   error before any enrollment session is created, whatever `mfa.passkey.enabled` says.
 - The flow opens with a [confirmation](/reference/api/flow#_8-confirm-endpoint), where the end-user approves the
   enrollment, then reuses the TOTP enrollment step of the sign-in flow. See
-  [How an Interactive Flow Works](/concepts/interactive_flow).
+  [How an Interactive Flow Works](/concepts/authentication/interactive_flow).
 - Its pages are those of the flow the [`default` client template](/reference/configuration/client#templates-clients-id)
   names as its `authorization-flow`, or the server's own pages when it names none. Your client's own
   `authorization-flow` is not used.
@@ -739,7 +739,7 @@ screen. Requires the `users:providers:write` scope.
 **Authentication**: Access token with `users:providers:write` scope, **plus** the end-user's access token in the
 request body (see **Dual authentication** below)
 
-**Purpose**: Starts a standalone provider-link [interactive flow](/concepts/interactive_flow) for an
+**Purpose**: Starts a standalone provider-link [interactive flow](/concepts/authentication/interactive_flow) for an
 already-signed-in end-user and returns a URL to send them to. In the flow the end-user is asked to **confirm** the
 action and to **re-authenticate**, then to authorize the target provider; the resolved provider identity is attached to
 their existing account. When the link completes, or the end-user leaves it, they are
@@ -826,7 +826,7 @@ than issuing a `303` redirect because the caller is a client backend holding an 
   hard-fails and the link cannot be completed. Otherwise, if that identity is already linked to *this* account, the
   operation is idempotent.
 - The link is committed only after the end-user authorizes the target provider at the end of the flow. See
-  [How an Interactive Flow Works](/concepts/interactive_flow).
+  [How an Interactive Flow Works](/concepts/authentication/interactive_flow).
 
 **Use Cases**:
 
@@ -888,8 +888,8 @@ account now holds through this API: a provider link shows in the `providers` of 
 
 ### Invitation Management
 
-Endpoints for creating, viewing, and revoking [invitations](/concepts/invitation). Invitations allow
-invitation-only registration for [audiences](/concepts/audience) where open sign-up is disabled.
+Endpoints for creating, viewing, and revoking [invitations](/concepts/accounts/invitation). Invitations allow
+invitation-only registration for [audiences](/concepts/clients/audience) where open sign-up is disabled.
 Requires `invitations:read` for read operations and `invitations:write` for creation and revocation.
 
 A client can only see and manage invitations it created. The [Admin API](/reference/api/admin#invitation-management)
@@ -903,7 +903,7 @@ can manage all invitations regardless of creator.
 
 **Authentication**: Access token with `invitations:write` scope
 
-**Purpose**: Creates a single-use invitation for the client's [audience](/concepts/audience). The audience is
+**Purpose**: Creates a single-use invitation for the client's [audience](/concepts/clients/audience). The audience is
 always the requesting client's own, so this API neither accepts nor publishes an audience field anywhere. The
 invitation token is returned only in this response — it cannot be retrieved later.
 
@@ -926,16 +926,16 @@ invitation token is returned only in this response — it cannot be retrieved la
   A value carrying a zone or an offset (`...Z`, `...+02:00`) is **refused, not converted**, and a value that is not
   in the future is refused too. Defaults to `now + default-expiration`. Capped at `now + max-expiration`. See
   [advanced configuration](/reference/configuration/advanced#advanced-invitation) for these values.
-- `claims` (optional): [Claim](/concepts/claims) values to pre-set on the user's account upon registration. An
-  [identifier claim](/concepts/claims#identifier-claims) such as `email` can be pre-assigned whatever its
+- `claims` (optional): [Claim](/concepts/claims/) values to pre-set on the user's account upon registration. An
+  [identifier claim](/concepts/claims/#identifier-claims) such as `email` can be pre-assigned whatever its
   [ACL](/reference/configuration/claim#claims-id-acl). Every other claim's
   [`writable-by-client`](/reference/configuration/claim#claims-id-acl) door must open with no consent behind it: the
   account does not exist yet, so nobody has consented to anything, and a door opened only by `SCOPE_IS_CONSENTED`
   refuses the claim. A claim `locked_claims` does not name is
-  [proposed or written](/concepts/invitation#proposing-a-pre-assigned-value): an identifier claim is proposed on
+  [proposed or written](/concepts/accounts/invitation#proposing-a-pre-assigned-value): an identifier claim is proposed on
   the sign-up step, and the account holds what the person submits.
 - `locked_claims` (optional): Identifiers of the claims of `claims` to
-  [lock](/concepts/invitation#locking-a-pre-assigned-value): the person redeeming the invitation is shown the value
+  [lock](/concepts/accounts/invitation#locking-a-pre-assigned-value): the person redeeming the invitation is shown the value
   of each and cannot sign up with another — a locked identifier claim on the sign-up step, any other locked claim
   on the claims step where that step asks for it. Each must be a key of `claims` holding a value that is not blank.
   A claim named twice is locked once. When absent, the invitation locks none.

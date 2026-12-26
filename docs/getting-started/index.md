@@ -23,7 +23,7 @@ its APIs. Someone else deploys the server and sets its configuration.
 
 ## Both
 
-- [Concepts](/concepts/) explains what SympAuthy does: [clients](/concepts/client), [scopes](/concepts/scope),
-  [consent](/concepts/consent), [claims](/concepts/claims), [tokens](/concepts/tokens) and the rest.
+- [Concepts](/concepts/) explains what SympAuthy does: [clients](/concepts/clients/client), [scopes](/concepts/authorization/scope),
+  [consent](/concepts/authorization/consent), [claims](/concepts/claims/), [tokens](/concepts/grants/tokens) and the rest.
 - [Reference](/reference/) holds what you look up: every configuration key, the APIs, and what SympAuthy implements
   of OAuth 2.1 and OpenID Connect.

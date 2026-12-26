@@ -58,52 +58,52 @@ export default defineConfig({
               text: 'Clients &amp; Audiences',
               collapsed: false,
               items: [
-                { text: 'Audience', link: '/concepts/audience' },
-                { text: 'Client', link: '/concepts/client' },
+                { text: 'Audience', link: '/concepts/clients/audience' },
+                { text: 'Client', link: '/concepts/clients/client' },
               ]
             },
             {
               text: 'Authentication',
               collapsed: false,
               items: [
-                { text: 'Authentication', link: '/concepts/authentication' },
-                { text: 'Interactive Flow', link: '/concepts/interactive_flow' },
+                { text: 'Authentication', link: '/concepts/authentication/' },
+                { text: 'Interactive Flow', link: '/concepts/authentication/interactive_flow' },
               ]
             },
             {
               text: 'User Accounts',
               collapsed: false,
               items: [
-                { text: 'Invitation', link: '/concepts/invitation' },
-                { text: 'End-User Management', link: '/concepts/end-user_management' },
+                { text: 'Invitation', link: '/concepts/accounts/invitation' },
+                { text: 'End-User Management', link: '/concepts/accounts/end-user_management' },
               ]
             },
             {
               text: 'Authorization',
               collapsed: false,
               items: [
-                { text: 'Scopes', link: '/concepts/scope' },
-                { text: 'Consent', link: '/concepts/consent' },
-                { text: 'User Authorization', link: '/concepts/user_authorization' },
-                { text: 'Client Authorization', link: '/concepts/client_authorization' },
-                { text: 'Delegation', link: '/concepts/delegation' },
+                { text: 'Scopes', link: '/concepts/authorization/scope' },
+                { text: 'Consent', link: '/concepts/authorization/consent' },
+                { text: 'User Authorization', link: '/concepts/authorization/user_authorization' },
+                { text: 'Client Authorization', link: '/concepts/authorization/client_authorization' },
+                { text: 'Delegation', link: '/concepts/authorization/delegation' },
               ]
             },
             {
               text: 'Claims',
               collapsed: false,
               items: [
-                { text: 'Overview', link: '/concepts/claims' },
-                { text: 'Kinds of claims', link: '/concepts/claim_kinds' },
-                { text: 'Access Control', link: '/concepts/claim_access' },
+                { text: 'Overview', link: '/concepts/claims/' },
+                { text: 'Kinds of claims', link: '/concepts/claims/kinds' },
+                { text: 'Access Control', link: '/concepts/claims/access' },
               ]
             },
             {
               text: 'Grants &amp; Tokens',
               collapsed: false,
               items: [
-                { text: 'Grant', link: '/concepts/grant' },
-                { text: 'Tokens', link: '/concepts/tokens' },
+                { text: 'Grant', link: '/concepts/grants/grant' },
+                { text: 'Tokens', link: '/concepts/grants/tokens' },
               ]
             },
             { text: 'Branding', link: '/concepts/branding' },
@@ -115,15 +115,20 @@ export default defineConfig({
           text: 'Deploy &amp; Operate',
           items: [
             { text: 'Overview', link: '/deploy/' },
+          ]
+        },
+        {
+          text: 'Run',
+          items: [
             {
               text: 'Monitoring',
-              link: '/deploy/monitoring/',
+              link: '/deploy/run/monitoring/',
               collapsed: false,
               items: [
-                { text: 'Logs', link: '/deploy/monitoring/logs' },
-                { text: 'Conditions', link: '/deploy/monitoring/conditions' },
-                { text: 'Metrics', link: '/deploy/monitoring/metrics' },
-                { text: 'Traces', link: '/deploy/monitoring/traces' },
+                { text: 'Logs', link: '/deploy/run/monitoring/logs' },
+                { text: 'Conditions', link: '/deploy/run/monitoring/conditions' },
+                { text: 'Metrics', link: '/deploy/run/monitoring/metrics' },
+                { text: 'Traces', link: '/deploy/run/monitoring/traces' },
               ]
             },
           ]
@@ -134,27 +139,32 @@ export default defineConfig({
           text: 'Integrate',
           items: [
             { text: 'Overview', link: '/integrate/' },
-            { text: 'Authorization Webhook', link: '/integrate/authorization_webhook' },
+          ]
+        },
+        {
+          text: 'Beyond sign-in',
+          items: [
+            { text: 'Authorization Webhook', link: '/integrate/beyond_sign_in/authorization_webhook' },
           ]
         },
         {
           text: 'Test',
           items: [
-            { text: 'Testcontainers', link: '/integrate/testcontainers/' },
-            { text: 'Getting started', link: '/integrate/testcontainers/getting_started' },
-            { text: 'Configuration', link: '/integrate/testcontainers/configuration' },
+            { text: 'Testcontainers', link: '/integrate/test/testcontainers/' },
+            { text: 'Getting started', link: '/integrate/test/testcontainers/getting_started' },
+            { text: 'Configuration', link: '/integrate/test/testcontainers/configuration' },
             {
               text: 'Interactive Flow',
-              link: '/integrate/testcontainers/interactive_flow',
+              link: '/integrate/test/testcontainers/interactive_flow',
               collapsed: false,
               items: [
-                { text: 'Server-initiated Flows', link: '/integrate/testcontainers/server_initiated_flows' },
+                { text: 'Server-initiated Flows', link: '/integrate/test/testcontainers/server_initiated_flows' },
               ]
             },
-            { text: 'Clients', link: '/integrate/testcontainers/clients' },
-            { text: 'Multi-factor Authentication', link: '/integrate/testcontainers/mfa' },
-            { text: 'Invitation', link: '/integrate/testcontainers/invitation' },
-            { text: 'Admin API', link: '/integrate/testcontainers/admin' },
+            { text: 'Clients', link: '/integrate/test/testcontainers/clients' },
+            { text: 'Multi-factor Authentication', link: '/integrate/test/testcontainers/mfa' },
+            { text: 'Invitation', link: '/integrate/test/testcontainers/invitation' },
+            { text: 'Admin API', link: '/integrate/test/testcontainers/admin' },
           ]
         }
       ],

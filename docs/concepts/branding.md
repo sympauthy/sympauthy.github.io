@@ -30,7 +30,7 @@ promises such as the size of a touch target. So do the status colours, because r
 The sign-in pages keep their "Powered by SympAuthy" footer.
 
 There is no custom CSS, and no separate brand per application. A deployment that needs more can
-[replace the sign-in pages](/concepts/interactive_flow#what-is-an-interactive-flow) with its own, which can still
+[replace the sign-in pages](/concepts/authentication/interactive_flow#what-is-an-interactive-flow) with its own, which can still
 [use the brand](/reference/branding_assets#in-a-custom-ui).
 
 ### The name
@@ -64,7 +64,7 @@ main button, the links and the focus ring together.
 | Roles                                    | What they colour                                        |
 |------------------------------------------|---------------------------------------------------------|
 | `primary`, `primary-hover`, `on-primary` | the main button, links and the focus ring               |
-| `primary-subtle`, `on-primary-subtle`    | tinted boxes, such as a [consent](/concepts/consent) summary or a selection |
+| `primary-subtle`, `on-primary-subtle`    | tinted boxes, such as a [consent](/concepts/authorization/consent) summary or a selection |
 | `ground`, `surface`                      | the page behind the cards, and the cards themselves     |
 | `ink-50` to `ink-900`                    | the greys: borders, labels and text                     |
 | `accent`, `nav-*`                        | the admin's sidebar                                     |
@@ -109,8 +109,8 @@ A deployment setting only `logo` keeps SympAuthy's icon in the browser tab, so s
 
 | What went wrong                                                                               | What the server does                                                                                                                     | What people see                                                     |
 |-----------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------|
-| A file that is missing, unreadable, over 1 MiB or neither an SVG nor a PNG                    | reports a configuration error naming the key, and takes [readiness](/deploy/monitoring/conditions#on-health) down | SympAuthy's whole brand |
-| A URL whose host does not answer: a connection failure, a timeout, a `408`, a `429` or a `5xx` | reports a degraded [condition](/deploy/monitoring/conditions), stays ready, and tries again every 30 seconds                          | the image answered when it is [not configured](#images), then the deployment's once the host answers |
+| A file that is missing, unreadable, over 1 MiB or neither an SVG nor a PNG                    | reports a configuration error naming the key, and takes [readiness](/deploy/run/monitoring/conditions#on-health) down | SympAuthy's whole brand |
+| A URL whose host does not answer: a connection failure, a timeout, a `408`, a `429` or a `5xx` | reports a degraded [condition](/deploy/run/monitoring/conditions), stays ready, and tries again every 30 seconds                          | the image answered when it is [not configured](#images), then the deployment's once the host answers |
 | A URL answering anything else that is not a usable image, any other `4xx` included            | writes one ERROR line and does not try again                                                                                             | the image answered when it is [not configured](#images), until a restart |
 
 **Any error in the `ui` configuration**, such as a badly formatted colour or a wrong file, has the same effect as the

@@ -1,7 +1,7 @@
 # Receiver
 
-This section declares the [receivers](/concepts/client#receivers): the servers SympAuthy calls about a client — the
-client's own backend, or a [risk platform](/concepts/client#risk-platforms) watching its users. A receiver is declared once and referenced by id from the
+This section declares the [receivers](/concepts/clients/client#receivers): the servers SympAuthy calls about a client — the
+client's own backend, or a [risk platform](/concepts/clients/client#risk-platforms) watching its users. A receiver is declared once and referenced by id from the
 [`receivers`](/reference/configuration/client#clients-id) of every client whose callbacks it receives, directly or
 through the client's template. A receiver that no client references is refused at startup.
 
@@ -9,9 +9,9 @@ through the client's template. A receiver that no client references is refused a
 
 | Key             | Type            | Description                                                                                                                                                                                                                                                                                                              | Required<br>Default |
 |-----------------|-----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
-| ```<id>```                 | string          | Unique identifier of the receiver, referenced from a client's `receivers`. [`/health`](/deploy/monitoring/conditions#on-health), which anybody may read, lists a receiver by it while the receiver is failing. Refused at startup when it is `impact`, a key `/health` publishes beside the receivers it lists.                                                                                                                                                  | **YES**             |
+| ```<id>```                 | string          | Unique identifier of the receiver, referenced from a client's `receivers`. [`/health`](/deploy/run/monitoring/conditions#on-health), which anybody may read, lists a receiver by it while the receiver is failing. Refused at startup when it is `impact`, a key `/health` publishes beside the receivers it lists.                                                                                                                                                  | **YES**             |
 | ```backchannel-logout```   | object          | Where the `backchannel-logout` callback is posted. See [`receivers.<id>.backchannel-logout`](#receivers-id-backchannel-logout). Required while `callbacks` lists `backchannel-logout`, and refused otherwise.                                                                                                                              | Conditional         |
-| ```callbacks```            | array of string | The callbacks this receiver receives, for every client referencing it. Supported values: `authorization`, the [authorization webhook](/integrate/authorization_webhook); `backchannel-logout`, the [logout token](/reference/security#backchannel-logout) posted when a grant of the client is revoked; and `shared-signals`, the [Shared Signals events](/reference/security#shared-signals) pushed to the client's risk platform. At least one, each listed once.     | **YES**             |
+| ```callbacks```            | array of string | The callbacks this receiver receives, for every client referencing it. Supported values: `authorization`, the [authorization webhook](/integrate/beyond_sign_in/authorization_webhook); `backchannel-logout`, the [logout token](/reference/security#backchannel-logout) posted when a grant of the client is revoked; and `shared-signals`, the [Shared Signals events](/reference/security#shared-signals) pushed to the client's risk platform. At least one, each listed once.     | **YES**             |
 | ```secret```               | string          | Key the body of each `authorization` callback is signed with, using HMAC-SHA256; the signature is sent in the `X-SympAuthy-Signature` header. Every client referencing the receiver shares it. Use a random string of at least 32 characters. Required while `callbacks` lists `authorization`, and refused otherwise.                       | Conditional         |
 | ```shared-signals```       | object          | Where the `shared-signals` callback is pushed, and which events. See [`receivers.<id>.shared-signals`](#receivers-id-shared-signals). Required while `callbacks` lists `shared-signals`, and refused otherwise. Declaring the callback requires [`auth.issuer`](/reference/configuration/authorization#auth) to be an `https` URL naming a host with no path, query or fragment, a lone trailing `/` aside, and [`urls.root`](/reference/configuration/#urls) to be `https`: the configuration is refused at startup otherwise. | Conditional         |
 | ```url```                  | string          | The URL the `authorization` callback is POSTed to. Must be an absolute `http` or `https` URL naming a host. Accepts `${urls.root}`, the root URL of the authorization server, but no `${client.uris.<key>}`: a receiver belongs to no single client. Required while `callbacks` lists `authorization`, and refused otherwise.                                                        | Conditional         |
@@ -65,7 +65,7 @@ receivers:
       - backchannel-logout
 ```
 
-Every callback of one receiver shares its [condition](/deploy/monitoring/conditions) and its
+Every callback of one receiver shares its [condition](/deploy/run/monitoring/conditions) and its
 [circuit breaker](/reference/configuration/advanced#advanced-circuit-breakers), so a logout or risk platform endpoint
 that keeps failing also stops the authorization webhook calls. Declaring the logout endpoint as a receiver of its own keeps them apart:
 

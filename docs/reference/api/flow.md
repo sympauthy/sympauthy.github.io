@@ -115,7 +115,7 @@ The endpoints served beside a step:
 | [Sign-in](#_1-sign-in-endpoint)                          | [Sign-up](#_2-sign-up-endpoint); [Request a Code](#request-a-code); a provider's [authorize endpoint](#authorize-endpoint)                          |
 | [Re-authentication](#re-authentication)                  | A provider's authorize endpoint                                                                                                                    |
 | [Sign-up](#_2-sign-up-endpoint)                          | Sign-in, where the flow declares no [`sign-up`](/reference/configuration/authorization#flows-id) page; Request a Code; a provider's authorize endpoint |
-| [Enter the Code](#enter-the-code) of a password reset    | Sign-in, except under an [invitation](/concepts/invitation) whose flow declares a `sign-up` page; sign-up; Request a Code; a provider's authorize endpoint |
+| [Enter the Code](#enter-the-code) of a password reset    | Sign-in, except under an [invitation](/concepts/accounts/invitation) whose flow declares a `sign-up` page; sign-up; Request a Code; a provider's authorize endpoint |
 | The [MFA enrollment selection](#mfa-enrollment-selection) | The enrollment of each method it may offer: [TOTP Enrollment](#totp-enrollment), [Passkey Enrollment](#passkey-enrollment); [MFA Skip](#mfa-skip) |
 | The [MFA challenge selection](#mfa-challenge-selection)  | The challenge of each method it may offer: [TOTP Challenge](#totp-challenge), [Passkey Challenge](#passkey-challenge)                              |
 | [Claims validation](#_6-claims-validation-endpoints)     | The [claims endpoint](#_5-claims-endpoint)                                                                                                         |
@@ -125,7 +125,7 @@ the enrollment selection, it is also served only until it is enrolled in the ses
 an enrollment a client or an administrator started.
 Every other step serves its own endpoint only, so a page left behind once its step is completed is sent on too.
 
-An endpoint's own refusals still apply on its step: a sign-up the client's [audience](/concepts/audience) does not
+An endpoint's own refusals still apply on its step: a sign-up the client's [audience](/concepts/clients/audience) does not
 allow, a reset the flow does not offer. A `media` the [claims validation endpoints](#_6-claims-validation-endpoints) do
 not know is refused on any step. A session that has ended is answered as the endpoint describes, not sent to a step: a
 redirect, or a **400** `ctrl.flow.not_ongoing` from the resends and the `GET`s of the MFA enrollment and challenge
@@ -182,7 +182,7 @@ step. A page reads it once, before drawing any step, from `GET /api/v1/flow/cont
   `ui_locales` the [authorization request](/reference/oauth2_compatibility#features) sent, as the client wrote them
   and in its order. Absent when it sent none, and on a session no authorization request started, such as a provider
   link — see [Choosing the Language](#choosing-the-language)
-- `passkey`: Whether the browser can use a [passkey](/concepts/authentication#passkeys), as the page last said it —
+- `passkey`: Whether the browser can use a [passkey](/concepts/authentication/#passkeys), as the page last said it —
   see below. Absent when no page said it, which is taken as a browser that can
 
 The context answers whatever the session has become — running, completed, cancelled, expired or failed — so the
@@ -241,7 +241,7 @@ other field, it is also absent beside a `redirect_url`.
 
 #### Going Back
 
-A step whose page may lead [back to the step before](/concepts/interactive_flow#going-back-to-the-step-before) carries
+A step whose page may lead [back to the step before](/concepts/authentication/interactive_flow#going-back-to-the-step-before) carries
 a `back_url`, for a "Back" button:
 
 ```json
@@ -261,7 +261,7 @@ beside a `redirect_url`.
 
 #### Password Rules
 
-The steps where the end-user [chooses a password](/concepts/authentication#choosing-a-password) — the
+The steps where the end-user [chooses a password](/concepts/authentication/#choosing-a-password) — the
 [sign-up](#_2-sign-up-endpoint) and [the new password of a reset](#choose-the-new-password) — carry the rules it is
 held to, so the page can show them and check a password before it is sent. Sign-up carries them as
 `password.password_rules`, and the reset's new-password step as `password_rules` at the top level:
@@ -311,7 +311,7 @@ Every step asking the end-user for a claim — the identifier claims of [sign-in
 - `type`: What the value is, which decides the input: `boolean`, `date`, `email`, `locale`, `number`, `phone_number`,
   `string` or `timezone`. A `timezone` or a `locale` is picked from a list — see
   [Picking a Time Zone or a Language](#picking-a-time-zone-or-a-language)
-- `group`: The [group](/concepts/claims#claim-groups) to show the claim under: one of the standard groups
+- `group`: The [group](/concepts/claims/#claim-groups) to show the claim under: one of the standard groups
   `identity`, `about`, `contact`, `links`, `address` and `locale`, which the page names and orders itself, or a group
   the deployment declares. Absent when the claim belongs to none
 - `group_name`: The name to show for a group the deployment declares, in the language the request asks for, or the
@@ -323,7 +323,7 @@ step.
 
 #### Invitation Token
 
-When [invitation](/concepts/invitation)-based registration is enabled, the OAuth 2 authorize endpoint
+When [invitation](/concepts/accounts/invitation)-based registration is enabled, the OAuth 2 authorize endpoint
 (`GET /api/v1/flow/authorize`) accepts an optional `invitation_token` query parameter. When present, SympAuthy
 validates the token (exists, not expired, not revoked, not used, client belongs to the invitation's audience) and
 binds the invitation to the flow state. If validation fails, an OAuth error response (`invalid_request`) is
@@ -388,7 +388,7 @@ specific to the client that initiated the authorize flow and to the current inte
 **Properties**:
 
 - `password`: Password sign-in configuration, absent when password sign-in is disabled. It carries no
-  `password_rules`: a password is held to them only where it is [chosen](/concepts/authentication#choosing-a-password),
+  `password_rules`: a password is held to them only where it is [chosen](/concepts/authentication/#choosing-a-password),
   so do not check a sign-in password against them
     - `identifier_claims`: Claims accepted as the login identifier (typically `email`). Each entry describes one claim
       as [Describing a Claim](#describing-a-claim) says, and adds:
@@ -405,7 +405,7 @@ specific to the client that initiated the authorize flow and to the current inte
   of an account holding none
 - `sign_up_redirect_url`: Link to the sign-up step, used to render the "Create an account" link. Present only when
   all of these hold, and absent otherwise:
-    - the client's [audience](/concepts/audience) lets the end-user sign up: its
+    - the client's [audience](/concepts/clients/audience) lets the end-user sign up: its
       [`sign-up-enabled`](/reference/configuration/audience#audiences-id), or its `invitation-enabled` when an
       invitation started the flow;
     - the flow declares a [`sign-up`](/reference/configuration/authorization#flows-id) page;
@@ -422,7 +422,7 @@ specific to the client that initiated the authorize flow and to the current inte
 - `cancel_url`: The link leaving the flow — see [Leaving the Flow](#leaving-the-flow)
 - `back_url`: The way back to the step before — see [Going Back](#going-back)
 - `redirect_url`: Set when the session [stands on a step](#the-step-the-session-stands-on) the sign-in is not served
-  on — e.g. the sign-up of an [invitation](/concepts/invitation) flow, or a step after the end-user signed in. When
+  on — e.g. the sign-up of an [invitation](/concepts/accounts/invitation) flow, or a step after the end-user signed in. When
   set, every other field is absent; follow it instead of rendering the form. A [re-authentication](#re-authentication)
   stands on this step although the session may already hold an account: the config is returned and the form must be
   rendered
@@ -468,7 +468,7 @@ not checked: it is neither refused nor counted as a sign-in attempt, and the ans
 
 **Method**: POST, with the `Authorization: State <jwt>` header
 
-Signs the end-user in with the [passkey](/concepts/authentication#passkeys) the browser answered the sign-in's
+Signs the end-user in with the [passkey](/concepts/authentication/#passkeys) the browser answered the sign-in's
 `passkey` options with. Hand those options to `PublicKeyCredential.parseRequestOptionsFromJSON`, pass the result to
 `navigator.credentials.get`, and post what the credential's `toJSON()` returns, untouched. The server asks for neither
 way of calling it: from a "Sign in with a passkey" button, or with `mediation: "conditional"` and
@@ -533,7 +533,7 @@ makes the end-user prove they own one account the flow names before a provider i
   is already signed in to the account.
 - **A provider sign-in that found an existing account**, where
   [`auth.user-merging-enabled`](/reference/configuration/authorization#auth) is `true` and the identity the provider
-  returned carries the values that account holds for every [identifier claim](/concepts/claims#identifier-claims).
+  returned carries the values that account holds for every [identifier claim](/concepts/claims/#identifier-claims).
   The provider's [callback](#callback-endpoint) redirects here instead of signing anyone in or up, and nobody is
   signed in until the account is proven. There is no confirm step: signing in is the approval, and `cancel_url` the refusal.
   [`back_url`](#going-back) takes the link out and returns the end-user to the sign-in, to sign in another way.
@@ -584,7 +584,7 @@ Returns the configuration needed to render the sign-up screen — the password r
 collect, the third-party providers to sign up with, and the cross-links to sign-in and to the password reset — **or** a
 `redirect_url` when the user does not belong on the sign-up step.
 
-**Response Format**, in a flow started with an [invitation](/concepts/invitation) that locks `email` — which is
+**Response Format**, in a flow started with an [invitation](/concepts/accounts/invitation) that locks `email` — which is
 why it carries no `sign_in_redirect_url` — on a deployment with no provider configured and no mail, which is why it
 carries neither `providers` nor `reset_password_redirect_url`:
 
@@ -618,11 +618,11 @@ carries neither `providers` nor `reset_password_redirect_url`:
 - `password`: Password sign-up configuration, absent when password sign-up is disabled
     - `identifier_claims`: Claims that uniquely identify the account and are collected on the sign-up form. Each entry
       describes one claim as [Describing a Claim](#describing-a-claim) says, and adds:
-        - `locked`: Whether the [invitation](/concepts/invitation#locking-a-pre-assigned-value) the flow was started
+        - `locked`: Whether the [invitation](/concepts/accounts/invitation#locking-a-pre-assigned-value) the flow was started
           with locks this claim. Draw a locked claim filled in with `value` and not editable
         - `value`: The value the invitation locks the claim to, which the account will hold. Present only where
           `locked` is `true`
-        - `suggested_value`: The value the [invitation](/concepts/invitation#proposing-a-pre-assigned-value) the
+        - `suggested_value`: The value the [invitation](/concepts/accounts/invitation#proposing-a-pre-assigned-value) the
           flow was started with proposes, to offer as a default the end-user may change. The account holds what the
           end-user submits, not this value. Absent when the invitation proposes none, and when `locked` is `true`
     - `password_rules`: The rules the chosen password is held to — see [Password Rules](#password-rules)
@@ -635,13 +635,13 @@ carries neither `providers` nor `reset_password_redirect_url`:
 - `reset_password_redirect_url`: Link to the flow's [`reset-password`](/reference/configuration/authorization#flows-id)
   page, for a user who already holds an account — see [Password Reset Endpoints](#_10-password-reset-endpoints). Absent
   when the flow names no reset pages, when mail is not enabled, and when password sign-in is disabled. Present during
-  an [invitation](/concepts/invitation) flow too: a user who resets their password there is signed in to the account
+  an [invitation](/concepts/accounts/invitation) flow too: a user who resets their password there is signed in to the account
   they already hold, and the invitation is consumed by that account when the authorization completes
 - `sign_in_redirect_url`: Link to the sign-in step, used to render the "Already have an account?" link. Present only
-  when sign-in is allowed, and therefore **absent during an [invitation](/concepts/invitation) flow** (invitations do
+  when sign-in is allowed, and therefore **absent during an [invitation](/concepts/accounts/invitation) flow** (invitations do
   not allow signing into an existing account)
 - `cancel_url`: The link leaving the flow — see [Leaving the Flow](#leaving-the-flow)
-- `redirect_url`: Set when the client's [audience](/concepts/audience) does not allow signing up, or the session
+- `redirect_url`: Set when the client's [audience](/concepts/clients/audience) does not allow signing up, or the session
   [stands on a step](#the-step-the-session-stands-on) the sign-up is not served on, such as a step after the end-user
   signed in. It leads to the step the session stands on. When set, every other field is absent
 
@@ -677,7 +677,7 @@ on the step. A request refused for several reasons is answered with the first of
 | Code                                     | Refused because                                                                                   |
 |------------------------------------------|---------------------------------------------------------------------------------------------------|
 | `flow.claims.invalid`                    | one or more claim values are refused; `properties` holds one entry per refused claim              |
-| `flow.sign_up.disabled`                  | the client's [audience](/concepts/audience) allows neither signing up nor invitations           |
+| `flow.sign_up.disabled`                  | the client's [audience](/concepts/clients/audience) allows neither signing up nor invitations           |
 | `flow.sign_up.invitation_required`       | the client's audience allows signing up only with an invitation, and none is bound to the flow    |
 | `flow.password.sign_up.missing_claim`    | an identifier claim has no value                                                                  |
 | `flow.password.sign_up.missing_password` | `password` is absent, empty or made only of whitespace                                            |
@@ -715,20 +715,20 @@ invitation itself stays pending, and reusing it fails the same way, so whoever c
 
 1. Validates the identifier claims and the password, in the order above
 2. Creates the user account (saving only the identifier claims)
-3. If an [invitation](/concepts/invitation) is bound to the flow state, the values it pre-assigns are written to
-   the new account, except the ones it [proposes](/concepts/invitation#proposing-a-pre-assigned-value): an
+3. If an [invitation](/concepts/accounts/invitation) is bound to the flow state, the values it pre-assigns are written to
+   the new account, except the ones it [proposes](/concepts/accounts/invitation#proposing-a-pre-assigned-value): an
    identifier claim's, which the `GET` suggested, and those the [claims step](#_5-claims-endpoint) suggests instead;
    the invitation is marked as used once the flow completes
 4. Returns redirect to the next step (typically claims collection or validation)
 
 **Invitation behavior**:
 
-- When `sign-up-enabled: false` and `invitation-enabled: true` on the [audience](/concepts/audience): sign-up
+- When `sign-up-enabled: false` and `invitation-enabled: true` on the [audience](/concepts/clients/audience): sign-up
   requires a bound invitation (from the `invitation_token` on the authorize endpoint). Returns a recoverable **400**
   `flow.sign_up.invitation_required` if no invitation is bound.
 - When `sign-up-enabled: true` and `invitation-enabled: true`: sign-up works normally. If an invitation is bound,
   its pre-assigned claims are written or proposed, as above.
-- An identifier claim the invitation [locks](/concepts/invitation#locking-a-pre-assigned-value) is answered
+- An identifier claim the invitation [locks](/concepts/accounts/invitation#locking-a-pre-assigned-value) is answered
   `locked` with its `value`, and the account is created holding that value, as described above. Any other claim it
   locks appears on the [claims step](#_5-claims-endpoint), where that step asks for it.
 - An identifier claim the invitation pre-assigns without locking it is answered `locked: false` with its
@@ -799,13 +799,13 @@ Once the end-user has proved the account, they are sent through this provider ag
 linked to the account. Only what the provider asserts matches the identity to an existing account; a value an
 invitation locks never does.
 
-A sign-up through a provider under an invitation that [locks](/concepts/invitation#locking-a-pre-assigned-value) an
+A sign-up through a provider under an invitation that [locks](/concepts/accounts/invitation#locking-a-pre-assigned-value) an
 identifier claim creates the account holding the invitation's value for it, whatever the provider asserts — another
 value, one the claim refuses, or none. Where another account holds the locked value, the session fails with
 `user.create_with_provider.existing_user` and the end-user reaches the [error page](#_9-error-endpoint), to recover as
 from [`flow.sign_up.locked_claim_taken`](#post-request-1).
 
-Under an invitation that [proposes](/concepts/invitation#proposing-a-pre-assigned-value) an identifier claim rather
+Under an invitation that [proposes](/concepts/accounts/invitation#proposing-a-pre-assigned-value) an identifier claim rather
 than locking it, the account holds the value the provider asserts, and a provider asserting none, or one the claim
 refuses, fails the sign-up as it would with no invitation.
 
@@ -1068,7 +1068,7 @@ attempt: the answer is the `redirect_url` of the step the session stands on.
 
 **Authentication**: GET requires `?state=` query parameter; POST requires `Authorization: State <jwt>` header
 
-**Purpose**: Registers a [passkey](/concepts/authentication#passkeys) as the end-user's second factor. The browser
+**Purpose**: Registers a [passkey](/concepts/authentication/#passkeys) as the end-user's second factor. The browser
 creates it on their device, and the end-user unlocks it to confirm.
 
 ##### GET Request
@@ -1231,7 +1231,7 @@ the `GET` answers only `redirect_url`, and the `POST` saves nothing and answers 
 #### GET Request
 
 Returns all collectable claims with their metadata, any already-collected values, and suggested values from external
-providers or from the [invitation](/concepts/invitation) the flow was started with. Only claims within the user's
+providers or from the [invitation](/concepts/accounts/invitation) the flow was started with. Only claims within the user's
 consented scopes are returned; identifier claims (used for sign-in/sign-up) are excluded.
 
 This single endpoint provides everything needed to build the claims collection form — the claim metadata is included in
@@ -1295,10 +1295,10 @@ When no claims need collection (auto-skip):
   claim, the value the invitation locks it to
 - `suggested_value`: Value to offer as a default the end-user may change: the one a third-party provider linked to the
   account asserts, the most recently refreshed provider winning, or else the one the
-  [invitation](/concepts/invitation#proposing-a-pre-assigned-value) the flow was started with proposes. The account
+  [invitation](/concepts/accounts/invitation#proposing-a-pre-assigned-value) the flow was started with proposes. The account
   holds no proposed value until the end-user submits the step. Absent when neither suggests one, and when the claim is
   `locked`
-- `locked`: Whether the [invitation](/concepts/invitation#locking-a-pre-assigned-value) the flow was started with
+- `locked`: Whether the [invitation](/concepts/accounts/invitation#locking-a-pre-assigned-value) the flow was started with
   locks this claim. Draw a locked claim filled in with `value` and not editable. A claim can be locked here only for
   the account this flow's invitation signed up; an account the end-user signed in to has none locked
 
@@ -1778,7 +1778,7 @@ when the flow fails or expires and when an authorization request is refused; the
 **Authentication**: GET requires `?state=` query parameter; POST requires `Authorization: State <jwt>` header
 
 **Purpose**: Lets an end-user who forgot their password
-[reset it](/concepts/authentication#resetting-a-forgotten-password) from the sign-in step, then carry on signed in.
+[reset it](/concepts/authentication/#resetting-a-forgotten-password) from the sign-in step, then carry on signed in.
 The sign-in step links to the first page through `reset_password_redirect_url`; from there the end-user goes through
 the flow's three [reset pages](/reference/configuration/authorization#flows-id) in order — the identifier, the code,
 the new password — and the last `redirect_url` leads on as after a password sign-in: to the
@@ -1941,7 +1941,7 @@ they opened are revoked, only once the whole flow completes.
 
 **Authentication**: Requires `Authorization: State <jwt>` header
 
-**Purpose**: Takes the end-user [back to the step before](/concepts/interactive_flow#going-back-to-the-step-before)
+**Purpose**: Takes the end-user [back to the step before](/concepts/authentication/interactive_flow#going-back-to-the-step-before)
 the one they are on. The UI does not build this URL: it sends a `POST` to the [`back_url`](#going-back) a step answered
 with, whose `page` query parameter names the step it was issued on.
 
@@ -1971,10 +1971,10 @@ stands on. A session that has ended is answered as by every other step's `POST`.
 
 **Base Path**: `/api/v1/flow/consent`
 
-**Purpose**: Drives the [consent page](/concepts/consent#the-consent-page) of a sign-in, where the end-user accepts
-the [consentable scopes](/concepts/scope#consentable-scope) the client asks for. The step comes after the sign-in and
+**Purpose**: Drives the [consent page](/concepts/authorization/consent#the-consent-page) of a sign-in, where the end-user accepts
+the [consentable scopes](/concepts/authorization/scope#consentable-scope) the client asks for. The step comes after the sign-in and
 the second factor, and before the [claims](#_5-claims-endpoint). It is shown only where the end-user
-[is asked](/concepts/consent#when-the-end-user-is-asked); elsewhere the session never stands on it. Its page is the
+[is asked](/concepts/authorization/consent#when-the-end-user-is-asked); elsewhere the session never stands on it. Its page is the
 flow's [`consent`](/reference/configuration/authorization#flows-id) URL.
 
 The end-user **accepts** every scope listed by calling `POST`, or **declines** by following the step's `cancel_url` —
@@ -2015,7 +2015,7 @@ Nothing to ask — follow the redirect:
 
 - `scopes`: Identifiers of the scopes the end-user is asked to accept, all at once; turn each into localized copy in
   your UI. Only those the end-user has not accepted on a consent page before, or every consentable scope requested
-  under [`prompt=consent`](/concepts/consent#prompt-consent). [`offline_access`](/concepts/scope#offline-access) is
+  under [`prompt=consent`](/concepts/authorization/consent#prompt-consent). [`offline_access`](/concepts/authorization/scope#offline-access) is
   never among them
 - `cancel_url`: Where to send the browser when the end-user declines — see [Leaving the Flow](#leaving-the-flow)
 - `back_url`: Where to `POST` to [go back](#going-back) to the step before, when there is one
@@ -2031,7 +2031,7 @@ Nothing to ask — follow the redirect:
 **Authentication**: Requires `Authorization: State <jwt>` header
 
 **Purpose**: Accepts every scope the step asks about and advances the flow. What the end-user accepts is recorded in
-their [consent](/concepts/consent) only once the sign-in completes: a session that is left, expires or fails on a
+their [consent](/concepts/authorization/consent) only once the sign-in completes: a session that is left, expires or fails on a
 later step records nothing.
 
 **Request Body**:
@@ -2074,7 +2074,7 @@ until they submit it again.
 ## Implementing a Custom Flow
 
 The steps below cover the **sign-in** path — the flow an OAuth 2 authorization request starts. They are not the only
-path a flow can take: a flow's steps follow from the [type](/concepts/interactive_flow#types-and-steps) its session
+path a flow can take: a flow's steps follow from the [type](/concepts/authentication/interactive_flow#types-and-steps) its session
 runs, so a flow that a client or an administrator started on a signed-in end-user's behalf (an
 [MFA enrollment](/reference/api/client#start-mfa-enrollment), a [provider link](/reference/api/client#provider-linking))
 opens on the [Confirm Endpoint](#_8-confirm-endpoint), may route through the sign-in endpoint as a
@@ -2158,7 +2158,7 @@ points rather than assuming the next screen.
       `GET /api/v1/flow/mfa/passkey` to the browser, then POST the credential it answers
     - If `methods` is returned: show the available methods, and a skip button when `skip_redirect_url` is present
 
-4. **Ask for Consent** (where the end-user [is asked](/concepts/consent#when-the-end-user-is-asked))
+4. **Ask for Consent** (where the end-user [is asked](/concepts/authorization/consent#when-the-end-user-is-asked))
    ```http
    GET /api/v1/flow/consent?state={state}
 
@@ -2300,7 +2300,7 @@ The Flow API implements two types of error handling:
 - A request on an authorization that already completed — a reload, the back button, a second tab. The authorization
   code went to the request that completed the authorization and is never handed out again, so the later request reaches
   the error page with `auth.interactive_flow_session.already_completed`, and the flow restarts from the client
-- A sign-in whose password a [password reset](/concepts/authentication#resetting-a-forgotten-password) in another
+- A sign-in whose password a [password reset](/concepts/authentication/#resetting-a-forgotten-password) in another
   flow replaced before this one completed: `flow.authorization_flow.complete.password_replaced`, and the end-user signs
   in again with the new password
 - A sign-in whose passkey an administrator [removed](/reference/api/admin#revoke-mfa-method) before it completed:

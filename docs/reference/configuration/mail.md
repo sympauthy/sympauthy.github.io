@@ -3,7 +3,7 @@
 This authorization server can email a user through the use
 of [Micronaut Email](https://micronaut-projects.github.io/micronaut-email/latest/guide/). It sends the codes that
 [validate an email address](/reference/security#email-validation), and the codes and notices of a
-[password reset](/concepts/authentication#resetting-a-forgotten-password), which a flow offers only while mail is
+[password reset](/concepts/authentication/#resetting-a-forgotten-password), which a flow offers only while mail is
 enabled.
 
 The SMTP client implementation was chosen because it can be easily integrated with the most commonly used mailing

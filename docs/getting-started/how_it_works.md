@@ -67,13 +67,13 @@ registering again. SympAuthy recognises them and issues the appropriate tokens f
 ### Audiences
 
 When several clients belong to the same logical application — for example, a web frontend, a mobile app, and a backend
-service for the same product — they can be grouped into an **[audience](/concepts/audience)**. Every client belongs to exactly
+service for the same product — they can be grouped into an **[audience](/concepts/clients/audience)**. Every client belongs to exactly
 one audience.
 
-Audiences matter because they define the boundary for [consent](/concepts/consent). When a user authorizes one of the
+Audiences matter because they define the boundary for [consent](/concepts/authorization/consent). When a user authorizes one of the
 audience's own applications, that consent applies to all of them — the user is never asked to approve the same
 permissions twice. An outside application the audience lets in, a
-[third-party client](/concepts/client#first-party-and-third-party-clients), is consented to on its own. Audiences also determine the `aud` claim in the [access tokens](/concepts/tokens#access-token) that
+[third-party client](/concepts/clients/client#first-party-and-third-party-clients), is consented to on its own. Audiences also determine the `aud` claim in the [access tokens](/concepts/grants/tokens#access-token) that
 SympAuthy issues.
 
 ```
@@ -85,7 +85,7 @@ SympAuthy issues.
 
 ## What SympAuthy stores about users
 
-SympAuthy collects and stores pieces of information about each user, called **[claims](/concepts/claims)**. A claim can be
+SympAuthy collects and stores pieces of information about each user, called **[claims](/concepts/claims/)**. A claim can be
 something simple like a name or an email address, or something specific to your application like a subscription plan or
 a role.
 
@@ -94,7 +94,7 @@ provides — rather than maintaining its own copy.
 
 ## What users are allowed to do
 
-SympAuthy also manages **[authorization](/concepts/scope)**: what a signed-in user is permitted to do within a client
+SympAuthy also manages **[authorization](/concepts/authorization/scope)**: what a signed-in user is permitted to do within a client
 application. This is controlled through **scopes** — named permissions that are included in the tokens SympAuthy issues.
 Scopes come in two types: **consentable scopes** protect user information and require the end-user's explicit consent,
 while **grantable scopes** protect resources and are managed by the authorization server.
@@ -105,8 +105,8 @@ resource.
 ## Keeping track of who uses what
 
 When scopes are granted to a client on behalf of a user, SympAuthy records that relationship as a
-**[consent](/concepts/consent)**. A consent captures which scopes a given user has authorized for a given
-**[audience](/concepts/audience)**'s own applications, which all share it, or for one outside application alone.
+**[consent](/concepts/authorization/consent)**. A consent captures which scopes a given user has authorized for a given
+**[audience](/concepts/clients/audience)**'s own applications, which all share it, or for one outside application alone.
 
 This allows a client to know which users it serves, and gives administrators and users visibility into which
 applications have access to their data.
@@ -115,13 +115,13 @@ applications have access to their data.
 
 | Concept                                                      | What it means in plain terms                                                                                                          |
 |--------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
-| [Audience](/concepts/audience)                             | A grouping of clients representing a logical application. Its own (first-party) clients share consents                                |
+| [Audience](/concepts/clients/audience)                             | A grouping of clients representing a logical application. Its own (first-party) clients share consents                                |
 | [Authorization server](#the-three-actors)                    | SympAuthy itself — the service that authenticates users and issues tokens                                                             |
-| [Claim](/concepts/claims)                                  | A piece of information about the user (name, email, role…)                                                                            |
-| [Client](/concepts/client)                                 | An application that uses SympAuthy for its login                                                                                      |
-| [Consent](/concepts/consent)                               | The record that a user has authorized an audience's own clients, or one outside client, to access specific scopes                    |
+| [Claim](/concepts/claims/)                                  | A piece of information about the user (name, email, role…)                                                                            |
+| [Client](/concepts/clients/client)                                 | An application that uses SympAuthy for its login                                                                                      |
+| [Consent](/concepts/authorization/consent)                               | The record that a user has authorized an audience's own clients, or one outside client, to access specific scopes                    |
 | [End-user](#the-three-actors)                                | A person signing into a client application                                                                                            |
-| [Grant](/concepts/grant)                                   | The record of what a client was allowed. Every token is issued under one, and revoking it signs the user out of that client           |
-| [Provider](/concepts/authentication#third-party-providers) | A trusted third-party service (e.g. Google) that can authenticate a user on SympAuthy's behalf                                        |
-| [Scope](/concepts/scope)                                   | A named permission — consentable (protecting user claims), grantable (protecting resources), or client (protecting client operations) |
-| [Token](/concepts/tokens)                                  | A credential the client receives after authentication, containing the user's identity and permissions                                 |
+| [Grant](/concepts/grants/grant)                                   | The record of what a client was allowed. Every token is issued under one, and revoking it signs the user out of that client           |
+| [Provider](/concepts/authentication/#third-party-providers) | A trusted third-party service (e.g. Google) that can authenticate a user on SympAuthy's behalf                                        |
+| [Scope](/concepts/authorization/scope)                                   | A named permission — consentable (protecting user claims), grantable (protecting resources), or client (protecting client operations) |
+| [Token](/concepts/grants/tokens)                                  | A credential the client receives after authentication, containing the user's identity and permissions                                 |

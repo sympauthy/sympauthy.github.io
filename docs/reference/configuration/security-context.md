@@ -3,7 +3,7 @@
 SympAuthy reads three things off a request: the **address** it came from, the **user agent** it declares
 — its `User-Agent` header, naming the browser or application — and the **location** the deployment's
 **edge**, the proxy or CDN in front of the server, attributes to that address. Where a person signs in from
-is then kept as a [place](/concepts/grant#the-places-a-grant-is-used-from) on the grant it was seen
+is then kept as a [place](/concepts/grants/grant#the-places-a-grant-is-used-from) on the grant it was seen
 under, for as long as that grant keeps being used from it.
 
 None of what is read can be known without knowing the deployment's topology, so all of it is
@@ -58,18 +58,18 @@ caller chose. A name no request could carry, holding a space or a colon, is refu
 
 ## What is kept
 
-A [place](/concepts/grant#the-places-a-grant-is-used-from), not a request: an address and a user agent,
+A [place](/concepts/grants/grant#the-places-a-grant-is-used-from), not a request: an address and a user agent,
 with the location the edge gave for that address. The same address and user agent seen again under the
 same grant updates that place rather than adding another row, whatever the location says. A postal code an
 edge publishes is read and not kept.
 
 A grant opens with the place the person proved who they were at. Afterwards, every time a
-[public client](/concepts/client#confidential-and-public-clients)'s
-[code exchange](/concepts/interactive_flow#returning-to-the-application) or
-[refresh](/concepts/tokens#refresh-token) succeeds, where it came from is a sighting of its grant; no
+[public client](/concepts/clients/client#confidential-and-public-clients)'s
+[code exchange](/concepts/authentication/interactive_flow#returning-to-the-application) or
+[refresh](/concepts/grants/tokens#refresh-token) succeeds, where it came from is a sighting of its grant; no
 other request is one. A confidential client's token requests record nothing, because they come from its own
 backend, and neither does a grant no person signed in for:
-[`client_credentials`](/concepts/client_authorization), or a [token exchange](/concepts/delegation).
+[`client_credentials`](/concepts/authorization/client_authorization), or a [token exchange](/concepts/authorization/delegation).
 
 A person's places are the places of the grants they hold, and nothing else: signing out and back in from
 the same device is a new grant, with a new place. A place is deleted with its grant, or earlier once nobody
@@ -78,9 +78,9 @@ measured from the last sighting rather than the first; deleting a place leaves t
 nothing a client sends is refused for it. No API serves a grant's places, and no client is shown them.
 
 Nothing unidentified is kept. What is observed before the server knows who is asking belongs to the
-[interactive flow](/concepts/interactive_flow) session that observed it and is collected with that
+[interactive flow](/concepts/authentication/interactive_flow) session that observed it and is collected with that
 session, at a bound of its own. So a failed sign-in, an abandoned flow and an
-[action started on the person's behalf](/concepts/interactive_flow#an-action-started-on-the-user-s-behalf),
+[action started on the person's behalf](/concepts/authentication/interactive_flow#an-action-started-on-the-user-s-behalf),
 which opens no grant, leave nothing behind.
 
 No anomaly is derived from any of it: no device fingerprint, no impossible-travel check, no risk score, and

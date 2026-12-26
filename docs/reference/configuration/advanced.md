@@ -11,14 +11,14 @@ This section holds configuration that will change the general behavior of the se
 | ```circuit-breakers```     | object | When the server stops calling a dependency that keeps failing, and for how long. See [advanced.circuit-breakers](#advanced-circuit-breakers).                                                                                                                                                                                                       | YES                         |
 | ```client-events```        | object | Timeout bounding every post of a [logout token](/reference/security#backchannel-logout) or a [Shared Signals event](/reference/security#shared-signals) to a receiver. See [advanced.client-events](#advanced-client-events).                                                                                                                                                                                       | NO                          |
 | ```hash```                     | object | Scrypt parameters used when hashing secrets. See [advanced.hash](#advanced-hash).                                                                                                                                                                                                                                                                   | YES                         |
-| ```invitation```               | object | [Invitation](/concepts/invitation) token settings. See [advanced.invitation](#advanced-invitation).                                                                                                                                                                                                                                               | YES                         |
+| ```invitation```               | object | [Invitation](/concepts/accounts/invitation) token settings. See [advanced.invitation](#advanced-invitation).                                                                                                                                                                                                                                               | YES                         |
 | ```jwt```                      | object |                                                                                                                                                                                                                                                                                                                                                     | YES                         |
 | ```keys-generation-strategy``` | string | How the instances of a deployment agree on the cryptographic keys they share. `auto-increment`, the only strategy published, negotiates through the database: an instance needing a key looks for an existing one, inserts a newly generated key if there is none, and every instance then settles on the row with the lowest auto-increment index. | YES<br>```auto-increment``` |
 | ```pagination```               | object | Bounds every paged endpoint applies to the `page` and `size` query parameters. See [advanced.pagination](#advanced-pagination).                                                                                                                                                                                                                     | YES                         |
 | ```queue```                    | object | How the server delivers the mail, the logout tokens and the Shared Signals events it sends. See [advanced.queue](#advanced-queue).                                                                                                                                                                                                                                                                   | NO                          |
-| ```security-context```         | object | What the server reads off a request about where it came from, how long a [place](/concepts/grant#the-places-a-grant-is-used-from) a person signs in from is kept, and how many one grant holds. See [advanced.security-context](#advanced-security-context).                                                                                      | NO                          |
+| ```security-context```         | object | What the server reads off a request about where it came from, how long a [place](/concepts/grants/grant#the-places-a-grant-is-used-from) a person signs in from is kept, and how many one grant holds. See [advanced.security-context](#advanced-security-context).                                                                                      | NO                          |
 | ```validation-code```          | object | See [advanced.validation-code](#advanced-validation-code).                                                                                                                                                                                                                                                                                          | YES                         |
-| ```webhooks```                 | object | Timeout bounding every call to the [authorization webhook](/integrate/authorization_webhook). See [advanced.webhooks.authorization](#advanced-webhooks-authorization).                                                                                                                                                                                | NO                          |
+| ```webhooks```                 | object | Timeout bounding every call to the [authorization webhook](/integrate/beyond_sign_in/authorization_webhook). See [advanced.webhooks.authorization](#advanced-webhooks-authorization).                                                                                                                                                                                | NO                          |
 
 ### ```advanced.circuit-breakers```
 
@@ -62,7 +62,7 @@ The endpoints themselves are configured on the [receiver](/reference/configurati
 
 ### ```advanced.invitation```
 
-Configuration for [invitation](/concepts/invitation) token generation and expiration.
+Configuration for [invitation](/concepts/accounts/invitation) token generation and expiration.
 
 | Key                        | Type     | Description                                                                                 | Required<br>Default |
 |----------------------------|----------|---------------------------------------------------------------------------------------------|---------------------|
@@ -190,10 +190,10 @@ The webhook itself — the URL called and the secret the request is signed with 
 ## Scheduled cleanups
 
 The sweeps run every fifteen minutes, each on a schedule of its own: the one expiring
-[interactive flow](/concepts/interactive_flow) sessions and the records attached to them, the one collecting
+[interactive flow](/concepts/authentication/interactive_flow) sessions and the records attached to them, the one collecting
 the accounts an abandoned sign-up left half-created, the one removing a place people sign in from once
 nobody has been seen there for [`known-user-retention`](#advanced-security-context), and the one deleting expired tokens
-and authorization codes, the tokens of a revoked [grant](/concepts/grant), and then every grant that no token
+and authorization codes, the tokens of a revoked [grant](/concepts/grants/grant), and then every grant that no token
 and no authorization code names any longer, with the places kept on it.
 
 How much a run takes is fixed in the server rather than configured, and nothing is lost by it: whatever a run

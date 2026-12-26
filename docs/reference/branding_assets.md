@@ -23,7 +23,7 @@ and the integrated admin lose their logo, their icon and the stylesheet carrying
 
 ## In a custom UI
 
-A [custom UI](/concepts/interactive_flow#what-is-an-interactive-flow) hosted on another origin can link the brand with
+A [custom UI](/concepts/authentication/interactive_flow#what-is-an-interactive-flow) hosted on another origin can link the brand with
 absolute URLs rather than copying it, so a rebrand reaches it too:
 
 ```html
@@ -51,7 +51,7 @@ or behind the same address.
 ### The stylesheet
 
 These CSS variables are the design system's *design tokens*, which have nothing to do with the server's
-[access tokens](/concepts/tokens). The [design system](https://sympauthy.github.io/sympauthy-design/foundations/) lists
+[access tokens](/concepts/grants/tokens). The [design system](https://sympauthy.github.io/sympauthy-design/foundations/) lists
 them. Each colour is named after its [role](/concepts/branding#roles), such as `--primary`, except `accent`, which is
 `--gold`. Light roles and `nav-*` sit on `:root`, and dark roles apply under `prefers-color-scheme: dark` and
 `[data-theme="dark"]`. A page pinning `data-theme="light"` on its `<html>` element stays light. With `dark-mode: off`, the stylesheet holds no dark role at all.
