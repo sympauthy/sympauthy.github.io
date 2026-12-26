@@ -13,7 +13,7 @@ paths:
   the members when they matter. A number goes stale the day a member is added, and nothing points at it. Counting a
   set that is closed — the removed keys of a migration, the conditions of one example — is fine.
 - A term a newcomer to SympAuthy would not understand — one this project coined, like a claim ACL's *door* — links to
-  its definition on the [concept page that owns it](functional.md) on its first use on every other page.
+  its definition on the [concept page that owns it](concepts.md) on its first use on every other page.
 - A change that only breaks a nightly is not documented as a change. While SympAuthy ships nightly builds only, a
   renamed or removed key, a changed default or a changed behaviour gets no "Upgrading an existing deployment"
   warning, no before/after table and no note that a file still writing the old key is refused: the page states

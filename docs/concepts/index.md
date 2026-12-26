@@ -23,31 +23,32 @@ Its main design concepts are:
 - [How it works](/getting-started/how_it_works)
 
 **Clients & Audiences**
-- [Audience](audience)
-- [Client](client)
+- [Audience](/concepts/audience)
+- [Client](/concepts/client)
 
 **Authentication**
-- [Authentication](authentication)
-- [Interactive Flow](interactive_flow)
+- [Authentication](/concepts/authentication)
+- [Interactive Flow](/concepts/interactive_flow)
 
 **User Accounts**
-- [Invitation](invitation)
-- [End-User Management](end-user_management)
+- [Invitation](/concepts/invitation)
+- [End-User Management](/concepts/end-user_management)
 
 **Authorization**
-- [Scopes](scope)
-- [Consent](consent)
-- [User Authorization](user_authorization)
-- [Client Authorization](client_authorization)
+- [Scopes](/concepts/scope)
+- [Consent](/concepts/consent)
+- [User Authorization](/concepts/user_authorization)
+- [Client Authorization](/concepts/client_authorization)
+- [Delegation](/concepts/delegation)
 
 **Claims**
-- [Overview](claims)
-- [Kinds of claims](claim_kinds)
-- [Access Control](claim_access)
+- [Overview](/concepts/claims)
+- [Kinds of claims](/concepts/claim_kinds)
+- [Access Control](/concepts/claim_access)
 
 **Grants & Tokens**
-- [Grant](grant)
-- [Tokens](tokens)
+- [Grant](/concepts/grant)
+- [Tokens](/concepts/tokens)
 
 **Branding**
-- [Branding](branding)
+- [Branding](/concepts/branding)

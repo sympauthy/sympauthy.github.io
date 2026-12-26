@@ -9,16 +9,6 @@ SympAuthy is designed with security as a first-class concern. See the [Security]
 description of the measures in place, including password hashing, token signing, OAuth 2.1 flow protections, and safe
 configuration defaults.
 
-## Monitoring
-
-SympAuthy reports whether it is healthy on its console and its `/health` endpoint, and, once you turn telemetry on,
-sends metrics and log records to an OpenTelemetry collector you run, and traces once you turn them on too. See the
-[Monitoring](/deploy/monitoring/) documentation for how to turn it on and which readings show an instance
-struggling, [Logs](/deploy/monitoring/logs) for what each log level means,
-[Conditions](/deploy/monitoring/conditions) for a dependency that stops answering,
-[Metrics](/deploy/monitoring/metrics) for every metric the server exports, and
-[Traces](/deploy/monitoring/traces) for how to turn traces on and what one holds.
-
 ## Configuration
 
 Sympauthy is configured through a configuration file that defines how the authorization server behaves. The
@@ -32,6 +22,11 @@ and [Well-known providers](/reference/well-known_providers) for pre-configured O
 A deployment sets the [brand](/concepts/branding) of its sign-in pages and admin, their name, images and colours, in
 the [`ui` configuration](/reference/configuration/ui), and the server serves it under `/branding`. See [Branding Assets](/reference/branding_assets) for what a reverse proxy
 has to forward and what a custom UI can link.
+
+## OAuth 2.1 & OpenID Connect compatibility
+
+The [compatibility matrix](/reference/oauth2_compatibility) lists what OAuth 2.1 and OpenID Connect define — grant
+types, token types, client authentication methods, endpoints — and whether SympAuthy supports each one or plans to.
 
 ## APIs
 

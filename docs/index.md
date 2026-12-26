@@ -11,6 +11,9 @@ hero:
       text: Integrate your app
       link: /integrate/
     - theme: alt
+      text: Try it locally
+      link: /getting-started/run_locally
+    - theme: alt
       text: View on GitHub
       link: https://github.com/orgs/sympauthy/repositories
 

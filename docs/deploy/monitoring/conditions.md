@@ -102,7 +102,7 @@ is dropping lines always reaches it.
 ## On `/health`
 
 **`/health` is the endpoint at the root of the server, on the same port as every other request**
-(`http://localhost:8080/health` in the [getting started guide](/getting-started/run_locally)), and anybody may read it. It lists
+(`http://localhost:8080/health` in the [Run SympAuthy locally](/getting-started/run_locally) guide), and anybody may read it. It lists
 each kind of condition as an **indicator** of its own: `database`, `mail`, `console` and `collector` under the names
 the table above gives them, and `providers`, `receivers` and `brand-images` for the kinds the table nests by name.
 `database` and `console` always appear, and every other once the configuration declares a dependency of its kind. One

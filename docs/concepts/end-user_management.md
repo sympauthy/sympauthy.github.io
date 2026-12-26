@@ -4,7 +4,7 @@ This page explains the lifecycle of a user account in SympAuthy: from creation t
 
 ## Account creation
 
-A user account is created the first time a user goes through the [interactive flow](interactive_flow) and chooses to
+A user account is created the first time a user goes through the [interactive flow](/concepts/interactive_flow) and chooses to
 register — and it is not final until that flow finishes.
 
 **With email and password**, the user provides their email address and a password. SympAuthy creates a new account
@@ -24,7 +24,7 @@ disabled on the [audience](/concepts/audience).
 
 The account takes shape as the user goes: the claims they filled in, the password they chose, the provider they
 authenticated with are all recorded as they happen. But they are **provisional** until the
-[interactive flow](interactive_flow) that creates the account reaches its end, and a sign-up somebody abandons
+[interactive flow](/concepts/interactive_flow) that creates the account reaches its end, and a sign-up somebody abandons
 half-way leaves nothing behind:
 
 - The unfinished account is collected by a scheduled sweep, so it never becomes a half-created user an administrator
@@ -40,7 +40,7 @@ that resolves to the same identifier claims.
 
 ## Profile information
 
-SympAuthy stores user information as **[claims](claims)**: pieces of data such as a name, an email address, a
+SympAuthy stores user information as **[claims](/concepts/claims)**: pieces of data such as a name, an email address, a
 preferred language, or application-specific attributes like a subscription plan.
 
 The claims collected for each user depend on which ones have been enabled in the configuration. When a user signs in
@@ -54,7 +54,7 @@ The method an account was created with is not the only one it can ever use. A
 exists: someone who registered with an email and a password can attach their Google account afterwards and sign in
 either way from then on.
 
-The link is made through an [interactive flow](interactive_flow#linking-a-third-party-provider), started for the user
+The link is made through an [interactive flow](/concepts/interactive_flow#linking-a-third-party-provider), started for the user
 by an application from an account-settings screen ([Client API](/reference/api/client#provider-linking)) or by an
 administrator ([Admin API](/reference/api/admin#start-provider-link)). The user approves the action and proves they
 still own the account before the provider is attached to it. Linking never creates a second account, and it is refused
@@ -79,7 +79,7 @@ not want the provider attached leaves the flow. When it is disabled, the provide
 already belongs to an account.
 
 This behavior is controlled by the `auth.user-merging-enabled` configuration key, off unless a deployment turns it on.
-For more details, see the [Authentication](authentication#account-merging) page.
+For more details, see the [Authentication](/concepts/authentication#account-merging) page.
 
 ## Last activity
 
@@ -98,11 +98,11 @@ tokens expiring, leaves them as they were. A date is absent on an account that h
 ### Last authentication
 
 The last authentication is when the user last proved a credential of their account — a password checked, a
-[passkey](/concepts/authentication#passkeys) signed in with, a third-party provider's sign-in accepted, the code of a [password reset](#forgotten-password) — in an [interactive flow](interactive_flow) that then completed. Where that
+[passkey](/concepts/authentication#passkeys) signed in with, a third-party provider's sign-in accepted, the code of a [password reset](#forgotten-password) — in an [interactive flow](/concepts/interactive_flow) that then completed. Where that
 flow signed the user in at an application's request, it is the
 [`auth_time`](/concepts/tokens#when-the-user-authenticated) of the tokens it led to.
 
-A [re-authentication](interactive_flow#proving-you-still-own-the-account), such as the one guarding a provider link,
+A [re-authentication](/concepts/interactive_flow#proving-you-still-own-the-account), such as the one guarding a provider link,
 moves it too, so it can be newer than the user's newest grant. A failed sign-in moves nothing, and neither does a
 password checked before a second factor that was not.
 

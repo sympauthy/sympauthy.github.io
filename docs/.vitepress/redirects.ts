@@ -74,22 +74,32 @@ export const redirects: Record<string, string> = {
 // its path, so only a link to one of the guide's anchors can be told apart and sent on. These are the anchors the
 // guide had when it moved; a link written since names the new path.
 export const gettingStartedAnchors = [
-  'requirements', 'windows', 'macos', 'linux', 'ubuntu-debian', 'fedora-rhel-centos', 'arch-linux',
+  'getting-started', 'requirements', 'windows', 'macos', 'linux', 'ubuntu-debian', 'fedora-rhel-centos', 'arch-linux',
   'other-distributions', 'running-postgresql-and-preparing-the-database', 'running-sympauthy-locally',
   'running-sympauthy', 'breaking-down-the-command', 'configure-the-database', 'configure-the-authorization-server',
   'enable-the-admin-ui', 'test-your-sympauthy-instance', 'cleanup',
 ]
 
-// Runs in the page's <head>, before anything renders.
-export function redirectScript(): string {
-  const run = (paths: Record<string, string>, anchors: string[]) => {
-    const path = location.pathname.replace(/\.html$/, '').replace(/\/index$/, '/')
-    const anchor = location.hash.slice(1)
-    let target = paths[path] ?? paths[path + '/']
-    if (!target && path === '/getting-started/' && anchors.includes(anchor)) {
-      target = '/getting-started/run_locally'
-    }
-    if (target) location.replace(target + location.search + location.hash)
+// The scripts are written as plain strings, so what the browser runs is exactly what is written here.
+
+// For 404.html: an old path is sent to its new one, and the old guide's anchors written on `/getting-started.html`,
+// a path that no longer exists, are sent on to the guide.
+export function notFoundRedirectScript(): string {
+  return `(function (paths, anchors) {
+  var path = location.pathname.replace(/\\.html$/, '').replace(/\\/index$/, '/');
+  var target = paths[path] || paths[path + '/'];
+  if (!target && path.replace(/\\/$/, '') === '/getting-started' && anchors.indexOf(location.hash.slice(1)) >= 0) {
+    target = '/getting-started/run_locally';
   }
-  return `(${run.toString()})(${JSON.stringify(redirects)}, ${JSON.stringify(gettingStartedAnchors)})`
+  if (target) location.replace(target + location.search + location.hash);
+})(${JSON.stringify(redirects)}, ${JSON.stringify(gettingStartedAnchors)});`
+}
+
+// For getting-started/index.html: a link to one of the old guide's anchors is sent on to the guide.
+export function gettingStartedRedirectScript(): string {
+  return `(function (anchors) {
+  if (anchors.indexOf(location.hash.slice(1)) >= 0) {
+    location.replace('/getting-started/run_locally' + location.search + location.hash);
+  }
+})(${JSON.stringify(gettingStartedAnchors)});`
 }

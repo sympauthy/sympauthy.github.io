@@ -16,7 +16,7 @@ When an end-user wants to access a client application, they go through an authen
 2. The user proves their identity (see [authentication methods](#authentication-methods) below).
 3. SympAuthy redirects the user back to the client application with proof of successful authentication.
 
-For a detailed walkthrough of each step from the user's perspective, see [How an Interactive Flow Works](interactive_flow).
+For a detailed walkthrough of each step from the user's perspective, see [How an Interactive Flow Works](/concepts/interactive_flow).
 
 ### Asking for a recent authentication
 
@@ -362,7 +362,7 @@ is useless to them without the password, a passkey would let them sign in on its
 is disabled.
 
 For a step-by-step description of how MFA fits into the authentication flow, see
-[How an Interactive Flow Works](interactive_flow). Refer to the
+[How an Interactive Flow Works](/concepts/interactive_flow). Refer to the
 [configuration](/reference/configuration/authorization#mfa) section for the full list of MFA options.
 
 #### TOTP
@@ -448,4 +448,4 @@ authenticate itself to access protected resources, without any human user involv
 Service accounts authenticate using their client credentials (a client ID and a client secret) and receive a token that
 grants them the requested access.
 
-For setup details, see the [Client](client) page.
+For setup details, see the [Client](/concepts/client) page.

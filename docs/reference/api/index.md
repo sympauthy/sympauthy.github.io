@@ -34,14 +34,14 @@ experience. All endpoints are under `/api/v1/flow/`:
 
 The Flow API uses state-based session management and a redirect-driven pattern where each step returns a `redirect_url`
 to guide flow progression. Steps can auto-skip when no user interaction is required.
-See the [Flow API](flow) documentation for detailed information on all available endpoints.
+See the [Flow API](/reference/api/flow) documentation for detailed information on all available endpoints.
 
 ## Client API
 
 Endpoints allowing client applications to query the authorization server for information about end-users. This API
 enables client applications to retrieve user data and manage user sessions. All endpoints require client authentication.
 
-See the [Client API](client) documentation for detailed information on available endpoints.
+See the [Client API](/reference/api/client) documentation for detailed information on available endpoints.
 
 ## Admin API
 
@@ -49,7 +49,7 @@ Endpoints for administering the authorization server, including client managemen
 and monitoring. The Admin API requires activation of the `admin` Micronaut environment and uses OAuth 2.1 Client
 Credentials authentication with fine-grained admin scopes.
 
-See the [Admin API](admin) documentation for detailed information on authentication, scopes, and available
+See the [Admin API](/reference/api/admin) documentation for detailed information on authentication, scopes, and available
 endpoints.
 
 ## Collections
@@ -60,7 +60,7 @@ also publishes a document saying exactly which of its fields are filterable, und
 those fields admit — built from this deployment's own configuration, so it names the claims, clients, audiences and
 scopes this server actually serves.
 
-See [Collections](collections) for the grammar, the operators, the error codes and the capability document.
+See [Collections](/reference/api/collections) for the grammar, the operators, the error codes and the capability document.
 
 ## Tracing a call
 

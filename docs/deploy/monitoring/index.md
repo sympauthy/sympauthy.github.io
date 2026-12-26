@@ -84,7 +84,7 @@ headers onto every span (none by default), are read by the server framework's te
 
 ### Trying it locally
 
-This walkthrough adds telemetry to the server from the [getting started guide](/getting-started/run_locally), with
+This walkthrough adds telemetry to the server from the [Run SympAuthy locally](/getting-started/run_locally) guide, with
 [otel-tui](https://github.com/ymtdzzz/otel-tui) as both the collector and the backend: a terminal application that
 receives OTLP and shows what it receives.
 
@@ -97,7 +97,7 @@ receives OTLP and shows what it receives.
 
    Other ways to install it are listed in [its README](https://github.com/ymtdzzz/otel-tui#getting-started).
 
-2. Follow the getting started guide up to
+2. Follow the Run SympAuthy locally guide up to
    [running SympAuthy](/getting-started/run_locally#running-sympauthy), and append the two keys that turn telemetry on and the
    one that [turns traces on](/deploy/monitoring/traces#turning-traces-on) to the `docker run` command as arguments:
 
@@ -176,7 +176,7 @@ native image does not export, and what to read instead.
 **The container's memory figure and the process's are different numbers.** A native image keeps its code and its
 pre-built heap in the executable, and maps them into memory. The figure a container reports (`docker stats`, or
 `container_memory_working_set_bytes` on Kubernetes) counts what the server allocated while running, and usually not
-those mapped pages. Run from the [getting started guide](/getting-started/run_locally) on a 12-CPU host, with telemetry on and no
+those mapped pages. Run from the [Run SympAuthy locally](/getting-started/run_locally) guide on a 12-CPU host, with telemetry on and no
 traffic, an instance showed 100 MiB in `docker stats` while the resident memory of the whole process (its RSS, as `ps`
 reports it on the host) was 240 MiB. The host's processor count matters because the thread pools, and so their
 stacks, are sized by it.

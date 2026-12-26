@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitepress'
 import { sympauthyCodeTheme } from './code-theme.ts'
-import { redirectScript } from './redirects.ts'
+import { gettingStartedRedirectScript, notFoundRedirectScript } from './redirects.ts'
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
@@ -18,8 +18,11 @@ export default defineConfig({
   },
   // An old URL lands on the 404 page, or on the new page at /getting-started/: send it on to where its page moved.
   transformHtml(code, id) {
-    if (id.endsWith('/404.html') || id.endsWith('/getting-started/index.html')) {
-      return code.replace('<head>', `<head><script>${redirectScript()}</script>`)
+    if (id.endsWith('/404.html')) {
+      return code.replace('<head>', `<head><script>${notFoundRedirectScript()}</script>`)
+    }
+    if (id.endsWith('/getting-started/index.html')) {
+      return code.replace('<head>', `<head><script>${gettingStartedRedirectScript()}</script>`)
     }
   },
   themeConfig: {
@@ -28,11 +31,11 @@ export default defineConfig({
     siteTitle: 'Symp<span class="wordmark-strong">Authy</span>',
 
     nav: [
-      { text: 'Get started', link: '/getting-started/' },
-      { text: 'Concepts', link: '/concepts/' },
-      { text: 'Deploy &amp; Operate', link: '/deploy/' },
-      { text: 'Integrate', link: '/integrate/' },
-      { text: 'Reference', link: '/reference/' }
+      { text: 'Get started', link: '/getting-started/', activeMatch: '^/getting-started/' },
+      { text: 'Concepts', link: '/concepts/', activeMatch: '^/concepts/' },
+      { text: 'Deploy &amp; Operate', link: '/deploy/', activeMatch: '^/deploy/' },
+      { text: 'Integrate', link: '/integrate/', activeMatch: '^/integrate/' },
+      { text: 'Reference', link: '/reference/', activeMatch: '^/reference/' }
     ],
 
     sidebar: {
