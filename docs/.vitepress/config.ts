@@ -13,6 +13,8 @@ export default defineConfig({
     ['link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
     ['meta', { name: 'theme-color', content: '#7B1E3A' }]
   ],
+  // The guides by kind of application are linked from /integrate/plan before they are written.
+  ignoreDeadLinks: [/^\/integrate\/applications\//],
   markdown: {
     theme: { light: sympauthyCodeTheme, dark: sympauthyCodeTheme }
   },
@@ -139,6 +141,7 @@ export default defineConfig({
           text: 'Integrate',
           items: [
             { text: 'Overview', link: '/integrate/' },
+            { text: 'Plan your integration', link: '/integrate/plan' },
           ]
         },
         {
