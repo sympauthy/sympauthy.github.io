@@ -48,7 +48,7 @@ This is a pure documentation site — no application code, no tests. All content
       - `monitoring/` — Health, telemetry, logs, metrics and traces
       - `retention.md`, `upgrading.md`, `troubleshooting.md` *(planned)*
   - `integrate/` — Integrate: guides for the developer of an application that signs its users in through SympAuthy
-    - `plan.md` — Plan your integration: what to ask the operator for *(planned)*
+    - `plan.md` — Plan your integration: what to ask the operator for
     - `applications/` — By kind of application *(planned)*: `web_app.md`, `single_page_app.md`, `native_app.md`,
       `machine_to_machine.md`, `api.md` (protecting an API)
     - `libraries/` — Libraries *(planned)*: `index.md` (any OpenID Connect library), `oidc_client_ts.md`,

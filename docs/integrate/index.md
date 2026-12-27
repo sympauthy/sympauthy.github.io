@@ -6,6 +6,8 @@ one of its [clients](/concepts/clients/client). It sends authorization requests,
 
 ## What is here today
 
+- [Plan your integration](/integrate/plan): what to decide about your application and what to ask the operator for,
+  before writing any code.
 - [Authorization Webhook](/integrate/beyond_sign_in/authorization_webhook): let your application's backend decide which
   [scopes](/concepts/authorization/scope) a user is granted, when the rules a deployment can write in its configuration are not
   enough.
@@ -14,8 +16,7 @@ one of its [clients](/concepts/clients/client). It sends authorization requests,
 
 ## What is still to be written
 
-Guides that take you through an integration step by step are still being written: planning your integration, using
-any OpenID Connect library, a server-side web application, a single-page application with `oidc-client-ts`, and
+Guides that take you through an integration step by step are still being written: using any OpenID Connect library, a server-side web application, a single-page application with `oidc-client-ts`, and
 protecting an API with Micronaut Security.
 
 Until they are: SympAuthy speaks standard OAuth 2.1 and OpenID Connect, so any compliant client library can sign your
