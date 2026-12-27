@@ -151,6 +151,11 @@ XX:XX:XX.XXX [main] INFO  c.s.ApplicationReadinessStatusPrinter - - X scopes (X 
 XX:XX:XX.XXX [main] INFO  c.s.ApplicationReadinessStatusPrinter - - X claims (X personal, X application, X generated).
 XX:XX:XX.XXX [main] INFO  c.s.ApplicationReadinessStatusPrinter - - X rules (X user, X client).
 XX:XX:XX.XXX [main] INFO  c.s.ApplicationReadinessStatusPrinter - - X templates (X client, X scope, X claim).
+XX:XX:XX.XXX [main] INFO  c.s.ApplicationReadinessStatusPrinter - SympAuthy vX.Y.Z is currently serving:
+XX:XX:XX.XXX [main] INFO  c.s.ApplicationReadinessStatusPrinter - - OpenAPI documentation: http://localhost:8080/openapi.yml
+XX:XX:XX.XXX [main] INFO  c.s.ApplicationReadinessStatusPrinter - - Swagger UI: http://localhost:8080/swagger-ui/
+XX:XX:XX.XXX [main] INFO  c.s.ApplicationReadinessStatusPrinter - - Default end-user flow: http://localhost:8080/flow
+XX:XX:XX.XXX [main] INFO  c.s.ApplicationReadinessStatusPrinter - - Admin UI: http://localhost:8080/admin
 ```
 
 If the banner reports errors instead, the server has started but declares itself **unready**, and it
@@ -205,7 +210,7 @@ by the `admin` [Micronaut environment](/reference/configuration/environments).
    [bootstrap invitation](/reference/configuration/invitation) on first startup and logs the URL to stdout:
 
    ```
-   XX:XX:XX.XXX [main] INFO  c.s.b.m.i.BootstrapInvitationManager - Bootstrap invitation 'first-admin' created for audience 'admin'. Registration URL: http://localhost:8080/admin/register?invitation_token=<token>
+   XX:XX:XX.XXX [main] INFO  c.s.b.i.BootstrapInvitationManager - Bootstrap invitation 'first-admin' created for audience 'admin'. Registration URL: http://localhost:8080/admin/register?invitation_token=<token>
    ```
 
 2. Open the invitation URL in your browser to create your admin account.
