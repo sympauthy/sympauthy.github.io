@@ -18,10 +18,10 @@ Requires Node.js 24 LTS (see `.nvmrc`). Use `nvm install && nvm use` if using nv
 
 This is a pure documentation site — no application code, no tests. All content is Markdown processed by VitePress.
 
-- `pages/.vitepress/config.ts` — VitePress configuration: site metadata, nav bar, sidebar structure. **When adding a new page, you must add it to the sidebar config here.**
-- `pages/.vitepress/redirects.ts` — The old path → new path of every page moved since the split into sections, applied from the 404 page. A page moved again gets an entry here, and the entries that pointed to its old path point to its new one.
+- `pages/.vitepress/config.ts` — VitePress configuration: site metadata, nav bar, sidebar structure.
+- `pages/.vitepress/redirects.ts` — The old path → new path of every page moved since the split into sections, applied from the 404 page.
 - `pages/` — All documentation pages as `.md` files, in five sections, each with its own sidebar and an `index.md` that is
-  its overview. **A sidebar group is a folder**, as `.claude/rules/documentation.md` sets out. A group shows in the
+  its overview. A sidebar group is a folder, as `docs/standards/pages-standard.md` sets out. A group shows in the
   sidebar once it holds a page. The tree below is the full target; a page marked *(planned)* does not exist yet, and
   goes at the path shown here when it is written.
   - `getting-started/` — Get started
@@ -64,25 +64,14 @@ This is a pure documentation site — no application code, no tests. All content
     - `expressions/` — The expression language and its functions
     - `oauth2_compatibility.md`, `security.md`, `branding_assets.md`, `well-known_providers.md`
 
-## Design
+## Documentation of this repository
 
-`docs/design/` holds the repository's own design documents: how a set of pages is organized and why, read before
-writing one of those pages. `docs/` is not built into the site.
-
-- `docs/design/integration-guides.md` — the roles a backend plays against SympAuthy, the order every backend
-  integration guide gives them in, and what a library page and a guide by kind of application each carry
-
-## Writing Conventions
-
-The writing rules live in `.claude/rules/`, one file per scope, each loaded for the pages its `paths` cover:
-
-- `.claude/rules/documentation.md` — every page under `pages/`
-- `.claude/rules/reference.md` — `pages/reference/`, `pages/deploy/run/monitoring/` and
-  `pages/integrate/beyond_sign_in/authorization_webhook.md`
-- `.claude/rules/concepts.md` — `pages/concepts/` and `pages/getting-started/how_it_works.md`
-- `.claude/rules/guides.md` — the guides and section overviews: `pages/getting-started/index.md`,
-  `pages/getting-started/run_locally.md`, and the pages of `pages/deploy/` and `pages/integrate/` outside
-  `run/monitoring/` and `test/`
+`docs/` is the authority on how the site is built, and is not built into it; start at `docs/index.md`. It holds two
+kinds: *How it works* in `docs/design/`, a design document per set of pages saying how it is organized and why, and
+*How the code is written* in `docs/standards/`, a standard per subject holding the rules a page or a document of
+`docs/` is written to. Read the document governing a change before the pages it governs. Each standard reaches an
+agent through its symlink in `.claude/rules/`, loaded when a file its `paths` match is read, so a rule one of them
+states is not repeated here.
 
 Verify the build succeeds (`npm run docs:build`) after making changes.
 
