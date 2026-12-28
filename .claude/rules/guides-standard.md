@@ -1,0 +1,1 @@
+../../docs/standards/guides-standard.md

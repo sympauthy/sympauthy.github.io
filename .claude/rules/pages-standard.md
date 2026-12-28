@@ -1,0 +1,1 @@
+../../docs/standards/pages-standard.md

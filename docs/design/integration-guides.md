@@ -1,75 +1,91 @@
 # The backend integration guides
 
-A backend integration guide takes the developer of a server-side application through connecting it to SympAuthy:
-the page of a backend library under `pages/integrate/libraries/`, such as
-[Micronaut Security](../../pages/integrate/libraries/micronaut_security.md), and the guides by kind of application
-under `pages/integrate/applications/` that a backend follows. This document says which roles a backend plays against
-SympAuthy, the order every such guide gives them in, and what each page carries. The settings any OpenID Connect
-library needs, whatever its stack, are [Any OpenID Connect library](../../pages/integrate/libraries/index.md)'s; what
-a page of `pages/` is written to is `.claude/rules/`'s.
+A backend integration guide takes the developer of a server-side application through connecting
+it to SympAuthy: the page of a backend library under `pages/integrate/libraries/`, such as
+[Micronaut Security](../../pages/integrate/libraries/micronaut_security.md), and the guides by kind
+of application under `pages/integrate/applications/` that a backend follows. This document says
+which roles a backend plays against SympAuthy, the order every such guide gives them in, and what
+each page carries. The settings any OpenID Connect library needs, whatever its stack, are
+[Any OpenID Connect library](../../pages/integrate/libraries/index.md)'s; what a page of `pages/`
+is written to is [the pages standard](../standards/pages-standard.md)'s, and the standards it
+names.
 
 ## The three roles a backend plays
 
-**A backend plays up to three roles against SympAuthy, and each guide gives them in one order: as a client of
-SympAuthy's APIs, as a resource server, and as its own authorization server with SympAuthy as its provider.** The
-order goes from the role with the fewest moving parts to the one with the most, and each role reuses what the one
-before it set up, so a reader who stops after the role their application plays has read nothing they do not need.
+**A backend plays up to three roles against SympAuthy, and each guide gives them in one order: as
+a client of SympAuthy's APIs, as a resource server, and as its own authorization server with
+SympAuthy as its provider.** The order goes from the role with the fewest moving parts to the one
+with the most, and each role reuses what the one before it set up, so a reader who stops after the
+role their application plays has read nothing they do not need.
 
-**As a client of SympAuthy's APIs, first.** The backend obtains a token for itself with the client credentials grant,
-with the [client scopes](../../pages/concepts/authorization/scope.md) the operator grants it, and calls SympAuthy's
-[Client API](../../pages/reference/api/client.md) with it. No user and no browser take part, and one request checks
-it. It sets up what the other roles reuse: the issuer and its discovery document, the client the operator registers,
-and a token. The same token reaches the backend's own APIs, which recognize it by its `client_id`.
+**As a client of SympAuthy's APIs, first.** The backend obtains a token for itself with the client
+credentials grant, with the [client scopes](../../pages/concepts/authorization/scope.md) the
+operator grants it, and calls SympAuthy's [Client API](../../pages/reference/api/client.md) with
+it. No user and no browser take part, and one request checks it. It sets up what the other roles
+reuse: the issuer and its discovery document, the client the operator registers, and a token. The
+same token reaches the backend's own APIs, which recognize it by its `client_id`.
 
-**As a resource server, second.** The backend protects its API with the access tokens SympAuthy issues: it checks
-their signature against the keys at `jwks_uri`, their `iss`, and their `aud` against the `token-audience` of its
-audience, and reads its permissions off their `scope`. It needs no registration of its own. It is the role most
-backends play: a backend behind a browser or mobile front end checks tokens and signs nobody in, and every backend
-built on SympAuthy so far protects its API or calls one with client credentials rather than signing users in.
+**As a resource server, second.** The backend protects its API with the access tokens SympAuthy
+issues: it checks their signature against the keys at `jwks_uri`, their `iss`, and their `aud`
+against the `token-audience` of its audience, and reads its permissions off their `scope`. It
+needs no registration of its own. It is the role most backends play: a backend behind a browser or
+mobile front end checks tokens and signs nobody in, and every backend built on SympAuthy so far
+protects its API or calls one with client credentials rather than signing users in.
 
-**As its own authorization server, with SympAuthy as its provider, last.** The backend signs its users in through
-SympAuthy, with the authorization code flow of a confidential client, then issues its own session or tokens to its
-front end: SympAuthy authenticates the user, and the backend decides how long and by what its front end stays signed
-in. It holds the most moving parts — the redirect, the backend's own credential and its lifetime, keeping it tied to
-the user's grant at SympAuthy, and the sign-out — and the guide shows it once the two roles before it are in place.
+**As its own authorization server, with SympAuthy as its provider, last.** The backend signs its
+users in through SympAuthy, with the authorization code flow of a confidential client, then issues
+its own session or tokens to its front end: SympAuthy authenticates the user, and the backend
+decides how long and by what its front end stays signed in. It holds the most moving parts — the
+redirect, the backend's own credential and its lifetime, keeping it tied to the user's grant at
+SympAuthy, and the sign-out — and the guide shows it once the two roles before it are in place.
 
 ## What each guide carries
 
-**A backend library's page gives that library's configuration for each role, in the order above, and checks each.**
-One page per library, at `pages/integrate/libraries/<library>.md`, with the configuration and the code a reader
-copies, and a final step that checks every role the page covers. It states the library's own limits against
-SympAuthy where they decide what a reader can do, as Micronaut Security's lack of DPoP does.
+**A backend library's page gives that library's configuration for each role, in the order above,
+and checks each.** One page per library, at `pages/integrate/libraries/<library>.md`, with the
+configuration and the code a reader copies, and a final step that checks every role the page
+covers. It states the library's own limits against SympAuthy where they decide what a reader can
+do, as Micronaut Security's lack of DPoP does.
 
-**A guide by kind of application tells the task whatever the library, and takes its example from a library page.**
-`machine_to_machine.md` is the first role, `api.md` the second and `web_app.md` the third. Each says what the
-application asks the operator for, what it sends and checks, and what it does when SympAuthy refuses, in terms of the
-standards; its library example is a backend library's page, which it links to for the configuration rather than
-repeating it. Micronaut Security is the library the server-side guides take their example from.
+**A guide by kind of application tells the task whatever the library, and takes its example from
+a library page.** `machine_to_machine.md` is the first role, `api.md` the second and `web_app.md`
+the third. Each says what the application asks the operator for, what it sends and checks, and
+what it does when SympAuthy refuses, in terms of the standards; its library example is a backend
+library's page, which it links to for the configuration rather than repeating it. Micronaut
+Security is the library the server-side guides take their example from.
 
-**A library page is added when someone asks for one.** SympAuthy has no SDK of its own, so a library page covers a
-standard OpenID Connect library, and none is written for a library nobody uses against it.
+**A library page is added when someone asks for one.** SympAuthy has no SDK of its own, so a
+library page covers a standard OpenID Connect library, and none is written for a library nobody
+uses against it.
 
 ## The third role on the Micronaut Security page
 
-**Until the third role is designed, the Micronaut Security page signs users in with `idtoken` mode.** The ID token
-SympAuthy issues is the session, and the user signs in again when it expires. It is the closest Micronaut Security
-comes to the third role with configuration alone: the backend issuing its own credential is Micronaut's `cookie` mode,
-which signs a JWT of its own, and renewing it from SympAuthy's refresh token takes code the application writes,
-since Micronaut Security does not refresh a provider's tokens. The page's section *Use SympAuthy as a provider* is
-rewritten to the third role once the questions below are settled. It does not combine with the resource server of
-the section before it, whose access tokens `idtoken` mode refuses.
+**Until the third role is designed, the Micronaut Security page signs users in with `idtoken`
+mode.** The ID token SympAuthy issues is the session, and the user signs in again when it expires.
+It is the closest Micronaut Security comes to the third role with configuration alone: the backend
+issuing its own credential is Micronaut's `cookie` mode, which signs a JWT of its own, and renewing
+it from SympAuthy's refresh token takes code the application writes, since Micronaut Security does
+not refresh a provider's tokens. The page's section *Use SympAuthy as a provider* is rewritten to
+the third role once the questions below are settled. It does not combine with the resource server
+of the section before it, whose access tokens `idtoken` mode refuses.
 
 ## What this document does not settle
 
-- **The credential the backend issues to its front end**: a session cookie, its own signed JWT, or either, and what
-  sets its lifetime.
-- **Where the backend keeps SympAuthy's refresh token** — in a server-side store, or inside the credential it issues —
-  and whether renewing it is what keeps the backend's credential tied to a grant still live at SympAuthy.
-- **What a sign-out ends**: the backend's credential alone, or the grant at SympAuthy too through its logout, and
-  whether the guide covers the [backchannel logout](../../pages/reference/security.md) and security events that end
-  the backend's session when SympAuthy revokes the grant.
-- **The code the Micronaut Security page carries for the third role**, such as a `RefreshTokenPersistence`, and how
-  it is checked.
+- **The credential the backend issues to its front end**: a session cookie, its own signed JWT, or
+  either, and what sets its lifetime.
+- **Where the backend keeps SympAuthy's refresh token** — in a server-side store, or inside the
+  credential it issues — and whether renewing it is what keeps the backend's credential tied to a
+  grant still live at SympAuthy.
+- **What a sign-out ends**: the backend's credential alone, or the grant at SympAuthy too through
+  its logout, and whether the guide covers the [backchannel
+  logout](../../pages/reference/security.md) and security events that end the backend's session
+  when SympAuthy revokes the grant.
+- **The code the Micronaut Security page carries for the third role**, such as a
+  `RefreshTokenPersistence`, and how it is checked.
 - **DPoP for a backend**, which Micronaut Security neither sends nor checks.
-- **Whether the guides by kind of application show the requests on the wire** beside the library's configuration,
-  which #149 leaves open.
+- **Whether the guides by kind of application show the requests on the wire** beside the
+  library's configuration, which #149 leaves open.
+
+---
+
+← [How it works](index.md)
