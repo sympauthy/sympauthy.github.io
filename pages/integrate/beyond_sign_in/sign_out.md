@@ -55,7 +55,7 @@ Your application signs a user out by sending their browser to SympAuthy's sign-o
 `end_session_endpoint` of the discovery document, at `/api/openid/logout` on the SympAuthy server. This is
 [OpenID Connect RP-Initiated Logout 1.0](https://openid.net/specs/openid-connect-rpinitiated-1_0.html), and most
 OpenID Connect libraries build the request for you, as [Micronaut Security](/integrate/libraries/micronaut_security#sign-your-users-out)
-does. It is a `GET` with the parameters in the query, or a form `POST`, which keeps the ID token out of the URL and so
+and [oidc-client-ts](/integrate/libraries/oidc_client_ts#_5-sign-your-users-out) do. It is a `GET` with the parameters in the query, or a form `POST`, which keeps the ID token out of the URL and so
 out of the logs of every server the browser passes through:
 
 | Parameter                  | Required | What it does                                                                                                                                                              |

@@ -7,6 +7,7 @@ guide of its own is listed beside this page in the sidebar: follow that guide in
 configuration for that library:
 
 - [Micronaut Security](/integrate/libraries/micronaut_security).
+- [oidc-client-ts](/integrate/libraries/oidc_client_ts).
 
 ## Before you start
 
