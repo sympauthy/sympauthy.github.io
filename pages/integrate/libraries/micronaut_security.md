@@ -276,7 +276,7 @@ public Map<String, Object> me(Authentication authentication) {
 Micronaut sends a user to the end session endpoint, the provider's sign-out address, only for the providers it
 recognizes by their issuer, and SympAuthy is not one of them. Tell it to sign out as it does with Okta: `okta` only
 names the standard sign-out request, which sends the `id_token_hint` and the `post_logout_redirect_uri` that
-[SympAuthy's logout](/reference/security#logout) requires, and nothing is sent to Okta.
+[SympAuthy's logout](/integrate/beyond_sign_in/sign_out#_2-send-the-user-to-sympauthy-to-sign-out) requires, and nothing is sent to Okta.
 
 ```yaml [application.yml]
 micronaut:

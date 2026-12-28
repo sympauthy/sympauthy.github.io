@@ -159,7 +159,7 @@ names `id-token` reaches it too, but only for an authorization that
 [asked for it by name](/concepts/claims/#asking-for-a-claim-in-the-request).
 
 Every ID token also carries `sid`, the identifier of the [grant](/concepts/grants/grant) it was issued under. A client sends
-the ID token back to [sign the user out](/reference/security#logout), and `sid` is what names the grant to revoke.
+the ID token back to [sign the user out](/integrate/beyond_sign_in/sign_out#_2-send-the-user-to-sympauthy-to-sign-out), and `sid` is what names the grant to revoke.
 
 ### Expiration
 

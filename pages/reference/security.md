@@ -208,22 +208,9 @@ consent they rest on — belongs to an audience the client has left. See
 
 SympAuthy implements [OpenID Connect RP-Initiated Logout 1.0](https://openid.net/specs/openid-connect-rpinitiated-1_0.html)
 at `/api/openid/logout`, published as `end_session_endpoint` in the discovery document. A client signing a person out
-sends their browser there, by `GET` with the parameters in the query or by a form `POST`, which keeps the ID token out
-of the URL:
-
-| Parameter                  | Required | What it does                                                                                                                                                              |
-|----------------------------|----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `id_token_hint`            | Yes      | An ID token this server issued to the client. The grant it was issued under, which it names as `sid`, is revoked. An expired one is accepted.                             |
-| `post_logout_redirect_uri` | Yes      | Where the browser is sent once the grant is revoked: one of the client's [`allowed-post-logout-redirect-uris`](/reference/configuration/client), matched as a redirect URI is. |
-| `state`                    | No       | Returned unchanged as `state` on `post_logout_redirect_uri`. At most 512 characters.                                                                                      |
-| `client_id`                | No       | Must be the client the ID token was issued to when sent.                                                                                                                  |
-
-The browser is answered **303** to `post_logout_redirect_uri`, also when the grant was already revoked or has lapsed.
-A request refused is answered **400** `invalid_request` in the OAuth 2 error body, never redirected, and revokes
-nothing: a missing ID token, one this server did not sign or issued to a client no longer configured, a `client_id`
-naming another client, a URL the client does not list, a `state` too long. An ID token issued before SympAuthy
-claimed `sid` names no grant and is refused too; the next one the client is issued, at a refresh or a sign-in,
-carries it. `logout_hint` and `ui_locales` are accepted and not read.
+sends their browser there with an ID token of the grant to end, and SympAuthy revokes that grant and sends the browser
+back to one of the client's [`allowed-post-logout-redirect-uris`](/reference/configuration/client). What the request
+carries, its answer and its refusals are in [Sign your users out](/integrate/beyond_sign_in/sign_out#_2-send-the-user-to-sympauthy-to-sign-out).
 
 A logout is a [revocation](#token-revocation) of that one grant, listed with `revoked_by` set to `logout`. SympAuthy
 keeps no session of its own between authorizations, so there is nothing else to end: the person's other grants, on
@@ -236,68 +223,19 @@ through [Shared Signals](#shared-signals), as it is of every other revocation.
 ## Telling a client a grant was revoked {#backchannel-logout}
 
 SympAuthy implements [OpenID Connect Back-Channel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0.html).
-A client whose application keeps a session of its own with the end-user — the cookie it set after the sign-in — would
-otherwise keep it until a refresh is refused, however soon its tokens stop working. When a grant that issued the client
-an ID token is taken out of service, SympAuthy posts a **logout token** to each of the client's
+When a grant that issued the client an ID token is [revoked](/concepts/grants/grant#what-takes-a-grant-out-of-service),
+whatever revoked it, SympAuthy posts a **logout token** to each of the client's
 [receivers](/concepts/clients/client#receivers) declaring the `backchannel-logout` callback, at its
-[`backchannel-logout.uri`](/reference/configuration/receiver#receivers-id-backchannel-logout). Every
-[revocation](/concepts/grants/grant#what-takes-a-grant-out-of-service) sends one: an administrator's, a consent revoked, a
-password reset, a passkey removed, a replayed authorization code, a [logout](#logout), and the client's own call to the
-[revocation endpoint](#token-revocation).
-
-No token is sent for a grant that issued no ID token: one whose authorization did not ask for
-[`openid`](/concepts/authorization/scope#grantable-scope), a `client_credentials` grant, an
-[act-as grant](/concepts/grants/grant#act-as-grants), or a grant revoked before its code was exchanged. Nor for a grant
-already revoked, expired or lapsed, nor for a grant that stops being served without being revoked — past
-`auth.grant.expiration`, or whose client was removed or moved to another audience, as
-[above](#token-revocation): the application still handles a refused refresh for those.
+[`backchannel-logout.uri`](/reference/configuration/receiver#receivers-id-backchannel-logout), so that the client's
+application ends its own session with the end-user. The token is a JWT signed with the key ID tokens are signed with,
+so the endpoint shares no secret with SympAuthy. Which revocations send one, what the endpoint receives and checks,
+and how its answer is retried are in
+[Sign your users out](/integrate/beyond_sign_in/sign_out#_4-end-the-session-when-sympauthy-tells-you).
 
 **Where this departs from the specification**: `sid` names the grant, a session between one client and the end-user,
 not a session SympAuthy keeps across clients, so a revocation reaches only the client whose grant it was. And a `4xx`,
-`400` included, counts as the receiver failing (below).
-
-### What the endpoint receives
-
-The token is POSTed form-encoded as `logout_token`, at the next poll of the [queue](/reference/configuration/advanced#advanced-queue)
-after the revocation is saved — within five seconds by default. It is a JWT signed with the key ID tokens are signed
-with, under the header `typ` `logout+jwt`, and carries:
-
-| Claim        | Value                                                                                         |
-|--------------|-----------------------------------------------------------------------------------------------|
-| `iss`        | the issuer, as in an ID token                                                                 |
-| `aud`        | the client's `client_id`: a receiver shared by several clients tells them apart by it         |
-| `sub`        | the end-user, as the ID tokens of the grant name them                                         |
-| `sid`        | the grant, as the ID tokens issued under it name it: the client ends the session they started |
-| `iat`, `exp` | when the token was signed, and two minutes after                                              |
-| `jti`        | a new identifier at each attempt                                                              |
-| `events`     | `{"http://schemas.openid.net/event/backchannel-logout": {}}`                                  |
-
-The endpoint checks the signature against the public keys the discovery document publishes (see
-[Token signing](#token-signing)), then `typ`, `iss`, `aud`, `exp` and `events`, ends the session matching `sid`, and
-answers **`2xx` to every token it can read** — one naming a session it no longer holds, or never opened, included.
-Each attempt signs a new token with a new `jti`, so a token received twice is a logout of a session already ended.
-
-### What its answer does
-
-| The endpoint                                                                                              | The token              |
-|-----------------------------------------------------------------------------------------------------------|------------------------|
-| answers `2xx`                                                                                             | delivered              |
-| answers `408`, `429` or `5xx`, does not answer within [`advanced.client-events.timeout`](/reference/configuration/advanced#advanced-client-events), or cannot be reached | retried                |
-| answers a redirect (`3xx`)                                                                                | given up, not followed |
-| answers any other `4xx`, `400` included                                                                   | given up               |
-
-Every answer but a `2xx` degrades the receiver's [condition](/deploy/run/monitoring/conditions) and counts toward its
-[circuit breaker](/reference/configuration/advanced#advanced-circuit-breakers), which a receiver's authorization
-webhook shares: a logout endpoint answering `400`, as the specification has an endpoint answer a token it could not
-process, can stop the webhook calls of every client on that receiver.
-
-A token is retried on the [queue's schedule](/reference/configuration/advanced#advanced-queue-retry) until the grant would
-have lapsed on its own: the latest expiry among its tokens and authorization codes when it was revoked, and no later
-than its lifetime. A grant holding a refresh token with no expiry (no `refresh-expiration`), and with no lifetime of its
-own (no `auth.grant.expiration`), sends a token retried until it is delivered or given up. A token whose receiver, callback or
-client the configuration no longer holds, or whose client no longer references the receiver, is given up; one still
-waiting when the deployment restarts with a new `backchannel-logout.uri` goes to the new one. The discovery document
-advertises `backchannel_logout_supported` and `backchannel_logout_session_supported`, both `true`.
+`400` included, counts as the receiver failing. The discovery document advertises `backchannel_logout_supported` and
+`backchannel_logout_session_supported`, both `true`.
 
 ## Pushing Shared Signals events to a risk platform {#shared-signals}
 
@@ -349,7 +287,7 @@ answers `2xx` — RFC 8935's `202` — to every event it can read, and treats a 
 
 ### What its answer does {#shared-signals-answer}
 
-The answer is read [as a logout endpoint's is](#what-its-answer-does): a `2xx` delivers the event; a `408`, `429`,
+The answer is read [as a logout endpoint's is](/integrate/beyond_sign_in/sign_out#what-your-answer-does): a `2xx` delivers the event; a `408`, `429`,
 `5xx`, a timeout past [`advanced.client-events.timeout`](/reference/configuration/advanced#advanced-client-events) or an
 endpoint out of reach retries it; a redirect, never followed, or any other `4xx` gives it up — a `400`, which RFC 8935
 has the platform answer for an event it cannot accept, and a `401` or `403`, which the same header would get again.
@@ -357,7 +295,7 @@ Every answer but a `2xx` degrades the receiver's [condition](/deploy/run/monitor
 breaker every callback of the receiver shares.
 
 An event is retried until it is delivered or given up, for as long as its type allows: a `session-revoked` as long as
-the logout token of its grant, a verification event ten minutes, and a `credential-change` without end — once retries
+[the logout token of its grant](/integrate/beyond_sign_in/sign_out#what-your-answer-does), a verification event ten minutes, and a `credential-change` without end — once retries
 have slowed, every [`retry.max-delay`](/reference/configuration/advanced#advanced-queue-retry). An event given up is
 never sent again, and cannot be fetched: when the platform changes the `Authorization` value it accepts, change
 `authorization-header` first, and watch the receiver's condition on [`/health`](/deploy/run/monitoring/conditions#on-health).

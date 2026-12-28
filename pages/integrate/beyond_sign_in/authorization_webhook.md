@@ -121,7 +121,7 @@ given, so scopes denied during an outage come back only when the end-user author
 receiver answers.
 
 A receiver that also declares `backchannel-logout` or `shared-signals` counts the
-[logout tokens](/reference/security#backchannel-logout) and [Shared Signals events](/reference/security#shared-signals)
+[logout tokens](/integrate/beyond_sign_in/sign_out#what-your-answer-does) and [Shared Signals events](/reference/security#shared-signals)
 its endpoints fail to take among those failures, a `4xx` included: an endpoint refusing them opens the breaker the
 webhook shares, and the client's authorizations then follow `on-failure`. Where that matters, declare those endpoints
 on a receiver of their own.

@@ -3,8 +3,10 @@
 A backend integration guide takes the developer of a server-side application through connecting
 it to SympAuthy: the page of a backend library under `pages/integrate/libraries/`, such as
 [Micronaut Security](../../pages/integrate/libraries/micronaut_security.md), and the guides by kind
-of application under `pages/integrate/applications/` that a backend follows, and the [Client
-API](../../pages/integrate/beyond_sign_in/client_api.md) guide. This document says which roles a
+of application under `pages/integrate/applications/` that a backend follows, the [Client
+API](../../pages/integrate/beyond_sign_in/client_api.md) guide, and the [sign-out
+guide](../../pages/integrate/beyond_sign_in/sign_out.md) every application that signs users in
+follows. This document says which roles a
 backend plays against SympAuthy, the order every such guide gives them in, and what each page
 carries. The settings any OpenID Connect library needs, whatever its stack, are
 [Any OpenID Connect library](../../pages/integrate/libraries/index.md)'s; what a page of `pages/`
@@ -108,6 +110,25 @@ the `sub` of their ID token or by their account at a provider, and neither needs
 paragraph says how to walk every page, and [Collections](../../pages/reference/api/collections.md)
 holds the bounds and the errors.
 
+## Signing out, whatever the role
+
+**Signing out has a guide of its own, [Sign your users
+out](../../pages/integrate/beyond_sign_in/sign_out.md), which every application that signs its
+users in follows, whatever its library.** It holds what crosses SympAuthy in both directions: the
+sign-out request and its refusals, and the logout token SympAuthy posts when a grant is revoked,
+with what the endpoint checks and how its answer is retried. The Security page's sections on
+logout and back-channel logout keep only what SympAuthy implements and where it departs from the
+specifications, and link to the guide: the tables an integrator reads while building were
+otherwise on a page they look things up in, written from the server's side.
+
+**The guide covers the application's own session only where it meets SympAuthy.** It has the
+application keep the ID token and its `sid` with the session, end the session no later than the
+browser's return from SympAuthy, and find it by `sid` when a logout token arrives; a session the
+server cannot find by `sid`, such as one held only in a signed cookie, is refused once a logout
+token named its `sid`. What the session is — a cookie, a signed JWT, a mobile application's store
+— the guide leaves to the application, as the closing section leaves the third role's credential
+open.
+
 ## What this document does not settle
 
 - **The credential the backend issues to its front end**: a session cookie, its own signed JWT, or
@@ -115,10 +136,9 @@ holds the bounds and the errors.
 - **Where the backend keeps SympAuthy's refresh token** — in a server-side store, or inside the
   credential it issues — and whether renewing it is what keeps the backend's credential tied to a
   grant still live at SympAuthy.
-- **What a sign-out ends**: the backend's credential alone, or the grant at SympAuthy too through
-  its logout, and whether the guide covers the [backchannel
-  logout](../../pages/reference/security.md) and security events that end the backend's session
-  when SympAuthy revokes the grant.
+- **What a sign-out ends in the third role**: the backend's credential alone, or the grant at
+  SympAuthy too through [the sign-out guide](../../pages/integrate/beyond_sign_in/sign_out.md), and
+  whether the Shared Signals events that also report a revoked grant end the backend's session.
 - **The code the Micronaut Security page carries for the third role**, such as a
   `RefreshTokenPersistence`, and how it is checked.
 - **DPoP for a backend**, which Micronaut Security neither sends nor checks.

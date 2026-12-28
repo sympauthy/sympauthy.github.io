@@ -18,6 +18,8 @@ accepts the tokens SympAuthy issues. An application that signs its users in is o
 - [Authorization Webhook](/integrate/beyond_sign_in/authorization_webhook): let your application's backend decide which
   [scopes](/concepts/authorization/scope) a user is granted, when the rules a deployment can write in its configuration are not
   enough.
+- [Sign your users out](/integrate/beyond_sign_in/sign_out): sign a user out of your application and of SympAuthy,
+  and end their session when SympAuthy tells your backend their grant was revoked.
 - [Security Events](/integrate/beyond_sign_in/security_events): receive the events SympAuthy pushes when a session of
   your application's users is revoked or one of their credentials changes, and check that they reach you.
 - [Client API](/integrate/beyond_sign_in/client_api): read the users who signed in to your application, and write the
