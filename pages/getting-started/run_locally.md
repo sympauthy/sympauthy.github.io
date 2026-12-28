@@ -1,4 +1,4 @@
-# Run SympAuthy locally
+# Run SympAuthy locally with Docker
 
 In this quickstart guide, you will learn how to run SympAuthy locally using Docker and connect to it using OAuth 2.1.
 
@@ -200,6 +200,19 @@ the [database configuration](/reference/configuration/database).
 You can pass additional configurations to the server by appending the following to the command:
 ```-<configuration key>=<value>```. The list of available ```<configuration key>```  is described in details in
 the [Configuration](/reference/configuration/) section of this documentation.
+
+#### Reaching a service on your machine
+
+A key pointing the server at a service running on your machine, outside Docker, such as a telemetry collector, cannot
+name `localhost`: inside the container, `localhost` is the container itself. Write `host.docker.internal` instead,
+which is how a container reaches the host it runs on:
+
+```
+'-otel.exporter.otlp.endpoint=http://host.docker.internal:4318'
+```
+
+On Linux, also add `--add-host=host.docker.internal:host-gateway` to the `docker run` command, before the image, for
+that name to resolve.
 
 ## Test your SympAuthy instance
 

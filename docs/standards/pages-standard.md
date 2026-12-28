@@ -60,6 +60,27 @@ request's description.
 token doors*, and list the members where they matter; a closed set — the removed keys of a
 migration, the conditions of one example — may be counted.
 
+## A technology beside SympAuthy
+
+**How SympAuthy works with one technology beside it — a client library, a container platform, a
+reverse proxy, a secret store, a database — is written only on a page about that technology.**
+Every other page states what holds whichever one the reader runs, in the terms of SympAuthy and of
+the standards, so that it can be carried out with any. A reverse proxy guide says what the proxy
+must do — forward the host, terminate TLS, set the address header — and the nginx configuration
+that does it is on nginx's page.
+
+**A page about a technology names it in its title, and links to the generic page it applies**:
+*Deploy with Docker Compose*, *Micronaut Security*. The generic page links to each technology page
+written for it, and shows none of their configuration, commands or files, not even as an example.
+
+**A Reference page names a technology where it is a value a key accepts.** The proxies
+`advanced.security-context.ip` takes are listed, each with what it must do, on the page of that
+key.
+
+**The framework the server is built on is not a technology beside it.** A key or variable the
+server reads through it, such as `MICRONAUT_CONFIG_FILES` or `r2dbc`, is SympAuthy's own
+configuration, and is written wherever a page needs it.
+
 ## Examples and sections
 
 **A YAML example illustrates only the feature it documents.** It is not a complete reference of

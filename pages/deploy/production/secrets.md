@@ -11,7 +11,7 @@ You need:
 - your configuration file, and the secrets [What a deployment is made of](/deploy/components#_7-write-down-your-values)
   listed;
 - a way to give the container environment variables or a file without writing them where the configuration is kept:
-  your platform's secret store, or a `.env` file only its administrators read.
+  your platform's secret store, or a file only its administrators read.
 
 ## 1. Find the secrets in your configuration
 
@@ -27,7 +27,7 @@ These keys hold a secret, when your configuration has them:
 | [`otel.exporter.otlp.headers`](/deploy/run/monitoring/#turning-telemetry-on)          | the key a hosted telemetry backend asks every export to carry, read by the [OpenTelemetry SDK](https://opentelemetry.io/docs/languages/java/configuration/) |
 
 **The keys the server signs tokens with are not among them.** The server generates them itself and keeps them in its
-database, which is why the database and its backups are protected like secrets, as [Prepare the
+database, which is why the database and its backups are protected like secrets, as [Prepare the PostgreSQL
 database](/deploy/production/database#_5-back-it-up) says.
 
 ## 2. Replace each secret with a placeholder
@@ -53,16 +53,10 @@ The key stays written in the file, where it is reviewed with the rest of the con
 
 ## 3. Pass the values to the container
 
-Set each variable from your platform's secret store. With Docker Compose, from the `.env` file beside the Compose
-file:
-
-```yaml
-services:
-  sympauthy:
-    environment:
-      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
-      BILLING_CLIENT_SECRET: ${BILLING_CLIENT_SECRET}
-```
+Set each variable of step 2 in the container's environment, from your platform's secret store, under the name its
+placeholder gives: `DATABASE_PASSWORD`, `BILLING_CLIENT_SECRET`. [Deploy with Docker
+Compose](/deploy/platforms/docker_compose#_1-create-a-directory-and-the-secrets-file) says how a Compose deployment
+passes them.
 
 **A platform that hands secrets over as files can hand a configuration file instead.** Write the secret keys in a
 second YAML file, kept in your secret store, mount it, and list it after the first in `MICRONAUT_CONFIG_FILES`,
@@ -91,7 +85,8 @@ or `otel` belongs to the framework and is not checked either way, so spell those
 ## 4. Check that the file holds no secret
 
 Search the file for every secret you passed, and find none: each key of step 1 holds a `${…}` placeholder, or is in
-the second file. Then restart the server, and check that it started with them:
+the second file. Then, once the server is [deployed](/deploy/platforms/docker_compose) with them, check that it
+started:
 
 - **The log's banner says the server is ready.** A variable that is not set stops the server before it, with
   `Could not resolve placeholder` and the variable's name. A wrong database password stops it too, at the start,
@@ -99,7 +94,7 @@ the second file. Then restart the server, and check that it started with them:
 - **`/health` answers `"database"` `UP`:**
 
   ```sh
-  curl http://localhost:8080/health
+  curl https://auth.example.com/health
   ```
 
 - **A client authenticates with its secret**, the first time its application asks for a token, and a mail arrives

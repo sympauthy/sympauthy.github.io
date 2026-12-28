@@ -2,7 +2,7 @@
 
 A SympAuthy deployment is the server, a PostgreSQL database, and the public URL your users and applications reach it
 at. A mail server joins them when SympAuthy sends mail, and a telemetry collector when you watch it. This guide goes
-through each part, says what it asks of you, and ends with the values the install and production guides ask for, so
+through each part, says what it asks of you, and ends with the values the production and deploy guides ask for, so
 that you gather them once.
 
 ## Before you start
@@ -14,20 +14,28 @@ You need:
 
 ## 1. The server
 
-SympAuthy is one container image, `ghcr.io/sympauthy/sympauthy-nightly`. It answers plain HTTP on port `8080`, and
+SympAuthy is one container image, `ghcr.io/sympauthy/sympauthy-nightly`, for `linux/amd64` and `linux/arm64`. It
+answers plain HTTP on port `8080`, which [`micronaut.server.port`](/reference/configuration/#micronaut) changes, and
 serves everything from that one port: the OAuth 2.1 and OpenID Connect endpoints, its own APIs, the sign-in pages and
 the admin console.
 
+**Its tag `latest` moves every night, and the build it leaves behind is deleted.** A deployment pulling
+`sympauthy-nightly` runs another build than the one you deployed the next time it pulls, or fails to pull at all.
+Copy the build you deploy into a registry you control, every platform it is published for included, and deploy it
+from there; moving to a newer build is an upgrade, which this documentation does not cover yet.
+
 **The server keeps nothing on its own disk.** Everything it holds, the keys it signs tokens with included, is in its
 database, so a container can be replaced or restarted without losing anything, and several instances can share one
-database.
+database. Give the container no volume but its configuration. How much memory to give it is in [Sizing an instance's
+memory](/deploy/run/monitoring/#sizing-an-instance-s-memory).
 
-**It is configured with text**: a YAML file, environment variables, or arguments passed to it, as the
-[configuration reference](/reference/configuration/) describes. Nothing has to be set through an interface before it
-runs.
+**It is configured with text**: a YAML file, whose path the `MICRONAUT_CONFIG_FILES` environment variable names,
+environment variables, and arguments passed to it, written `-<key>=<value>`; a value set in a later one replaces the
+same key in an earlier one, as the [configuration reference](/reference/configuration/) describes. The server runs as
+user `65532`, so the file must be readable by that user. Nothing has to be set through an interface before it runs.
 
-[Run the container image](/deploy/install/container_image) says what any platform needs to run it, and
-[Install with Docker Compose](/deploy/install/docker_compose) runs it with its database on one machine.
+**The image holds the server and nothing else**, no shell and no `curl`: a health check asks
+[`/health`](/deploy/run/monitoring/conditions#on-health) from outside the container.
 
 ## 2. The database
 
@@ -35,7 +43,7 @@ SympAuthy stores its data in PostgreSQL. You create the database and the role it
 tables in it, and brings them up to date, every time it starts.
 
 The database holds every account, every grant and the server's signing keys: it is what you back up, and what you
-protect like a secret. [Prepare the database](/deploy/production/database) takes you through it.
+protect like a secret. [Prepare the PostgreSQL database](/deploy/production/database) takes you through it.
 
 ## 3. The public URL
 
@@ -47,7 +55,7 @@ sends a browser to, so you set it in its configuration, and every application yo
 the tokens already issued name the old one.
 
 The server does not speak HTTPS itself: a reverse proxy in front of it holds the certificate and forwards each request
-to it. [Put a reverse proxy in front](/deploy/production/reverse_proxy) shows how.
+to it. [Put a reverse proxy in front](/deploy/production/reverse_proxy/) shows how.
 
 ## 4. A mail server, if SympAuthy sends mail
 
@@ -62,7 +70,7 @@ the admin console under `/admin` once you turn it on. You give them your name, l
 [UI configuration](/reference/configuration/ui), and need nothing else to run them.
 
 Your users reach the sign-in pages through your applications, which send them there. You reach the console yourself,
-once you have [signed in as the first administrator](/deploy/production/first_administrator).
+once you have [signed in as the first administrator](/deploy/run/first_administrator).
 
 ## 6. A telemetry collector, if you watch the server
 
@@ -72,16 +80,16 @@ ships with telemetry off.
 
 ## 7. Write down your values
 
-Fill in this table before you install. Each value goes into the configuration that the guide in the last column
+Fill in this table before you go to production. Each value goes into the configuration that the guide in the last column
 writes, and a value marked secret goes where [Keep secrets out of the configuration](/deploy/production/secrets) says.
 
 | Value                                    | Example                    | Secret | Asked for by                                                                         |
 |------------------------------------------|----------------------------|--------|--------------------------------------------------------------------------------------|
 | The public URL                           | `https://auth.example.com` | no     | [Production checklist](/deploy/production/checklist)                                  |
-| The database's host, port and name       | `db.internal:5432/sympauthy` | no   | [Prepare the database](/deploy/production/database)                                   |
-| The database role                        | `sympauthy`                | no     | [Prepare the database](/deploy/production/database)                                   |
-| The database role's password             |                            | yes    | [Prepare the database](/deploy/production/database)                                   |
-| The reverse proxy you put in front       | nginx                      | no     | [Put a reverse proxy in front](/deploy/production/reverse_proxy)                      |
+| The database's host, port and name       | `db.internal:5432/sympauthy` | no   | [Prepare the PostgreSQL database](/deploy/production/database)                       |
+| The database role                        | `sympauthy`                | no     | [Prepare the PostgreSQL database](/deploy/production/database)                       |
+| The database role's password             |                            | yes    | [Prepare the PostgreSQL database](/deploy/production/database)                       |
+| The reverse proxy you put in front       | nginx                      | no     | [Put a reverse proxy in front](/deploy/production/reverse_proxy/)                    |
 | The SMTP server, user and password       | `smtp.example.com`         | the password | [Mail configuration](/reference/configuration/mail), if SympAuthy sends mail     |
 
 ## 8. Check your values
@@ -93,6 +101,5 @@ dig +short auth.example.com
 ```
 
 It answers with the address of the machine your reverse proxy will run on. Every other row of the table holds a value,
-or is a mail server you do not need: you have what the next guides ask for. Install SympAuthy [with Docker
-Compose](/deploy/install/docker_compose) or [from the container image](/deploy/install/container_image), then go
-through the [production checklist](/deploy/production/checklist).
+or is a mail server you do not need: you have what the next guides ask for. Go through the [production
+checklist](/deploy/production/checklist), then deploy [with Docker Compose](/deploy/platforms/docker_compose).

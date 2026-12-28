@@ -99,30 +99,19 @@ receives OTLP and shows what it receives.
 
 2. Follow the Run SympAuthy locally guide up to
    [running SympAuthy](/getting-started/run_locally#running-sympauthy), and append the two keys that turn telemetry on and the
-   one that [turns traces on](/deploy/run/monitoring/traces#turning-traces-on) to the `docker run` command as arguments:
+   one that [turns traces on](/deploy/run/monitoring/traces#turning-traces-on) to the server's arguments:
 
-   ```bash
-   docker run -ti --rm -p 8080:8080 \
-     --network sympauthy-network \
-     -e MICRONAUT_ENVIRONMENTS=default,admin \
-     ghcr.io/sympauthy/sympauthy-nightly:latest \
-     '-r2dbc.datasources.default.url=r2dbc:postgresql://sympauthy-postgres:5432/getting_started_with_sympauthy' \
-     '-r2dbc.datasources.default.username=sympauthy_pg_user' \
-     '-r2dbc.datasources.default.password=sympauthy_pg_password' \
-     '-auth.issuer=http://localhost:8080' \
-     '-auth.by-password.enabled=true' \
-     '-auth.identifier-claims=email' \
-     '-claims.email.enabled=true' \
-     '-urls.root=http://localhost:8080' \
-     '-micronaut.otel.enabled=true' \
-     '-otel.exporter.otlp.endpoint=http://host.docker.internal:4318' \
-     '-otel.traces.sampler=parentbased_always_on'
+   ```
+   '-micronaut.otel.enabled=true'
+   '-otel.exporter.otlp.endpoint=http://<the host otel-tui runs on>:4318'
+   '-otel.traces.sampler=parentbased_always_on'
    ```
 
    Without the last line, otel-tui shows the metrics and the log records, and no trace.
 
-   `host.docker.internal` is how a container reaches the host it runs on. On Linux, add
-   `--add-host=host.docker.internal:host-gateway` to the command for that name to resolve.
+   The endpoint is otel-tui's address as the server reaches it, which is not `localhost` when the server runs in a
+   container: [Reaching a service on your
+   machine](/getting-started/run_locally#reaching-a-service-on-your-machine) gives the host name to write.
 
 3. Metrics arrive every ten seconds, from startup on. Open `http://localhost:8080/swagger-ui`, or
    [sign in to the Admin UI](/getting-started/run_locally#test-your-sympauthy-instance), and each request appears in otel-tui as a

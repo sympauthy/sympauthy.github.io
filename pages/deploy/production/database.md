@@ -1,9 +1,9 @@
-# Prepare the database
+# Prepare the PostgreSQL database
 
-SympAuthy keeps everything it knows in a PostgreSQL database: accounts, grants, and the keys it signs tokens with. This
-guide creates that database and the role SympAuthy connects as, connects SympAuthy to it over TLS, and says how many
-connections to expect and what to back up. The keys it sets are listed on the [database
-configuration](/reference/configuration/database) page.
+SympAuthy keeps everything it knows in a PostgreSQL database: accounts, grants, and the keys it signs tokens with.
+PostgreSQL is the one database a production deployment runs on. This guide creates that database and the role
+SympAuthy connects as, connects SympAuthy to it over TLS, and says how many connections to expect and what to back up.
+The keys it sets are listed on the [database configuration](/reference/configuration/database) page.
 
 ## Before you start
 
@@ -13,11 +13,8 @@ You need:
   create roles and databases, such as `psql` as `postgres`;
 - a password for SympAuthy's role, generated rather than chosen, such as the output of `openssl rand -hex 32`.
 
-[Install with Docker Compose](/deploy/install/docker_compose) creates the database and its role itself, and its
-`application.yml` already holds the connection, to the `postgres` service and without TLS, which that PostgreSQL does
-not offer: with it, steps 1 to 3 are done, and you go on at [step 4](#_4-count-the-connections). The role it creates
-from `POSTGRES_USER` is a PostgreSQL superuser, not the role step 1 creates: to hold SympAuthy to its own database,
-create that role in the Compose PostgreSQL and connect as it.
+[Deploy with Docker Compose](/deploy/platforms/docker_compose#_2-connect-the-configuration-to-the-compose-database)
+can run PostgreSQL beside SympAuthy; that guide says which of the steps below it does for you.
 
 ## 1. Create the role and its database
 
@@ -84,7 +81,8 @@ holding a copy can sign tokens your applications accept.
 
 ## 6. Check the connection
 
-Start SympAuthy. On its first start against the new database, its log says it created its tables:
+Once SympAuthy is [deployed](/deploy/platforms/docker_compose) with this connection, its log says, on its first start
+against the new database, that it created its tables:
 
 ```
 INFO  o.f.core.internal.command.DbMigrate - Successfully applied N migrations to schema "public", now at version vX.Y.Z
@@ -93,7 +91,7 @@ INFO  o.f.core.internal.command.DbMigrate - Successfully applied N migrations to
 Then ask it whether it reaches the database:
 
 ```sh
-curl http://localhost:8080/health
+curl https://auth.example.com/health
 ```
 
 It answers with `"database":{"name":"sympauthy","status":"UP", …}`.

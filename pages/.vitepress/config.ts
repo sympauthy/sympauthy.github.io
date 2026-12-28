@@ -121,25 +121,31 @@ export default defineConfig({
           ]
         },
         {
-          text: 'Install',
-          items: [
-            { text: 'Docker Compose', link: '/deploy/install/docker_compose' },
-            { text: 'Container image', link: '/deploy/install/container_image' },
-          ]
-        },
-        {
           text: 'Go to production',
           items: [
             { text: 'Checklist', link: '/deploy/production/checklist' },
-            { text: 'Database', link: '/deploy/production/database' },
-            { text: 'Reverse proxy', link: '/deploy/production/reverse_proxy' },
+            { text: 'PostgreSQL', link: '/deploy/production/database' },
+            {
+              text: 'Reverse proxy',
+              link: '/deploy/production/reverse_proxy/',
+              collapsed: false,
+              items: [
+                { text: 'nginx', link: '/deploy/production/reverse_proxy/nginx' },
+              ]
+            },
             { text: 'Secrets', link: '/deploy/production/secrets' },
-            { text: 'First administrator', link: '/deploy/production/first_administrator' },
+          ]
+        },
+        {
+          text: 'Deploy',
+          items: [
+            { text: 'Docker Compose', link: '/deploy/platforms/docker_compose' },
           ]
         },
         {
           text: 'Run',
           items: [
+            { text: 'First administrator', link: '/deploy/run/first_administrator' },
             {
               text: 'Monitoring',
               link: '/deploy/run/monitoring/',
