@@ -77,6 +77,14 @@ while PostgreSQL is the one database a production deployment runs on.
 administrator](../../pages/deploy/run/first_administrator.md)**, the first thing an operator does
 with a deployed server, whatever its platform.
 
+**The reverse proxy guide says what protects the hop past TLS, not only where TLS ends.** The
+server answers plain HTTP, so TLS ends at the proxy and everything a user proves crosses the hop to
+the server in the clear. [RFC 9700 §4.13](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.13)
+accepts that only while the hop is protected against eavesdropping, injection and replay, so the guide
+says where plain HTTP is enough and where the hop is encrypted, rather than assuming a network only
+the two of them share. A Kubernetes cluster is where that assumption fails: every pod reaches every
+other by default, and a NetworkPolicy does nothing without a network plugin enforcing it.
+
 **Every value a guide states was observed on a running server.** A guide is followed by someone
 with no way to tell a wrong command from their own mistake, so its example configurations, log lines
 and answers come from running them against the published image, and a statement about what the
@@ -92,7 +100,10 @@ section's overview, `pages/deploy/index.md`, lists it.
 ## What this document does not settle
 
 - **Kubernetes.** Its guide waits for the deployment pattern to be settled and the Helm chart,
-  `sympauthy-helm`, updated to it; the page then documents that chart.
+  `sympauthy-helm`, updated to it
+  ([sympauthy-helm#1](https://github.com/sympauthy/sympauthy-helm/issues/1)); the page then
+  documents that chart. Whether it encrypts the hop with TLS the server serves itself, or with a
+  service mesh, waits on [sympauthy#934](https://github.com/sympauthy/sympauthy/issues/934).
 - **Upgrading.** Written once releases replace nightly builds; until then What a deployment is made
   of says to keep the build tested, and says no more.
 - **Data retention and troubleshooting**, each its own page under `pages/deploy/run/`, and its own
