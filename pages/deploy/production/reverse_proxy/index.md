@@ -41,8 +41,16 @@ The proxy:
 
 - listens on port `443` with your certificate, and answers a request on port `80` with a redirect to the same URL
   over `https`;
-- forwards each request to the server over plain HTTP, on a network only the two of them share;
+- forwards each request to the server over plain HTTP, on a hop nothing else can read or write;
 - writes the address it received the request from in the header SympAuthy reads it from, which step 4 names.
+
+**Everything a user proves crosses the hop from the proxy to the server in the clear.** Passwords, authorization codes
+and tokens travel it over plain HTTP, and the [OAuth security best current
+practice](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.13) requires that hop to be protected against
+eavesdropping, injection and replay. Leave it as it is only where nothing but the proxy and the server can reach it:
+the same machine, or a private network nothing else joins. On a network other machines or workloads share, such as a
+cluster where every workload reaches every other by default, encrypt the hop, with a tunnel between the proxy and the
+server or a service mesh that refuses plain HTTP to the server.
 
 **The server builds every URL it hands out from its configuration, never from the request.** It reads no
 `X-Forwarded-Proto` nor `X-Forwarded-Host`: the public URL of the next step is all it needs to know about your proxy's
@@ -81,7 +89,8 @@ header each one is read from, and what each proxy must do to set it.
 
 **Naming a proxy promises that every request comes through it.** The server cannot tell a request the proxy forwarded
 from one sent to it directly with a forged address header, so only the proxy may reach its port: a firewall rule or a
-private network lets the proxy alone reach port `8080`. [Deploy with Docker
+private network lets the proxy alone reach port `8080`. A rule counts only once something enforces it: a platform that
+accepts a network policy without applying it leaves the port open to everything. [Deploy with Docker
 Compose](/deploy/platforms/docker_compose#_4-write-the-compose-file) says how a Compose deployment does it.
 
 [Naming a proxy is a promise](/reference/configuration/security-context#naming-a-proxy-is-a-promise) says what is at
