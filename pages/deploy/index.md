@@ -9,17 +9,19 @@ your own machine first, [Run SympAuthy locally](/getting-started/run_locally) is
 
 - [What a deployment is made of](/deploy/components): the server, its database, its public URL and the rest, and the
   values to gather before going to production.
+- [Production checklist](/deploy/checklist): what a production deployment sets before it serves its first user.
+- [Keep secrets out of the configuration](/deploy/secrets): which values are secrets, and how to pass them.
 
-**Go to production**
+**Database**
 
-- [Production checklist](/deploy/production/checklist): what a production deployment sets before it serves its first
-  user.
-- [Prepare the PostgreSQL database](/deploy/production/database): the database, its role, TLS, its connections and
-  its backups.
-- [Put a reverse proxy in front](/deploy/production/reverse_proxy/): TLS, the paths to forward, and the proxy SympAuthy
-  reads each user's address from, with any proxy. [Put nginx in front](/deploy/production/reverse_proxy/nginx) gives
-  its configuration for nginx.
-- [Keep secrets out of the configuration](/deploy/production/secrets): which values are secrets, and how to pass them.
+- [Prepare the database](/deploy/database/): the database, its role, TLS, its connections and its backups, with any
+  database SympAuthy runs on. [Prepare PostgreSQL](/deploy/database/postgresql) gives its commands for PostgreSQL.
+
+**Reverse proxy**
+
+- [Put a reverse proxy in front](/deploy/reverse_proxy/): TLS, the paths to forward, and the proxy SympAuthy reads each
+  user's address from, with any proxy. [Put nginx in front](/deploy/reverse_proxy/nginx) gives its configuration for
+  nginx.
 
 **Deploy**
 

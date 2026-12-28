@@ -1,6 +1,6 @@
 # Put nginx in front
 
-This page gives the nginx configuration of [Put a reverse proxy in front](/deploy/production/reverse_proxy/): the
+This page gives the nginx configuration of [Put a reverse proxy in front](/deploy/reverse_proxy/): the
 server block that terminates TLS and forwards to SympAuthy, and the name SympAuthy knows nginx by. That guide says
 what each part does, sets the public URL, and closes the server to everything but the proxy; follow it, and take the
 configuration of its steps 2 and 4 from here.
@@ -38,7 +38,7 @@ server {
 ```
 
 - **`location /`** forwards every path of the host, as [step
-  1](/deploy/production/reverse_proxy/#_1-forward-every-path-of-a-host-of-its-own) of the guide asks, to the address
+  1](/deploy/reverse_proxy/#_1-forward-every-path-of-a-host-of-its-own) of the guide asks, to the address
   your platform gives, such as `127.0.0.1:8080` for an nginx installed on the machine Docker Compose runs SympAuthy on.
 - **`proxy_set_header X-Real-IP $remote_addr;`** writes the address nginx received the request from in the header
   SympAuthy reads it from. nginx does not set it by itself: without this line, no user's address is recorded.
@@ -56,7 +56,7 @@ advanced:
 [`advanced.security-context.ip`](/reference/configuration/advanced#advanced-security-context-ip) set to `nginx` reads
 each user's address from `X-Real-IP`, as the [Security Context](/reference/configuration/security-context#the-edges)
 page lists. Only nginx may reach the server once it is named, as [step
-5](/deploy/production/reverse_proxy/#_5-close-the-server-to-everything-but-the-proxy) of the guide says.
+5](/deploy/reverse_proxy/#_5-close-the-server-to-everything-but-the-proxy) of the guide says.
 
 ## 3. Check it through your public URL
 
@@ -67,7 +67,7 @@ discovery document through nginx:
 curl https://auth.example.com/.well-known/openid-configuration
 ```
 
-It names your public URL as the issuer, once [step 3](/deploy/production/reverse_proxy/#_3-set-the-public-url) of the
+It names your public URL as the issuer, once [step 3](/deploy/reverse_proxy/#_3-set-the-public-url) of the
 guide has set it:
 
 ```json

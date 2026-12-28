@@ -41,7 +41,7 @@ URL, over `https`, and **both are required**: a server missing either reports it
 ## 3. Connect the database
 
 [`r2dbc.datasources.default`](/reference/configuration/database)'s `url`, `username` and `password`. [Prepare the
-PostgreSQL database](/deploy/production/database) creates the database and gives the URL.
+database](/deploy/database/) creates the database and gives the URL.
 
 ## 4. Give your users a way to sign in
 
@@ -67,7 +67,7 @@ A client's users sign in through the pages the server serves under `/flow`, unle
 
 [`advanced.security-context.ip`](/reference/configuration/advanced#advanced-security-context-ip), so the server reads
 each user's address from your proxy rather than seeing the proxy's own.
-[Put a reverse proxy in front](/deploy/production/reverse_proxy/) sets it with the proxy.
+[Put a reverse proxy in front](/deploy/reverse_proxy/) sets it with the proxy.
 
 ## 7. Connect a mail server, if SympAuthy sends mail
 
@@ -77,7 +77,7 @@ forgotten password. The `mail` environment turns email validation on, and needs 
 ## 8. Move the secrets out of the file
 
 The database password, each client's secret and every other secret: [Keep secrets out of the
-configuration](/deploy/production/secrets) lists them and says how to pass them.
+configuration](/deploy/secrets) lists them and says how to pass them.
 
 ## 9. Check the deployment
 

@@ -40,8 +40,12 @@ This is a pure documentation site — no application code, no tests. All content
     - `branding.md` — Branding
   - `deploy/` — Deploy & Operate: guides for the operator who runs SympAuthy
     - `components.md` — What a deployment is made of
-    - `production/` — Go to production: `checklist.md`, `database.md` (PostgreSQL), `secrets.md`
-      - `reverse_proxy/` — Reverse proxy: `index.md`, what any proxy must do; `nginx.md`, its configuration for nginx
+    - `checklist.md` — Production checklist: every key a production deployment sets
+    - `secrets.md` — Keep secrets out of the configuration
+    - `database/` — Database: `index.md`, what any database must be; `postgresql.md`, its commands and URL for
+      PostgreSQL. A PostgreSQL-compatible database, or another the server comes to support, gets a page beside it
+    - `reverse_proxy/` — Reverse proxy: `index.md`, what any proxy must do; `nginx.md`, its configuration for nginx.
+      Another proxy, such as Traefik, gets a page beside it
     - `platforms/` — Deploy: `docker_compose.md`, and `kubernetes.md` *(planned)* once the Kubernetes deployment
       pattern is settled and the Helm chart updated to it
     - `run/` — Run

@@ -118,22 +118,22 @@ export default defineConfig({
           items: [
             { text: 'Overview', link: '/deploy/' },
             { text: 'What a deployment is made of', link: '/deploy/components' },
+            { text: 'Production checklist', link: '/deploy/checklist' },
+            { text: 'Secrets', link: '/deploy/secrets' },
           ]
         },
         {
-          text: 'Go to production',
+          text: 'Database',
           items: [
-            { text: 'Checklist', link: '/deploy/production/checklist' },
-            { text: 'PostgreSQL', link: '/deploy/production/database' },
-            {
-              text: 'Reverse proxy',
-              link: '/deploy/production/reverse_proxy/',
-              collapsed: false,
-              items: [
-                { text: 'nginx', link: '/deploy/production/reverse_proxy/nginx' },
-              ]
-            },
-            { text: 'Secrets', link: '/deploy/production/secrets' },
+            { text: 'Prepare the database', link: '/deploy/database/' },
+            { text: 'PostgreSQL', link: '/deploy/database/postgresql' },
+          ]
+        },
+        {
+          text: 'Reverse proxy',
+          items: [
+            { text: 'Put a proxy in front', link: '/deploy/reverse_proxy/' },
+            { text: 'nginx', link: '/deploy/reverse_proxy/nginx' },
           ]
         },
         {
