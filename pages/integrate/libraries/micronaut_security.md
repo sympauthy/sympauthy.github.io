@@ -11,7 +11,8 @@ the Micronaut framework. Against SympAuthy, your Micronaut application uses it i
   [step 3](#_3-use-sympauthy-as-a-provider), and step 1 too if it also calls SympAuthy's APIs.
 
 Steps 2 and 3 do not go in the same application. Follow the steps for what your application does, and skip the
-others. For step 3, [Any OpenID Connect library](/integrate/libraries/) explains why each setting holds for any
+others. For step 2, [Protect an API](/integrate/applications/api) explains what each check is for, whatever the
+library; for step 3, [Any OpenID Connect library](/integrate/libraries/) explains why each setting holds for any
 library.
 
 The samples below were checked with Micronaut 5.2 and Micronaut Security 5.4.

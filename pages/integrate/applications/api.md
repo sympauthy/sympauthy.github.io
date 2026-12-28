@@ -3,8 +3,8 @@
 Your API receives the [access tokens](/concepts/grants/tokens#access-token) SympAuthy issues to the applications that
 call it, and decides from each one whether to answer. It signs nobody in and needs no registration of its own: each
 token is a JWT signed with keys SympAuthy publishes, so your API checks it itself, with no call to SympAuthy on each
-request. This guide says what to check, whatever the library; [Micronaut Security](#with-micronaut-security) is the
-example.
+request. This guide says what to check, whatever the library. A library with a page of its own gives the exact
+configuration: [Micronaut Security](/integrate/libraries/micronaut_security#_2-protect-your-api) for a Micronaut API.
 
 ## Before you start
 
@@ -115,15 +115,6 @@ says who it was issued for and what was granted, in its
 
 When your API refuses a valid token what it asks for, answer `403`, with `error="insufficient_scope"` in the
 `WWW-Authenticate` header when a scope is missing.
-
-## With Micronaut Security
-
-[Micronaut Security](/integrate/libraries/micronaut_security#_2-protect-your-api) does step 1 and checks the
-signature, the issuer, the audience and the expiry of step 2 with configuration alone: `jwks` for the keys, and
-`claims-validators` for the issuer and the audience. It does not check `typ`, so the operator gives the audience a
-`token-audience` no client id takes, such as your API's URL: an ID token's `aud` is its client id. It reads `scope` as
-the token's roles, so `@Secured` names the scope an operation requires. It checks no DPoP proof, so the page adds a
-validator refusing every token holding `cnf`, and the applications calling a Micronaut API leave DPoP off.
 
 ## 5. Check it works
 
