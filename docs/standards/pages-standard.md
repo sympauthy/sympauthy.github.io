@@ -70,8 +70,8 @@ must do — forward the host, terminate TLS, set the address header — and the 
 that does it is on nginx's page.
 
 **A database's page states the versions of it SympAuthy runs on**: the lowest it supports, and those
-the server is tested against, both read from the server's code and tests. An operator chooses a
-version before the guide's first step, and a managed database offers several.
+the server is tested against, both read from the server's code and tests. State them under the
+page's prerequisites, before its first step.
 
 **A page about a technology names it in its title, and links to the generic page it applies**:
 *Deploy with Docker Compose*, *Micronaut Security*. The generic page links to each technology page

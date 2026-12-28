@@ -54,9 +54,11 @@ Of [Prepare the database](/deploy/database/), steps 1 to 3 are then done, and th
 [step 4](/deploy/database/#_4-count-the-connections) on are yours. The connection asks for no TLS, which
 that PostgreSQL does not offer, and the two containers share a network of their own. The role Compose creates from
 `POSTGRES_USER` is a PostgreSQL superuser, not the role that guide creates: to hold SympAuthy to its own database,
-create that role in the Compose PostgreSQL and connect as it.
+create that role in the Compose PostgreSQL, with the SQL of [Prepare PostgreSQL](/deploy/database/postgresql), and
+connect as it.
 
-To use a PostgreSQL you run elsewhere, keep the connection that guide gave you instead, and leave the `postgres`
+To use a PostgreSQL you run elsewhere, keep the connection that guide and [Prepare
+PostgreSQL](/deploy/database/postgresql#_2-write-the-url) gave you instead, and leave the `postgres`
 service, the `depends_on` waiting for it and the `postgres-data` volume out of the Compose file. `POSTGRES_PASSWORD`
 in `.env` then holds the password of the role that guide created, rather than the one step 1 generated: the Compose
 file passes it to SympAuthy as `DATABASE_PASSWORD`.

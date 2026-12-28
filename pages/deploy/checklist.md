@@ -41,7 +41,8 @@ URL, over `https`, and **both are required**: a server missing either reports it
 ## 3. Connect the database
 
 [`r2dbc.datasources.default`](/reference/configuration/database)'s `url`, `username` and `password`. [Prepare the
-database](/deploy/database/) creates the database and gives the URL.
+database](/deploy/database/) creates the database, and the page of your database, such as [Prepare
+PostgreSQL](/deploy/database/postgresql), gives the URL.
 
 ## 4. Give your users a way to sign in
 

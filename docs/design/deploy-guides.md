@@ -12,9 +12,9 @@ standard](../standards/reference-standard.md), and this document does not shape 
 **The guides follow a deployment's own order: what it is made of, what production asks of it,
 deploying it on a platform, running it.** What production asks is the production checklist, the
 secrets guide, and the database and reverse proxy groups. Each sidebar group is a folder —
-`database/`, `reverse_proxy/`, `platforms/`, `run/` — a page in no group sits at the section's
-root, and the section starts and ends in production: running SympAuthy to try it
-is [Get started](../../pages/getting-started/run_locally.md)'s, as [the guides
+`database/`, `reverse_proxy/`, `platforms/`, `run/` — and the section starts and ends in
+production: running SympAuthy to try it is [Get
+started](../../pages/getting-started/run_locally.md)'s, as [the guides
 standard](../standards/guides-standard.md#what-a-sections-guides-cover) holds.
 
 **[What a deployment is made of](../../pages/deploy/components.md) comes first, and gathers the
@@ -25,11 +25,10 @@ and deploy guides be followed straight through. It also carries what every platf
 of the server: the image and how to keep the build tested, the port, how the configuration reaches
 it, and that it keeps nothing on its own disk.
 
-**Going to production prepares, and deploying puts it together.** The production guides — the
-checklist, and the database, reverse proxy and secrets guides — write the configuration and prepare the parts around the server — the database, the proxy, the secrets — for
-any platform. A deploy guide then starts the server on its platform with what they prepared, so
-the operator writes one configuration and deploys it once, rather than installing a server and
-changing it afterwards. Each production guide ends with the check its part passes once the server
+**Going to production prepares, and deploying puts it together.** The production guides write the
+configuration and prepare the parts around the server for any platform. A deploy guide then
+starts the server on its platform with what they prepared, so the operator writes one
+configuration and deploys it once, rather than installing a server and changing it afterwards. Each production guide ends with the check its part passes once the server
 is deployed, and the deploy guide ends with the checklist's checks, then sends the reader to the
 check of each other production guide.
 
@@ -98,7 +97,8 @@ section's overview, `pages/deploy/index.md`, lists it.
 - **Data retention and troubleshooting**, each its own page under `pages/deploy/run/`, and its own
   issue.
 - **The PostgreSQL versions SympAuthy supports.** Its page names the version the server is tested
-  against; the range it supports is the server's to declare, in sympauthy/sympauthy#940.
+  against; the range it supports is the server's to declare, in
+  [sympauthy/sympauthy#940](https://github.com/sympauthy/sympauthy/issues/940).
 - **PostgreSQL-compatible databases**, such as Amazon Aurora PostgreSQL, in
   [#181](https://github.com/sympauthy/sympauthy.github.io/issues/181).
 - **Sizing the database's connections.** The database guide counts them as the server opens them

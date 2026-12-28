@@ -40,6 +40,9 @@ The URL is read by the [R2DBC PostgreSQL driver](https://github.com/pgjdbc/r2dbc
 documentation lists its other options, such as `verify-full`, which also checks the server's certificate against one
 you give it.
 
+**The server refuses a URL reaching the database through several hosts, such as the driver's `failover` protocol, or
+through a Unix `socket`.** It stops at startup, since it cannot migrate the database through either.
+
 ## 3. Fit within `max_connections`
 
 The connections of every instance of SympAuthy, and of everything else using the same PostgreSQL server, have to fit
