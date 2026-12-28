@@ -148,6 +148,7 @@ export default defineConfig({
           text: 'Libraries',
           items: [
             { text: 'Any OpenID Connect library', link: '/integrate/libraries/' },
+            { text: 'Micronaut Security', link: '/integrate/libraries/micronaut_security' },
           ]
         },
         {

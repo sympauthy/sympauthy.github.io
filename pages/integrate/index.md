@@ -11,6 +11,8 @@ accepts the tokens SympAuthy issues. An application that signs its users in is o
   before writing any code.
 - [Any OpenID Connect library](/integrate/libraries/): the settings any OpenID Connect library needs to sign your users
   in through SympAuthy, which has no SDK of its own.
+- [Micronaut Security](/integrate/libraries/micronaut_security): configure Micronaut Security to call SympAuthy's APIs
+  as your application, protect your API, and sign your users in.
 - [Authorization Webhook](/integrate/beyond_sign_in/authorization_webhook): let your application's backend decide which
   [scopes](/concepts/authorization/scope) a user is granted, when the rules a deployment can write in its configuration are not
   enough.
@@ -21,11 +23,11 @@ accepts the tokens SympAuthy issues. An application that signs its users in is o
 
 The guides for each kind of application are still being written: a server-side web application, a single-page
 application, a mobile, desktop or command-line application, a service calling APIs with no user signed in, and
-protecting an API. So are the guides for `oidc-client-ts`, a JavaScript library for browser applications, and
-Micronaut Security.
+protecting an API. So is the guide for `oidc-client-ts`, a JavaScript library for browser applications.
 
 Until they are, an application that signs its users in configures its library as
 [Any OpenID Connect library](/integrate/libraries/) describes, and a service or an API starts from the checks of
-[Plan your integration](/integrate/plan#_6-check-the-registration). The
+[Plan your integration](/integrate/plan#_6-check-the-registration). An application built with Micronaut follows
+[Micronaut Security](/integrate/libraries/micronaut_security), which covers all three. The
 [compatibility matrix](/reference/oauth2_compatibility) says which parts of the standards SympAuthy implements, and
 the [API overview](/reference/api/) lists the endpoints your application can call.
