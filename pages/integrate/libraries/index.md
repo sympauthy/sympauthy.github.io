@@ -4,7 +4,9 @@ SympAuthy has no SDK of its own. It speaks standard OAuth 2.1 and OpenID Connect
 in with the OpenID Connect library its stack already has; [How it works](/getting-started/how_it_works) shows what
 happens when it does. This guide takes you through the settings that library needs, whichever it is. A library with a
 guide of its own is listed beside this page in the sidebar: follow that guide instead, as it gives the exact
-configuration for that library.
+configuration for that library:
+
+- [Micronaut Security](/integrate/libraries/micronaut_security).
 
 ## Before you start
 

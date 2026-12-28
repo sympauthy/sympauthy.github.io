@@ -111,6 +111,27 @@ export const redirects: Record<string, string> = {
   '/testcontainers/server_initiated_flows': '/integrate/test/testcontainers/server_initiated_flows',
 }
 
+// The anchors of the pages whose steps changed when they moved, old path → old anchor → the new path and anchor it
+// sends a link to. An anchor not listed here is kept as it is, on the page `redirects` names.
+export const anchorRedirects: Record<string, Record<string, string>> = {
+  '/deploy/install/container_image': {
+    '_1-pick-the-image': '/deploy/components#_1-the-server',
+    '_2-open-the-port': '/deploy/components#_1-the-server',
+    '_3-pass-the-configuration': '/deploy/components#_1-the-server',
+    '_4-keep-the-database-not-the-container': '/deploy/components#_1-the-server',
+    '_5-check-that-it-started': '/deploy/checklist#_9-check-the-deployment',
+  },
+  '/deploy/install/docker_compose': {
+    '_1-create-a-directory-and-the-database-password':
+      '/deploy/platforms/docker_compose#_1-create-a-directory-and-the-secrets-file',
+    '_2-write-the-configuration':
+      '/deploy/platforms/docker_compose#_2-connect-the-configuration-to-the-compose-database',
+    '_3-write-the-compose-file': '/deploy/platforms/docker_compose#_4-write-the-compose-file',
+    '_4-start-it': '/deploy/platforms/docker_compose#_5-start-it',
+    '_5-check-that-the-server-answers': '/deploy/platforms/docker_compose#_6-check-the-deployment',
+  },
+}
+
 // The guide that was the index of `/getting-started/` moved to `/getting-started/run_locally`, and a new page took
 // its path, so only a link to one of the guide's anchors can be told apart and sent on. These are the anchors the
 // guide had when it moved; a link written since names the new path.
@@ -123,17 +144,25 @@ export const gettingStartedAnchors = [
 
 // The scripts are written as plain strings, so what the browser runs is exactly what is written here.
 
-// For 404.html: an old path is sent to its new one, and the old guide's anchors written on `/getting-started.html`,
-// a path that no longer exists, are sent on to the guide.
+// For 404.html: an old path is sent to its new one, an anchor its steps renamed to the step it became, and the old
+// guide's anchors written on `/getting-started.html`, a path that no longer exists, are sent on to the guide.
 export function notFoundRedirectScript(): string {
-  return `(function (paths, anchors) {
+  return `(function (paths, anchorPaths, anchors) {
   var path = location.pathname.replace(/\\.html$/, '').replace(/\\/index$/, '/');
+  var hash = location.hash.slice(1);
+  var own = Object.prototype.hasOwnProperty;
+  var moved = own.call(anchorPaths, path) && own.call(anchorPaths[path], hash) && anchorPaths[path][hash];
+  if (moved) {
+    var at = moved.indexOf('#');
+    location.replace(moved.slice(0, at) + location.search + moved.slice(at));
+    return;
+  }
   var target = paths[path] || paths[path + '/'];
-  if (!target && path.replace(/\\/$/, '') === '/getting-started' && anchors.indexOf(location.hash.slice(1)) >= 0) {
+  if (!target && path.replace(/\\/$/, '') === '/getting-started' && anchors.indexOf(hash) >= 0) {
     target = '/getting-started/run_locally';
   }
   if (target) location.replace(target + location.search + location.hash);
-})(${JSON.stringify(redirects)}, ${JSON.stringify(gettingStartedAnchors)});`
+})(${JSON.stringify(redirects)}, ${JSON.stringify(anchorRedirects)}, ${JSON.stringify(gettingStartedAnchors)});`
 }
 
 // For getting-started/index.html: a link to one of the old guide's anchors is sent on to the guide.

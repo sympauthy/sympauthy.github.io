@@ -14,10 +14,11 @@ You need:
 
 ## 1. The server
 
-SympAuthy is one container image, `ghcr.io/sympauthy/sympauthy-nightly`, for `linux/amd64` and `linux/arm64`. It
-answers plain HTTP on port `8080`, which [`micronaut.server.port`](/reference/configuration/#micronaut) changes, and
-serves everything from that one port: the OAuth 2.1 and OpenID Connect endpoints, its own APIs, the sign-in pages and
-the admin console.
+SympAuthy is one container image, `ghcr.io/sympauthy/sympauthy-nightly`, for `linux/amd64` and `linux/arm64`; the
+tags `latest-linux-x64` and `latest-linux-arm64` name the build of one platform alone. It answers plain HTTP on port
+`8080`, which [`micronaut.server.port`](/reference/configuration/#micronaut) changes, and the image declares no port,
+so your platform maps it. It serves everything from that one port: the OAuth 2.1 and OpenID Connect endpoints, its own
+APIs, the sign-in pages and the admin console.
 
 **Its tag `latest` moves every night, and the build it leaves behind is deleted.** A deployment pulling
 `sympauthy-nightly` runs another build than the one you deployed the next time it pulls, or fails to pull at all.
@@ -26,7 +27,8 @@ from there; moving to a newer build is an upgrade, which this documentation does
 
 **The server keeps nothing on its own disk.** Everything it holds, the keys it signs tokens with included, is in its
 database, so a container can be replaced or restarted without losing anything, and several instances can share one
-database. Give the container no volume but its configuration. How much memory to give it is in [Sizing an instance's
+database. Give the container no volume but the files it reads: its configuration, and the certificate or the
+secrets file a production guide has you mount. How much memory to give it is in [Sizing an instance's
 memory](/deploy/run/monitoring/#sizing-an-instance-s-memory).
 
 **It is configured with text**: a YAML file, whose path the `MICRONAUT_CONFIG_FILES` environment variable names,

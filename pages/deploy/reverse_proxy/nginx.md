@@ -39,7 +39,7 @@ server {
 
 - **`location /`** forwards every path of the host, as [step
   1](/deploy/reverse_proxy/#_1-forward-every-path-of-a-host-of-its-own) of the guide asks, to the address
-  your platform gives, such as `127.0.0.1:8080` for an nginx installed on the machine Docker Compose runs SympAuthy on.
+  the deploy guide of your platform gives.
 - **`proxy_pass http://`** forwards over plain HTTP, the only protocol the server answers. Passwords, codes and tokens
   cross that hop in the clear, so nginx reaches SympAuthy only over a hop [step
   2](/deploy/reverse_proxy/#_2-terminate-tls-at-the-proxy) of the guide says is protected: the same machine, a private
