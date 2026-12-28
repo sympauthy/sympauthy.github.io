@@ -15,8 +15,8 @@ You need:
 ## 1. Turn on the environments
 
 Set the `MICRONAUT_ENVIRONMENTS` environment variable to `default,admin`, and add to it, separated by commas, each
-environment a later step turns on: a [well-known provider](/reference/well-known_providers)'s in step 4, `mail` in
-step 7.
+environment a later step has you choose: a [well-known provider](/reference/well-known_providers)'s in step 4, `mail`
+in step 7.
 
 - **`default`** gives every key the [Reference](/reference/configuration/#reading-the-reference-tables) marks with a
   default its value. Without it, you write each of those keys yourself.
@@ -75,8 +75,12 @@ each user's address from your proxy rather than seeing the proxy's own.
 ## 7. Connect a mail server, if SympAuthy sends mail
 
 [`javamail`](/reference/configuration/mail), when the server validates email addresses or emails the code that resets a
-forgotten password. The `mail` environment, added to `MICRONAUT_ENVIRONMENTS` as step 1 says, turns email validation
-on, and needs a mail server for it.
+forgotten password. Setting `javamail` connects the mail server and turns nothing else on.
+
+The `mail` environment, added to `MICRONAUT_ENVIRONMENTS` as step 1 says, does more than send mail: it turns on
+password sign-in with the email address as the identifier, email validation and account merging, as
+[Environments](/reference/configuration/environments) lists. Add it when you want those, not to connect a mail
+server.
 
 ## 8. Move the secrets out of the file
 
@@ -92,8 +96,8 @@ Once the server is [deployed](/deploy/platforms/docker_compose) with the configu
    set and the counts of clients, scopes and claims it found. A server whose configuration has errors keeps running and
    reports itself unready, `/health` answering `DOWN` with a `503`: the banner lists every error in SympAuthy's own
    keys instead, each with the key it concerns. A server that cannot start stops, with an error in its log and no
-   banner: a `${…}` placeholder whose variable is not set, or a database it cannot connect to. A platform that restarts
-   a stopped container shows it restarting over and over.
+   banner: a `${…}` placeholder whose variable is not set, or a database it cannot connect to. A platform that
+   restarts a stopped container shows it restarting over and over.
 2. **`/health` answers `UP`**, through your public URL:
 
    ```sh

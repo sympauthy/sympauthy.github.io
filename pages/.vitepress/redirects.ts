@@ -124,7 +124,8 @@ export const anchorRedirects: Record<string, Record<string, string>> = {
   '/deploy/install/docker_compose': {
     '_1-create-a-directory-and-the-database-password':
       '/deploy/platforms/docker_compose#_1-create-a-directory-and-the-secrets-file',
-    '_2-write-the-configuration': '/deploy/platforms/docker_compose#_2-connect-the-configuration-to-the-compose-database',
+    '_2-write-the-configuration':
+      '/deploy/platforms/docker_compose#_2-connect-the-configuration-to-the-compose-database',
     '_3-write-the-compose-file': '/deploy/platforms/docker_compose#_4-write-the-compose-file',
     '_4-start-it': '/deploy/platforms/docker_compose#_5-start-it',
     '_5-check-that-the-server-answers': '/deploy/platforms/docker_compose#_6-check-the-deployment',
@@ -149,9 +150,11 @@ export function notFoundRedirectScript(): string {
   return `(function (paths, anchorPaths, anchors) {
   var path = location.pathname.replace(/\\.html$/, '').replace(/\\/index$/, '/');
   var hash = location.hash.slice(1);
-  var moved = anchorPaths[path] && anchorPaths[path][hash];
+  var own = Object.prototype.hasOwnProperty;
+  var moved = own.call(anchorPaths, path) && own.call(anchorPaths[path], hash) && anchorPaths[path][hash];
   if (moved) {
-    location.replace(moved.replace('#', location.search + '#'));
+    var at = moved.indexOf('#');
+    location.replace(moved.slice(0, at) + location.search + moved.slice(at));
     return;
   }
   var target = paths[path] || paths[path + '/'];

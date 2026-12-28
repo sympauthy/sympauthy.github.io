@@ -17,8 +17,8 @@ You need:
 SympAuthy is one container image, `ghcr.io/sympauthy/sympauthy-nightly`, for `linux/amd64` and `linux/arm64`; the
 tags `latest-linux-x64` and `latest-linux-arm64` name the build of one platform alone. It answers plain HTTP on port
 `8080`, which [`micronaut.server.port`](/reference/configuration/#micronaut) changes, and the image declares no port,
-so your platform maps it. It serves everything from that one port: the OAuth 2.1 and OpenID Connect endpoints, its own APIs, the sign-in pages and
-the admin console.
+so your platform maps it. It serves everything from that one port: the OAuth 2.1 and OpenID Connect endpoints, its own
+APIs, the sign-in pages and the admin console.
 
 **Its tag `latest` moves every night, and the build it leaves behind is deleted.** A deployment pulling
 `sympauthy-nightly` runs another build than the one you deployed the next time it pulls, or fails to pull at all.

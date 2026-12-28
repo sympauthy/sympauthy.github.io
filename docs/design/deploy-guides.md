@@ -22,8 +22,8 @@ values the later guides ask for.** The configuration of a deployment is spread o
 pages, and an operator meeting a value for the first time halfway through a guide stops there to
 go and get it. Gathering the public URL, the database and the proxy up front lets the production
 and deploy guides be followed straight through. It also carries what every platform needs to know
-of the server: the image and why to copy the build you deploy, the port, how the configuration reaches
-it, and that it keeps nothing on its own disk.
+of the server: the image and why to copy the build you deploy, the port, how the configuration
+reaches it, and that it keeps nothing on its own disk.
 
 **Going to production prepares, and deploying puts it together.** The production guides write the
 configuration and prepare the parts around the server for any platform. A deploy guide then
@@ -80,10 +80,10 @@ with a deployed server, whatever its platform.
 **The reverse proxy guide says what protects the hop past TLS, not only where TLS ends.** The
 server answers plain HTTP, so TLS ends at the proxy and everything a user proves crosses the hop to
 the server in the clear. [RFC 9700 §4.13](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.13)
-accepts that only while the hop is protected against eavesdropping, injection and replay, so the guide
-says where plain HTTP is enough and where the hop is encrypted, rather than assuming a network only
-the two of them share. A Kubernetes cluster is where that assumption fails: every pod reaches every
-other by default, and a NetworkPolicy does nothing without a network plugin enforcing it.
+accepts that only while the hop is protected against eavesdropping, injection and replay, so the
+guide says where plain HTTP is enough and where the hop is encrypted, rather than assuming a network
+only the two of them share. A Kubernetes cluster is where that assumption fails: every pod reaches
+every other by default, and a NetworkPolicy does nothing without a network plugin enforcing it.
 
 **Every value a guide states was observed on a running server.** A guide is followed by someone
 with no way to tell a wrong command from their own mistake, so its example configurations, log lines

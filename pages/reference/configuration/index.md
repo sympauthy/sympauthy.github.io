@@ -28,7 +28,7 @@ export MICRONAUT_SERVER_PORT=9090
 ```
 
 ```sh [Command-line argument]
-'-micronaut.server.port=9090'
+/sympauthy '-micronaut.server.port=9090'
 ```
 
 :::
