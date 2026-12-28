@@ -3,7 +3,7 @@
 This checklist lists what a production deployment sets before it serves its first user, in the order to set it. Each
 step names its keys, which link to the Reference page saying everything they accept, and the guide that walks through
 it where there is one. You write them into the configuration file you then [deploy](/deploy/platforms/docker_compose)
-SympAuthy with.
+SympAuthy with, all but the environments of step 1, which are an environment variable you set where you deploy it.
 
 ## Before you start
 
@@ -14,7 +14,9 @@ You need:
 
 ## 1. Turn on the environments
 
-Set the `MICRONAUT_ENVIRONMENTS` environment variable to `default,admin`.
+Set the `MICRONAUT_ENVIRONMENTS` environment variable to `default,admin`, and add to it, separated by commas, each
+environment a later step turns on: a [well-known provider](/reference/well-known_providers)'s in step 4, `mail` in
+step 7.
 
 - **`default`** gives every key the [Reference](/reference/configuration/#reading-the-reference-tables) marks with a
   default its value. Without it, you write each of those keys yourself.
@@ -73,7 +75,8 @@ each user's address from your proxy rather than seeing the proxy's own.
 ## 7. Connect a mail server, if SympAuthy sends mail
 
 [`javamail`](/reference/configuration/mail), when the server validates email addresses or emails the code that resets a
-forgotten password. The `mail` environment turns email validation on, and needs a mail server for it.
+forgotten password. The `mail` environment, added to `MICRONAUT_ENVIRONMENTS` as step 1 says, turns email validation
+on, and needs a mail server for it.
 
 ## 8. Move the secrets out of the file
 
@@ -87,9 +90,10 @@ Once the server is [deployed](/deploy/platforms/docker_compose) with the configu
 1. **The log's banner says the server is ready**, and lists no error:
    `SympAuthy vX.Y.Z is ready and has found the following elements in its configuration:`, followed by the issuer you
    set and the counts of clients, scopes and claims it found. A server whose configuration has errors keeps running and
-   reports itself unready: the banner lists every error in SympAuthy's own keys instead, each with the key it
-   concerns. A server that cannot start stops, with an error in its log and no banner: a `${…}` placeholder whose
-   variable is not set, or a database it cannot connect to.
+   reports itself unready, `/health` answering `DOWN` with a `503`: the banner lists every error in SympAuthy's own
+   keys instead, each with the key it concerns. A server that cannot start stops, with an error in its log and no
+   banner: a `${…}` placeholder whose variable is not set, or a database it cannot connect to. A platform that restarts
+   a stopped container shows it restarting over and over.
 2. **`/health` answers `UP`**, through your public URL:
 
    ```sh

@@ -99,12 +99,13 @@ receives OTLP and shows what it receives.
 
 2. Follow the Run SympAuthy locally guide up to
    [running SympAuthy](/getting-started/run_locally#running-sympauthy), and append the two keys that turn telemetry on and the
-   one that [turns traces on](/deploy/run/monitoring/traces#turning-traces-on) to the server's arguments:
+   one that [turns traces on](/deploy/run/monitoring/traces#turning-traces-on) to the server's arguments: end the
+   command's last line, `'-urls.root=http://localhost:8080'`, with ` \`, and add these lines after it:
 
    ```
-   '-micronaut.otel.enabled=true'
-   '-otel.exporter.otlp.endpoint=http://<the host otel-tui runs on>:4318'
-   '-otel.traces.sampler=parentbased_always_on'
+     '-micronaut.otel.enabled=true' \
+     '-otel.exporter.otlp.endpoint=http://<the host otel-tui runs on>:4318' \
+     '-otel.traces.sampler=parentbased_always_on'
    ```
 
    Without the last line, otel-tui shows the metrics and the log records, and no trace.

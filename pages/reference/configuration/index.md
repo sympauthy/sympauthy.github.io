@@ -8,7 +8,8 @@ of [Micronaut](https://docs.micronaut.io/latest/guide/#config).
 
 Everything is configurable through the use of:
 
-- YAML or JSON configuration files.
+- YAML or JSON configuration files, whose paths the `MICRONAUT_CONFIG_FILES` environment variable lists, separated
+  by commas.
 - environment variables.
 - parameters passed to the binary.
 
@@ -27,7 +28,7 @@ export MICRONAUT_SERVER_PORT=9090
 ```
 
 ```sh [Command-line argument]
-docker run ghcr.io/sympauthy/sympauthy-nightly:latest '-micronaut.server.port=9090'
+'-micronaut.server.port=9090'
 ```
 
 :::
