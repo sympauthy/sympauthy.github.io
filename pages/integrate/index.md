@@ -11,8 +11,8 @@ accepts the tokens SympAuthy issues. An application that signs its users in is o
   before writing any code.
 - [Any OpenID Connect library](/integrate/libraries/): the settings any OpenID Connect library needs to sign your users
   in through SympAuthy, which has no SDK of its own.
-- [Micronaut Security](/integrate/libraries/micronaut_security): configure Micronaut Security to sign your users in,
-  protect your API, and call an API as your application.
+- [Micronaut Security](/integrate/libraries/micronaut_security): configure Micronaut Security to call SympAuthy's APIs
+  as your application, protect your API, and sign your users in.
 - [Authorization Webhook](/integrate/beyond_sign_in/authorization_webhook): let your application's backend decide which
   [scopes](/concepts/authorization/scope) a user is granted, when the rules a deployment can write in its configuration are not
   enough.
