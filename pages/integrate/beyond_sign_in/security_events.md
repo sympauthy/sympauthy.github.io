@@ -20,8 +20,10 @@ You need:
   id**: it names the stream, and is the `aud` of every event on it;
 - an `https` URL that SympAuthy's server can reach, to serve the endpoint at. SympAuthy refuses to push to an `http`
   URL, `localhost` included;
-- a SympAuthy server whose issuer is an `https` URL: a server whose issuer is not refuses at startup a receiver of the
-  events. The server [run locally](/getting-started/run_locally) serves `http`, so it cannot push to you;
+- a SympAuthy server whose issuer is an `https` URL naming a host with no path, and whose root URL is `https` too: a
+  server refuses at startup a receiver of the events otherwise, as
+  [`shared-signals`](/reference/configuration/receiver#receivers-id-shared-signals) says. The server
+  [run locally](/getting-started/run_locally) serves `http`, so it cannot push to you;
 - a library that verifies a JWT against a JSON Web Key Set fetched from a URL, such as
   [`jose`](https://github.com/panva/jose) for Node.js, which the samples below use, or
   [Nimbus JOSE + JWT](https://connect2id.com/products/nimbus-jose-jwt) for the JVM.
@@ -43,10 +45,14 @@ endpoint expects in the `Authorization` header of each push, and send the operat
     it opened from those tokens. A client that signs no user in opens no session: ask for `credential-change` alone;
   - `https://schemas.openid.net/secevent/caep/event-type/credential-change`, when one of your users resets their
     password, or enrolls or removes a second factor;
-- to check delivery at [step 5](#_5-check-it-works), a confidential client allowed the `client_credentials` grant
-  type, and the [client scope](/concepts/authorization/scope#client-scope) `ssf:stream:read` granted to it by a
+- to check delivery at [step 5](#_5-check-it-works), your client itself
+  [confidential](/reference/configuration/client#clients-id) and allowed the `client_credentials`
+  [grant type](/reference/configuration/client#clients-id-allowed-grant-types), with the
+  [client scope](/concepts/authorization/scope#client-scope) `ssf:stream:read` in its
+  [`allowed-scopes`](/reference/configuration/client#clients-id) where it sets them, and granted to it by a
   [client scope granting rule](/concepts/authorization/client_authorization#scope-granting-rules): none grants it out
-  of the box.
+  of the box. SympAuthy answers a client about its own stream alone, so no other client can check yours, and a public
+  client — a single-page or native application — cannot check its stream.
 
 The operator declares them as a receiver of the `shared-signals` callback, with its
 [`shared-signals`](/reference/configuration/receiver#receivers-id-shared-signals) settings, and adds it to your
@@ -99,24 +105,42 @@ A Security Event Token carries no `exp` and no `sub`: a library requiring either
 ```typescript
 import express from "express";
 import { timingSafeEqual } from "node:crypto";
-import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
+import { createRemoteJWKSet, errors, jwtVerify, type JWTPayload } from "jose";
 
 const issuer = "https://auth.example.com";
+const jwksUri = "https://auth.example.com/.well-known/public.jwk"; // copied from the discovery document
 const clientIds = ["orders-web"];
-const expectedAuthorization = Buffer.from(`Bearer ${process.env.SYMPAUTHY_EVENTS_TOKEN}`);
-const keys = createRemoteJWKSet(new URL(`${issuer}/.well-known/public.jwk`)); // the jwks_uri
+
+// The tokens accepted, comma-separated: the current one, and the next one while it is being changed.
+const tokens = (process.env.SYMPAUTHY_EVENTS_TOKENS ?? "").split(",").filter((token) => token !== "");
+if (tokens.length === 0) {
+  throw new Error("SYMPAUTHY_EVENTS_TOKENS is not set");
+}
+const expectedAuthorizations = tokens.map((token) => Buffer.from(`Bearer ${token}`));
+const keys = createRemoteJWKSet(new URL(jwksUri));
 
 function isAuthorized(authorization: string | undefined): boolean {
   const received = Buffer.from(authorization ?? "");
-  return received.length === expectedAuthorization.length && timingSafeEqual(received, expectedAuthorization);
+  return expectedAuthorizations.some(
+    (expected) => received.length === expected.length && timingSafeEqual(received, expected),
+  );
 }
+
+// The errors that say the token itself is wrong. Any other, such as the keys failing to load, is thrown.
+const refusals = [
+  errors.JWSInvalid, errors.JWTInvalid, errors.JOSEAlgNotAllowed,
+  errors.JWSSignatureVerificationFailed, errors.JWTClaimValidationFailed,
+];
 
 async function verify(token: string): Promise<JWTPayload | null> {
   try {
     const { payload } = await jwtVerify(token, keys, { issuer, audience: clientIds, typ: "secevent+jwt" });
     return payload;
-  } catch {
-    return null;
+  } catch (error) {
+    if (refusals.some((refusal) => error instanceof refusal)) {
+      return null;
+    }
+    throw error;
   }
 }
 ```
@@ -124,7 +148,7 @@ async function verify(token: string): Promise<JWTPayload | null> {
 ## 3. Answer SympAuthy
 
 Your endpoint answers `202` to every event it could verify, whatever it does with it, and once it has stored it.
-SympAuthy reads the answer this way:
+SympAuthy reads the answer this way, as [What its answer does](/reference/security#shared-signals-answer) details:
 
 | Your endpoint                                                              | The event                                  |
 |----------------------------------------------------------------------------|--------------------------------------------|
@@ -135,16 +159,23 @@ SympAuthy reads the answer this way:
 So:
 
 - **Answer `401` to a push whose `Authorization` header is wrong, and `400` to a token that fails verification.** Each
-  gives the event up for good: a header you rotate on your side before the operator changes theirs loses every event
-  pushed in between.
+  gives the event up for good.
+- **Answer `5xx` when your endpoint cannot verify for a cause of its own**, such as SympAuthy's keys failing to load:
+  the event is sent again. Express answers `500` to the error the sample throws.
+- **Accept the old and the new `Authorization` value while it changes.** Add the new one to your endpoint, send it to
+  the operator, and remove the old one once their server pushes with the new: the events waiting when their server
+  restarts go out with the new value at once, and a value your endpoint refuses loses them.
+- **Add a client id to `clientIds` before the operator adds that client to the receiver.** An event whose `aud` your
+  endpoint does not know fails verification, is answered `400`, and is lost.
 - **Answer `202` to an event about a user or a session you do not know**, and to an event of a type you do not
   handle: a receiver left to its default is pushed every event SympAuthy comes to send.
-- **Treat a `jti` you have already stored as handled, and answer `202` again.** An event is sent until it is
+- **Treat a `jti` you have already stored as received, and answer `202` again.** An event is sent until it is
   delivered, so the same one can arrive twice, as when your answer was lost on the way back.
 - **Store the event and answer, then act on it.** An answer that takes longer than
   [`advanced.client-events.timeout`](/reference/configuration/advanced#advanced-client-events), five seconds by
   default, is a failure, and an endpoint that keeps failing shows the receiver as failing on the operator's
-  [`/health`](/deploy/run/monitoring/conditions#on-health).
+  [`/health`](/deploy/run/monitoring/conditions#on-health). Keep the stored events as your work queue, each marked
+  once your application has acted on it, so that an event stored before a crash is still acted on after it.
 
 ```typescript
 const app = express();
@@ -159,11 +190,11 @@ app.post("/sympauthy/events", express.text({ type: "application/secevent+jwt" })
     res.status(400).end();
     return;
   }
-  if (await storeIfNew(event)) { // false when its jti is already stored
-    queueForHandling(event);
-  }
+  await storeIfNew(event); // one record per jti, marked to handle when it is new
   res.status(202).end();
 });
+
+// Elsewhere, a worker acts on each record marked to handle, then marks it handled.
 ```
 
 ## 4. Act on each event
@@ -214,7 +245,7 @@ one revocation: ending a session already ended does nothing.
   "events": {
     "https://schemas.openid.net/secevent/caep/event-type/credential-change": {
       "event_timestamp": 1798459199,
-      "initiating_entity": "user",
+      "initiating_entity": "admin",
       "change_type": "delete",
       "credential_type": "fido2-platform"
     }
@@ -232,7 +263,8 @@ it reaches your client whether or not the user signed in to it recently.
 ## 5. Check it works
 
 SympAuthy pushes a **verification event** to your stream when your application asks for one. Obtain a token for your
-client with the client credentials grant, asking for `ssf:stream:read`:
+client with the client credentials grant, as the [Client API](/reference/api/client#obtaining-an-access-token)
+describes, asking for `ssf:stream:read`:
 
 ```http
 POST /api/oauth2/token HTTP/1.1
@@ -309,7 +341,8 @@ it. SympAuthy accepts one verification request per stream every 60 seconds.
 
 | You see                                                        | What to do                                                                                                                                                                                       |
 |----------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `error: invalid_scope` from the token endpoint                 | ask the operator to grant `ssf:stream:read` to your client, as in [step 1](#_1-ask-the-operator-for-the-receiver)                                                                                 |
+| `error: invalid_scope` from the token endpoint                 | your client is not allowed `ssf:stream:read`: ask the operator to add it to the client's `allowed-scopes`, as in [step 1](#_1-ask-the-operator-for-the-receiver)                                |
+| `error: invalid_dpop_proof` from the token endpoint            | the server requires [DPoP](/reference/security#dpop-demonstrating-proof-of-possession): send a proof with the token request and each call, under the `DPoP` scheme rather than `Bearer`                  |
 | `403` `forbidden` from `/api/ssf`                              | the token lacks `ssf:stream:read`: ask for it in the token request, and ask the operator for a rule granting it                                                                                   |
 | `404` `not_found` from `/api/ssf`                              | your client has no stream, or `stream_id` is not your client id: check with the operator that your client references the receiver                                                              |
 | `429` `ssf.verification.too_early`                             | wait the seconds the `Retry-After` header gives                                                                                                                                                  |
