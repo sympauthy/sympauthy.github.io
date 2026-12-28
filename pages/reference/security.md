@@ -412,7 +412,7 @@ belongs to now, is answered as inactive, as is one that does not validate, has e
 read off the token.
 
 The response reports `auth_time`, [when the end-user authenticated](/concepts/grants/tokens#when-the-user-authenticated),
-where [RFC 9470 section 6.2](https://www.rfc-editor.org/rfc/rfc9470#section-6.2) puts it — so a resource server that
+where [RFC 9470 section 6.2](https://www.rfc-editor.org/rfc/rfc9470#section-6.2) puts it — so a client that
 validates by asking rather than by verifying a signature can decide how recent the authentication is. It is absent for a
 token no end-user authentication is behind: a `client_credentials` token, or one obtained through
 [token exchange](/concepts/authorization/delegation). An absent value means no end-user authenticated, not that one just did.

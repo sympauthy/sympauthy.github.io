@@ -50,8 +50,8 @@ This is a pure documentation site — no application code, no tests. All content
       - `retention.md`, `upgrading.md`, `troubleshooting.md` *(planned)*
   - `integrate/` — Integrate: guides for the developer of an application that signs its users in through SympAuthy
     - `plan.md` — Plan your integration: what to ask the operator for
-    - `applications/` — By kind of application *(planned)*: `web_app.md`, `single_page_app.md`, `native_app.md`,
-      `machine_to_machine.md`, `api.md` (protecting an API)
+    - `applications/` — By kind of application: `api.md`, protecting an API with the access tokens SympAuthy issues;
+      `web_app.md`, `single_page_app.md`, `native_app.md`, `machine_to_machine.md` *(planned)*
     - `libraries/` — Libraries: `index.md`, the settings any OpenID Connect library needs; `micronaut_security.md`,
       its configuration for Micronaut Security; `oidc_client_ts.md` *(planned)*. SympAuthy has no SDK of its own: a
       library page covers a standard OpenID Connect library, and one is added when someone asks for it.

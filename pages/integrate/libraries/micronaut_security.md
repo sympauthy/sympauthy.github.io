@@ -143,8 +143,9 @@ Your API accepts only bearer tokens. DPoP is optional on a server that does not 
 a proof is issued a token bound to its key, sent as `Authorization: DPoP`, which this API refuses with `401`: the
 applications calling your API leave DPoP off. Since it checks no revocation either, your API accepts an access token
 until it expires, the grant it was issued under revoked or not: [`auth.token.access-expiration`](/reference/configuration/authorization#auth-token),
-one hour unless the operator changed it, bounds how long. An API that must see a revocation as it happens calls
-[token introspection](/reference/security#token-introspection) instead.
+one hour unless the operator changed it, bounds how long. [Token introspection](/reference/security#token-introspection)
+does not shorten it: SympAuthy answers it only to the client a token was issued to, so it reports every token your API
+receives from another application as inactive.
 
 Each operation a user's token reaches names the scope it requires:
 

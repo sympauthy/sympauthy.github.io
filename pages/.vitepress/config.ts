@@ -169,6 +169,12 @@ export default defineConfig({
           ]
         },
         {
+          text: 'By kind of application',
+          items: [
+            { text: 'Protect an API', link: '/integrate/applications/api' },
+          ]
+        },
+        {
           text: 'Libraries',
           items: [
             { text: 'Any OpenID Connect library', link: '/integrate/libraries/' },

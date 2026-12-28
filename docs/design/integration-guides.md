@@ -58,6 +58,24 @@ Security is the library the server-side guides take their example from.
 library page covers a standard OpenID Connect library, and none is written for a library nobody
 uses against it.
 
+## The resource server guide
+
+**[Protect an API](../../pages/integrate/applications/api.md) has the API verify each access token
+itself, against the keys at `jwks_uri`, and calls SympAuthy for none.** SympAuthy's introspection
+answers only the client a token was issued to, and tells every other caller the token is inactive,
+so an API introspecting the tokens other applications send it would refuse them all. RFC 7662 means
+the protected resource to be the caller, so the guide says introspection does not serve an API
+today, and that a revoked grant's access token is accepted until it expires.
+
+**The guide says how to accept a DPoP-bound token rather than telling callers to leave DPoP off.**
+Any OpenID Connect library turns DPoP on for a client whose APIs accept it, so an API that checks the
+proof is what lets a public client bind its tokens. A library that checks no proof, such as Micronaut
+Security, is named as refusing bound tokens.
+
+**The guide says what a token carries, and leaves what it allows to the application**, as [the pages
+standard](../standards/pages-standard.md) holds: it names `sub`, `client_id`, `scope` and `act`, and
+maps no scope onto a permission.
+
 ## The third role on the Micronaut Security page
 
 **Until the third role is designed, the Micronaut Security page signs users in with `idtoken`
