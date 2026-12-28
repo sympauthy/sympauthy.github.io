@@ -9,30 +9,40 @@ standard](../standards/reference-standard.md), and this document does not shape 
 
 ## The order of the section
 
-**The guides follow a deployment's own order: what it is made of, installing it, going to
-production, running it.** Each sidebar group is a folder — `install/`, `production/`, `run/` —
-and a reader who stops at the end of a group holds a server that works at that stage: installed, it
-answers on `localhost`; through production, it serves users at its public URL.
+**The guides follow a deployment's own order: what it is made of, what production asks of it,
+deploying it on a platform, running it.** Each sidebar group is a folder — `production/`,
+`platforms/`, `run/` — and the section starts and ends in production: running SympAuthy to try it
+is [Get started](../../pages/getting-started/run_locally.md)'s, as [the guides
+standard](../standards/guides-standard.md#what-a-section-s-guides-cover) holds.
 
 **[What a deployment is made of](../../pages/deploy/components.md) comes first, and gathers the
 values the later guides ask for.** The configuration of a deployment is spread over many Reference
-pages, and an operator meeting a value for the first time halfway through an install stops there to
-go and get it. Gathering the public URL, the database and the proxy up front lets the install and
-production guides be followed straight through.
+pages, and an operator meeting a value for the first time halfway through a guide stops there to
+go and get it. Gathering the public URL, the database and the proxy up front lets the production
+and deploy guides be followed straight through. It also carries what every platform needs to know
+of the server: the image and how to keep the build tested, the port, how the configuration reaches
+it, and that it keeps nothing on its own disk.
 
-**Installing gives a server on one machine, and going to production changes it in place.** [Install
-with Docker Compose](../../pages/deploy/install/docker_compose.md) is the one guide whose files are
-copied as-is, and it runs on `http://localhost:8080`, so it can be checked before anything public
-exists. The production guides then change that same configuration — the public URL, the proxy, the
-secrets — rather than starting another one, so the operator never has two setups to reconcile.
+**Going to production prepares, and deploying puts it together.** The production guides write the
+configuration and prepare the parts around the server — the database, the proxy, the secrets — for
+any platform. A deploy guide then starts the server on its platform with what they prepared, so
+the operator writes one configuration and deploys it once, rather than installing a server and
+changing it afterwards. Each production guide ends with the check its part passes once the server
+is deployed, and the deploy guide ends by running them.
 
 ## What each group carries
 
-**Install says how SympAuthy runs, not how it is configured.** [Run the container
-image](../../pages/deploy/install/container_image.md) carries what every container platform
-needs — the image and how to keep the build tested, the port, how the configuration reaches the
-server, what to keep — and Docker Compose is one platform put together from it. A platform of its
-own, such as Kubernetes, gets a guide of its own beside them, never a variant inside one.
+**Deploy holds one guide per platform SympAuthy runs on in production.** [Deploy with Docker
+Compose](../../pages/deploy/platforms/docker_compose.md) runs it with PostgreSQL on one machine,
+behind the proxy; a platform of its own, such as Kubernetes, gets a guide of its own beside it,
+never a variant inside one.
+
+**A platform's guide carries what the production guides ask of that platform.** The production
+guides are written for any platform, as [the pages
+standard](../standards/pages-standard.md#a-technology-beside-sympauthy) holds, so the database
+Compose creates, how a proxy reaches the Compose service and how Compose passes a secret are in
+[Deploy with Docker Compose](../../pages/deploy/platforms/docker_compose.md), and the production
+guides link there. An operator on one platform then finds all of it on that platform's page.
 
 **[The production checklist](../../pages/deploy/production/checklist.md) is the one page naming
 every key a production deployment sets, in the order to set it.** Each step names its keys and links
@@ -42,11 +52,21 @@ server missing it reports itself unready for.
 
 **Each other production guide covers one part a deployment adds around the server**: the
 [database](../../pages/deploy/production/database.md), the [reverse
-proxy](../../pages/deploy/production/reverse_proxy.md), the
-[secrets](../../pages/deploy/production/secrets.md) and the [first
-administrator](../../pages/deploy/production/first_administrator.md). Each says what the
-operator does outside SympAuthy — creating a role, writing a proxy's configuration, storing a
+proxy](../../pages/deploy/production/reverse_proxy/index.md) and the
+[secrets](../../pages/deploy/production/secrets.md). Each says what the operator does outside
+SympAuthy — creating a role, writing a proxy's configuration, storing a
 secret — which no Reference page says, and links Reference for the keys it sets.
+
+**A guide says what any technology of its kind must do, and the configuration of one is a page
+under it.** The generic guide is its folder's `index.md`, and the page of each technology sits
+beside it, as [Put nginx in front](../../pages/deploy/production/reverse_proxy/nginx.md) does under
+the reverse proxy guide: the operator reads what their proxy must do, then copies their proxy's
+configuration. The database guide is PostgreSQL's own, and titled so, because PostgreSQL is the
+one database a production deployment runs on.
+
+**Run opens with [signing in as the first
+administrator](../../pages/deploy/run/first_administrator.md)**, the first thing an operator does
+with a deployed server, whatever its platform.
 
 **Every value a guide states was observed on a running server.** A guide is followed by someone
 with no way to tell a wrong command from their own mistake, so its example configurations, log lines
@@ -64,8 +84,8 @@ section's overview, `pages/deploy/index.md`, lists it.
 
 - **Kubernetes.** Its guide waits for the deployment pattern to be settled and the Helm chart,
   `sympauthy-helm`, updated to it; the page then documents that chart.
-- **Upgrading.** Written once releases replace nightly builds; until then the container image guide
-  keeps the build tested and says no more.
+- **Upgrading.** Written once releases replace nightly builds; until then What a deployment is made
+  of says to keep the build tested, and says no more.
 - **Data retention and troubleshooting**, each its own page under `pages/deploy/run/`, and its own
   issue.
 - **Sizing the database's connections.** The database guide counts them as the server opens them

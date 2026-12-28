@@ -2,15 +2,15 @@
 
 This checklist lists what a production deployment sets before it serves its first user, in the order to set it. Each
 step names its keys, which link to the Reference page saying everything they accept, and the guide that walks through
-it where there is one.
+it where there is one. You write them into the configuration file you then [deploy](/deploy/platforms/docker_compose)
+SympAuthy with.
 
 ## Before you start
 
 You need:
 
-- SympAuthy installed, [with Docker Compose](/deploy/install/docker_compose) or [from the container
-  image](/deploy/install/container_image), and its configuration file at hand;
-- the values listed by [What a deployment is made of](/deploy/components#_7-write-down-your-values).
+- the values listed by [What a deployment is made of](/deploy/components#_7-write-down-your-values);
+- a configuration file to write the keys into, `application.yml`.
 
 ## 1. Turn on the environments
 
@@ -41,7 +41,7 @@ URL, over `https`, and **both are required**: a server missing either reports it
 ## 3. Connect the database
 
 [`r2dbc.datasources.default`](/reference/configuration/database)'s `url`, `username` and `password`. [Prepare the
-database](/deploy/production/database) creates the database and gives the URL.
+PostgreSQL database](/deploy/production/database) creates the database and gives the URL.
 
 ## 4. Give your users a way to sign in
 
@@ -67,7 +67,7 @@ A client's users sign in through the pages the server serves under `/flow`, unle
 
 [`advanced.security-context.ip`](/reference/configuration/advanced#advanced-security-context-ip), so the server reads
 each user's address from your proxy rather than seeing the proxy's own.
-[Put a reverse proxy in front](/deploy/production/reverse_proxy) sets it with the proxy.
+[Put a reverse proxy in front](/deploy/production/reverse_proxy/) sets it with the proxy.
 
 ## 7. Connect a mail server, if SympAuthy sends mail
 
@@ -81,11 +81,14 @@ configuration](/deploy/production/secrets) lists them and says how to pass them.
 
 ## 9. Check the deployment
 
-Restart the server with the configuration complete, then:
+Once the server is [deployed](/deploy/platforms/docker_compose) with the configuration complete:
 
 1. **The log's banner says the server is ready**, and lists no error:
    `SympAuthy vX.Y.Z is ready and has found the following elements in its configuration:`, followed by the issuer you
-   set and the counts of clients, scopes and claims it found.
+   set and the counts of clients, scopes and claims it found. A server whose configuration has errors keeps running and
+   reports itself unready: the banner lists every error in SympAuthy's own keys instead, each with the key it
+   concerns. A server that cannot start stops, with an error in its log and no banner: a `${…}` placeholder whose
+   variable is not set, or a database it cannot connect to.
 2. **`/health` answers `UP`**, through your public URL:
 
    ```sh
@@ -99,5 +102,5 @@ Restart the server with the configuration complete, then:
    curl https://auth.example.com/.well-known/openid-configuration
    ```
 
-4. **Someone signs in.** [Sign in as the first administrator](/deploy/production/first_administrator) is the first
+4. **Someone signs in.** [Sign in as the first administrator](/deploy/run/first_administrator) is the first
    sign-in of most deployments; signing in to one of your applications checks its client too.

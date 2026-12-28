@@ -5,8 +5,9 @@ paths:
   - "pages/getting-started/index.md"
   - "pages/getting-started/run_locally.md"
   - "pages/deploy/*.md"
-  - "pages/deploy/install/*.md"
   - "pages/deploy/production/*.md"
+  - "pages/deploy/production/reverse_proxy/*.md"
+  - "pages/deploy/platforms/*.md"
   - "pages/deploy/run/*.md"
   - "pages/integrate/*.md"
   - "pages/integrate/applications/*.md"
@@ -33,6 +34,16 @@ see when it did.
 
 **A guide links to Reference for every key it sets, rather than restating the key's table.** It
 shows the value the task needs, and the reference page says what else the key accepts.
+
+## What a section's guides cover
+
+**A Deploy & Operate guide takes SympAuthy to production.** Running it on one machine to try it,
+or a bare container serving no users, is Get started's: Deploy & Operate links to [Run SympAuthy
+locally](../../pages/getting-started/run_locally.md) rather than repeating it.
+
+**A platform has a deploy guide only when it is a way to run SympAuthy in production.** Docker
+Compose on one machine behind a proxy is one, and so will Kubernetes be; running the image by hand
+with Docker is not, and gets no guide.
 
 ## A section's overview
 

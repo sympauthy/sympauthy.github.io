@@ -40,11 +40,12 @@ This is a pure documentation site — no application code, no tests. All content
     - `branding.md` — Branding
   - `deploy/` — Deploy & Operate: guides for the operator who runs SympAuthy
     - `components.md` — What a deployment is made of
-    - `install/` — Install: `docker_compose.md`, `container_image.md`, and `kubernetes.md` *(planned)* once the
-      Kubernetes deployment pattern is settled and the Helm chart updated to it
-    - `production/` — Go to production: `checklist.md`, `database.md`, `reverse_proxy.md`, `secrets.md`,
-      `first_administrator.md`
+    - `production/` — Go to production: `checklist.md`, `database.md` (PostgreSQL), `secrets.md`
+      - `reverse_proxy/` — Reverse proxy: `index.md`, what any proxy must do; `nginx.md`, its configuration for nginx
+    - `platforms/` — Deploy: `docker_compose.md`, and `kubernetes.md` *(planned)* once the Kubernetes deployment
+      pattern is settled and the Helm chart updated to it
     - `run/` — Run
+      - `first_administrator.md` — Sign in as the first administrator
       - `monitoring/` — Health, telemetry, logs, metrics and traces
       - `retention.md`, `upgrading.md`, `troubleshooting.md` *(planned)*
   - `integrate/` — Integrate: guides for the developer of an application that signs its users in through SympAuthy
