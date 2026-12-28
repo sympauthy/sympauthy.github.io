@@ -11,7 +11,8 @@ the Micronaut framework. Against SympAuthy, your Micronaut application uses it i
   [step 3](#_3-use-sympauthy-as-a-provider), and step 1 too if it also calls SympAuthy's APIs.
 
 Steps 2 and 3 do not go in the same application. Follow the steps for what your application does, and skip the
-others. For step 3, [Any OpenID Connect library](/integrate/libraries/) explains why each setting holds for any
+others. For step 2, [Protect an API](/integrate/applications/api) explains what each check is for, whatever the
+library; for step 3, [Any OpenID Connect library](/integrate/libraries/) explains why each setting holds for any
 library.
 
 The samples below were checked with Micronaut 5.2 and Micronaut Security 5.4.
@@ -133,18 +134,31 @@ micronaut:
   startup, with a `NonUniqueBeanException` on a duplicate key.
 - **`claims-validators.issuer`** is the issuer, written as in [step 1](#_1-call-sympauthy-s-apis-as-your-application),
   and **`claims-validators.audience`** the `token-audience` of the audience whose clients call your API: a token
-  issued to a client of another audience is refused, although SympAuthy signed it.
+  issued to a client of another audience is refused, although SympAuthy signed it. Ask the operator for a
+  `token-audience` no client id takes, such as your API's URL: Micronaut does not check that a token is an access
+  token, and an ID token, signed by a key of the same set, names its client id as its `aud`.
 - **`roles-name`** makes each scope in the token's [`scope`](/concepts/grants/tokens#structure-of-an-access-token) claim
   a role, and **`roles-separator`** splits that claim, which holds the scopes separated by spaces. Without the
   separator, the whole claim is one role, and a token holding several scopes is refused by every `@Secured` naming
   one of them.
 
-Your API accepts only bearer tokens. DPoP is optional on a server that does not require it, and a client that sends
-a proof is issued a token bound to its key, sent as `Authorization: DPoP`, which this API refuses with `401`: the
-applications calling your API leave DPoP off. Since it checks no revocation either, your API accepts an access token
-until it expires, the grant it was issued under revoked or not: [`auth.token.access-expiration`](/reference/configuration/authorization#auth-token),
-one hour unless the operator changed it, bounds how long. An API that must see a revocation as it happens calls
-[token introspection](/reference/security#token-introspection) instead.
+Micronaut checks no [DPoP](/reference/security#dpop-demonstrating-proof-of-possession) proof. It refuses a token
+bound to a client's key sent as `Authorization: DPoP`, with `401`, but accepts it sent as `Bearer`, which is how
+whoever stole it sends it. Refuse every token holding the `cnf` claim of a bound token, with a validator Micronaut
+applies beside the issuer and the audience, and have the applications calling your API leave DPoP off:
+
+```java
+@Singleton
+public class NoBoundTokenValidator<T> implements GenericJwtClaimsValidator<T> {
+    @Override
+    public boolean validate(Claims claims, T request) {
+        return claims.get("cnf") == null; // a DPoP-bound token, whose proof Micronaut cannot check
+    }
+}
+```
+
+Your API accepts an access token until it expires, the grant it was issued under revoked or not, as
+[Protect an API](/integrate/applications/api#a-revoked-token-is-accepted-until-it-expires) explains.
 
 Each operation a user's token reaches names the scope it requires:
 

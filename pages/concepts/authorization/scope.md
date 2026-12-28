@@ -65,8 +65,9 @@ claim is absent from its tokens and from the [Client API](/reference/api/client#
 
 ## Grantable scope
 
-A **grantable scope** protects a resource or represents a permission that the authorization server manages on behalf of
-a user. Unlike consentable scopes, grantable scopes are not tied to user claims and do not require end-user consent.
+A **grantable scope** protects a resource or represents a permission of the application, which SympAuthy grants to a
+user: SympAuthy decides who holds it, and the application that checks it decides what it allows. Unlike consentable
+scopes, grantable scopes are not tied to user claims and do not require end-user consent.
 
 Grantable scopes are granted during `authorization_code` flows through
 [scope granting rules](/concepts/authorization/user_authorization#scope-granting-rules) or by

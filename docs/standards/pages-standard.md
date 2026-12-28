@@ -50,6 +50,11 @@ proxies, listeners and beans behind a behaviour, and work nothing outside it can
 span opened but never recorded — stays in the server's design documents, even when the code
 confirms it.
 
+**A page says SympAuthy grants scopes, and leaves what a scope allows to the application that
+checks it.** SympAuthy decides permissions only for its own administration, through the scopes its
+Admin and Client APIs check: a page about an application's own API names the scopes its tokens
+hold, never a permission SympAuthy enforces there.
+
 **A page states what is true now, and a change that only breaks a nightly is not documented as a
 change.** While SympAuthy ships nightly builds only, a renamed or removed key, a changed default
 or a changed behaviour gets no *Upgrading an existing deployment* warning, no before/after table

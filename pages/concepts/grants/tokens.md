@@ -52,7 +52,7 @@ end-user. A deployment names `access-token` in a claim's
 the claim's own identifier, where
 [RFC 9068 section 2.2.3](https://www.rfc-editor.org/rfc/rfc9068#section-2.2.3) defines the profile that
 carries an identity claim. What a resource server gets for it is an attribute of the person read off the
-credential it already holds, rather than a round trip to `/userinfo` or to introspection on every request.
+credential it already holds, rather than a round trip to `/userinfo` on every request.
 
 It is also the place a value travels furthest, and the trade is not the ID token's:
 
@@ -219,15 +219,19 @@ A resource server must treat an absent `auth_time` as **"no user authenticated"*
 
 ## Token introspection
 
-A resource server that receives an access token may need to verify that it is still valid. While JWTs can be verified
-locally using the public keys published in the OpenID Connect discovery document, some scenarios require server-side
-validation — for example, to check whether a token has been revoked.
+A confidential client may need to know whether a token it was issued is still valid — for example, whether the grant it was issued
+under has been revoked, which nothing in the token itself says.
 
 SympAuthy provides a token introspection endpoint (`/api/oauth2/introspect`) that accepts a token and returns whether
 it is active, along with metadata such as the granted scopes, the client that requested the token, and the
 authenticated user. The response also carries the [claims](/concepts/claims/) a deployment
 [exposes](/concepts/claims/#where-a-claim-is-exposed) in the introspection response, each as a top-level
 member.
+
+Only a confidential client may call it, authenticated with its secret, and it reports a token active only to the client
+the token was issued to: any other client is told the token is inactive. A resource server receiving the tokens of other applications therefore
+[verifies them locally](/integrate/applications/api), against the keys published in the discovery document, and
+accepts a token whose grant was revoked until it expires.
 
 For technical details on the endpoint, authentication requirements, and response format, see the
 [Security](/reference/security#token-introspection) documentation.
