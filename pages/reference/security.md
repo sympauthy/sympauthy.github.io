@@ -325,6 +325,7 @@ every one by default:
 To connect a platform, declare the URL it takes events at and the `Authorization` value it expects on a receiver the
 client references ([example](/reference/configuration/receiver#example)), and give the platform the issuer: it finds
 the rest at `<issuer>/.well-known/ssf-configuration`. [Reading the stream](#shared-signals-stream) is optional.
+[Security Events](/integrate/beyond_sign_in/security_events) takes the developer of the endpoint through building it.
 
 ### What the endpoint receives {#shared-signals-receives}
 

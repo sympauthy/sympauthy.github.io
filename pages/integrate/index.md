@@ -16,6 +16,8 @@ accepts the tokens SympAuthy issues. An application that signs its users in is o
 - [Authorization Webhook](/integrate/beyond_sign_in/authorization_webhook): let your application's backend decide which
   [scopes](/concepts/authorization/scope) a user is granted, when the rules a deployment can write in its configuration are not
   enough.
+- [Security Events](/integrate/beyond_sign_in/security_events): receive the events SympAuthy pushes when a session of
+  your application's users is revoked or one of their credentials changes, and check that they reach you.
 - [Testcontainers](/integrate/test/testcontainers/): run a real SympAuthy server in your JVM tests, and script its sign-in
   flow from test code, without a browser, to obtain real authorization codes and tokens.
 

@@ -55,7 +55,8 @@ This is a pure documentation site — no application code, no tests. All content
       its configuration for Micronaut Security; `oidc_client_ts.md` *(planned)*. SympAuthy has no SDK of its own: a
       library page covers a standard OpenID Connect library, and one is added when someone asks for it.
     - `beyond_sign_in/` — Beyond sign-in: `authorization_webhook.md`, the webhook an application's backend answers to
-      grant scopes; `sign_out.md`, `client_api.md`, `security_events.md`, `custom_ui.md` *(planned)*
+      grant scopes; `security_events.md`, the endpoint that receives the Shared Signals events SympAuthy pushes, and
+      reading its stream; `sign_out.md`, `client_api.md`, `custom_ui.md` *(planned)*
     - `test/` — Test: `testcontainers/`, the module integrators use to test against SympAuthy
   - `reference/` — Reference: what is looked up rather than read through
     - `configuration/` — Configuration, split by concern (database, mail, client, authorization, etc.). Each page covers
