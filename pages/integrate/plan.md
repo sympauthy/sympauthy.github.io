@@ -222,4 +222,5 @@ Once the operator has registered your application, check it before writing any c
 
 Then follow the guide for your kind of application, from the table of step 1. Until it is written, an application
 that signs its users in configures its OpenID Connect library as [Any OpenID Connect library](/integrate/libraries/)
-describes.
+describes, or follows the guide of its library: [Micronaut Security](/integrate/libraries/micronaut_security), or
+[oidc-client-ts](/integrate/libraries/oidc_client_ts) for a single-page application.

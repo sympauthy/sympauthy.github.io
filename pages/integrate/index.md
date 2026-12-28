@@ -32,7 +32,9 @@ accepts the tokens SympAuthy issues. An application that signs its users in is o
 ## What is still to be written
 
 The guides for each kind of application are still being written: a server-side web application, a single-page
-application, a mobile, desktop or command-line application, and a service calling APIs with no user signed in.
+application, a mobile, desktop or command-line application, and a service calling APIs with no user signed in. The
+single-page application guide will add, whatever the library, where such an application keeps its tokens and whether a
+backend should hold them instead.
 
 Until they are, an application that signs its users in configures its library as
 [Any OpenID Connect library](/integrate/libraries/) describes, and a service starts from the checks of

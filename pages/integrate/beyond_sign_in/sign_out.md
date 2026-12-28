@@ -11,6 +11,10 @@ Signing out ends one grant: the one your application was given when the user sig
 [token exchange](/concepts/authorization/delegation) opened from its tokens. Their sign-ins to other applications, and
 to yours from another browser or device, stay as they were, since SympAuthy keeps no session of its own across them.
 
+An application with no backend, such as a single-page application, keeps no server session: it follows step 2 and
+step 3, which its library does for it as [oidc-client-ts](/integrate/libraries/oidc_client_ts#_5-sign-your-users-out)
+shows, and has no endpoint for the logout tokens of step 4.
+
 ## Before you start
 
 You need:

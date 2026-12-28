@@ -21,17 +21,25 @@ token bound with DPoP.** The administration UI signs in with oidc-client-ts, so 
 the one known to work against the server. A public client keeping a refresh token is what keeps a
 user signed in without a session at SympAuthy, and SympAuthy does not rotate refresh tokens, so DPoP
 is what protects the one the browser holds, as Any OpenID Connect library already advises. The page
-leaves out what is the administration UI's own: its settings read from the build's environment, its
-user kept in `localStorage`, and `bind_authorization_code`, whose `dpop_jkt` SympAuthy does not
-read.
+leaves out what is the administration UI's own: its settings read from the build's environment, and
+`bind_authorization_code`, whose `dpop_jkt` SympAuthy does not read. Its user kept in `localStorage`
+is named as the way to share a user between tabs, with what it exposes, rather than configured: the
+library keeps it in the tab's `sessionStorage` unless told otherwise.
 
 **It names where the library's defaults meet SympAuthy, and names the rest in one sentence.** The
-response type, PKCE, the response mode, `state` and `nonce` are what Any OpenID Connect library asks
-for, and oidc-client-ts does them unless told otherwise. What a reader meets with a configuration
-that is otherwise right is what the page spends its words on: the silent renewal in a hidden frame,
-which SympAuthy answers `login_required`; `loadUserInfo`, which sends a DPoP-bound token as a bearer
-token; the sign-out, which sends no `id_token_hint` once no user is stored; and the DPoP proof of a
-request to an API, which oidc-client-ts signs for the URL it is given, query included.
+response type, PKCE, the response mode and `state` are what Any OpenID Connect library asks for, and
+oidc-client-ts does them unless told otherwise; the `nonce` it sends only when given one, so the
+page's sign-in gives it. What a reader meets with a configuration that is otherwise right is what
+the page spends its words on: the silent renewal in a hidden frame, which SympAuthy answers
+`login_required`; `loadUserInfo`, which sends a DPoP-bound token as a bearer token; the sign-out,
+which sends no `id_token_hint` once no user is stored; the DPoP proof of a request to an API, which
+oidc-client-ts signs for the URL it is given, query included; and the DPoP key every tab shares.
+
+**It shows the code every page shares, and leaves the rest to the reader's framework.** One module
+holds the `UserManager`, the sign-in, the user a guard finds and the handlers registered once; the
+callback page is shown whole, since it also answers the hidden frame of a renewal; and the page
+names the two pages no guard may send to sign in, the callback page and the signed-out page,
+without showing a guard, which is the framework's.
 
 **The page follows the steps a browser application takes in time, and checks each in its last
 step.** Signing in, staying signed in, calling APIs and signing out are what every browser
