@@ -9,7 +9,7 @@ Documentation site for SympAuthy, an open-source authentication & authorization 
 ## Commands
 
 - `npm run docs:dev` — Start dev server with hot-reload (default: http://localhost:5173)
-- `npm run docs:build` — Build for production (output: `docs/.vitepress/dist`)
+- `npm run docs:build` — Build for production (output: `pages/.vitepress/dist`)
 - `npm run docs:preview` — Preview production build locally
 
 Requires Node.js 24 LTS (see `.nvmrc`). Use `nvm install && nvm use` if using nvm.
@@ -18,9 +18,9 @@ Requires Node.js 24 LTS (see `.nvmrc`). Use `nvm install && nvm use` if using nv
 
 This is a pure documentation site — no application code, no tests. All content is Markdown processed by VitePress.
 
-- `docs/.vitepress/config.ts` — VitePress configuration: site metadata, nav bar, sidebar structure. **When adding a new page, you must add it to the sidebar config here.**
-- `docs/.vitepress/redirects.ts` — The old path → new path of every page moved since the split into sections, applied from the 404 page. A page moved again gets an entry here, and the entries that pointed to its old path point to its new one.
-- `docs/` — All documentation pages as `.md` files, in five sections, each with its own sidebar and an `index.md` that is
+- `pages/.vitepress/config.ts` — VitePress configuration: site metadata, nav bar, sidebar structure. **When adding a new page, you must add it to the sidebar config here.**
+- `pages/.vitepress/redirects.ts` — The old path → new path of every page moved since the split into sections, applied from the 404 page. A page moved again gets an entry here, and the entries that pointed to its old path point to its new one.
+- `pages/` — All documentation pages as `.md` files, in five sections, each with its own sidebar and an `index.md` that is
   its overview. **A sidebar group is a folder**, as `.claude/rules/documentation.md` sets out. A group shows in the
   sidebar once it holds a page. The tree below is the full target; a page marked *(planned)* does not exist yet, and
   goes at the path shown here when it is written.
@@ -68,12 +68,12 @@ This is a pure documentation site — no application code, no tests. All content
 
 The writing rules live in `.claude/rules/`, one file per scope, each loaded for the pages its `paths` cover:
 
-- `.claude/rules/documentation.md` — every page under `docs/`
-- `.claude/rules/reference.md` — `docs/reference/`, `docs/deploy/run/monitoring/` and
-  `docs/integrate/beyond_sign_in/authorization_webhook.md`
-- `.claude/rules/concepts.md` — `docs/concepts/` and `docs/getting-started/how_it_works.md`
-- `.claude/rules/guides.md` — the guides and section overviews: `docs/getting-started/index.md`,
-  `docs/getting-started/run_locally.md`, and the pages of `docs/deploy/` and `docs/integrate/` outside
+- `.claude/rules/documentation.md` — every page under `pages/`
+- `.claude/rules/reference.md` — `pages/reference/`, `pages/deploy/run/monitoring/` and
+  `pages/integrate/beyond_sign_in/authorization_webhook.md`
+- `.claude/rules/concepts.md` — `pages/concepts/` and `pages/getting-started/how_it_works.md`
+- `.claude/rules/guides.md` — the guides and section overviews: `pages/getting-started/index.md`,
+  `pages/getting-started/run_locally.md`, and the pages of `pages/deploy/` and `pages/integrate/` outside
   `run/monitoring/` and `test/`
 
 Verify the build succeeds (`npm run docs:build`) after making changes.

@@ -4,8 +4,8 @@ What the `sdlc:review-docs` skill needs to know about this project.
 
 ## The documentation
 
-The SympAuthy documentation, a VitePress site whose Markdown sources are under `docs/`. Internal links are
-root-relative without `.md`: `/concepts/claims/access#doors` is `docs/concepts/claims/access.md`, heading
+The SympAuthy documentation, a VitePress site whose Markdown sources are under `pages/`. Internal links are
+root-relative without `.md`: `/concepts/claims/access#doors` is `pages/concepts/claims/access.md`, heading
 "Doors"; a link ending in `/` is that folder's `index.md`.
 
 ## The code
