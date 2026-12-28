@@ -64,6 +64,14 @@ This is a pure documentation site — no application code, no tests. All content
     - `expressions/` — The expression language and its functions
     - `oauth2_compatibility.md`, `security.md`, `branding_assets.md`, `well-known_providers.md`
 
+## Design
+
+`docs/design/` holds the repository's own design documents: how a set of pages is organized and why, read before
+writing one of those pages. `docs/` is not built into the site.
+
+- `docs/design/integration-guides.md` — the roles a backend plays against SympAuthy, the order every backend
+  integration guide gives them in, and what a library page and a guide by kind of application each carry
+
 ## Writing Conventions
 
 The writing rules live in `.claude/rules/`, one file per scope, each loaded for the pages its `paths` cover:
