@@ -21,8 +21,11 @@ accepts the tokens SympAuthy issues. An application that signs its users in is o
 
 The guides for each kind of application are still being written: a server-side web application, a single-page
 application, a mobile, desktop or command-line application, a service calling APIs with no user signed in, and
-protecting an API. So are the guides for `oidc-client-ts` and Micronaut Security.
+protecting an API. So are the guides for `oidc-client-ts`, a JavaScript library for browser applications, and
+Micronaut Security.
 
-Until they are, configure your library as [Any OpenID Connect library](/integrate/libraries/) describes. The
+Until they are, an application that signs its users in configures its library as
+[Any OpenID Connect library](/integrate/libraries/) describes, and a service or an API starts from the checks of
+[Plan your integration](/integrate/plan#_6-check-the-registration). The
 [compatibility matrix](/reference/oauth2_compatibility) says which parts of the standards SympAuthy implements, and
 the [API overview](/reference/api/) lists the endpoints your application can call.
