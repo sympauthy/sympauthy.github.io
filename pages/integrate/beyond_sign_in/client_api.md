@@ -26,9 +26,12 @@ You need:
       type: string
   ```
 
-- a user who has signed in to your application, or to another [first-party](/concepts/clients/client#first-party-and-third-party-clients) application of its
-  [audience](/concepts/clients/audience): the Client API knows only the users holding the
-  [consent](/concepts/authorization/consent#who-shares-a-consent) your client acts under;
+- a user who has signed in. The Client API knows only the users holding the
+  [consent](/concepts/authorization/consent#who-shares-a-consent) your client acts under: for a
+  [first-party](/concepts/clients/client#first-party-and-third-party-clients) client, the one shared by the applications
+  of its [audience](/concepts/clients/audience), which a user gives by signing in to any of them; for a third-party
+  client, its own, which a user gives by signing in to that client. A backend that signs nobody in itself asks the
+  operator for a first-party client, in the audience of the applications its users sign in to;
 - the `token_endpoint` of `<issuer>/.well-known/openid-configuration`, and the address every endpoint of that document
   starts with, written `<server>` below, such as `https://auth.example.com`.
 
@@ -66,8 +69,10 @@ holds none.
 
 Send the token in the `Authorization` header of every call below. It is valid for `expires_in` seconds, after which a
 call is refused with `401` and `jwt.expired`: ask for a new one the same way. A server that
-[requires DPoP](/reference/configuration/authorization#auth-token) issues a token whose `token_type` is `DPoP`, sent
-under the `DPoP` scheme with a new proof on every call, as the
+[requires DPoP](/reference/configuration/authorization#auth-token) refuses the request above with
+`invalid_dpop_proof`: the token request must carry a
+[DPoP proof](/reference/security#dpop-demonstrating-proof-of-possession) in a `DPoP` header. The token it issues then
+has `DPoP` as its `token_type`, and is sent under the `DPoP` scheme with a new proof on every call, as the
 [reference](/reference/api/client#obtaining-an-access-token) shows.
 
 ## 2. Find the user
@@ -109,7 +114,7 @@ consented to:
 ```
 
 The list comes one page at a time, oldest consent first. To read every page, send `page=0`, then `page=1` and so on,
-until `page` times `size` reaches `total`; `size` sets how many users a page holds, up to a bound the deployment
+and stop after the page whose `(page + 1) * size` reaches `total`; `size` sets how many users a page holds, up to a bound the deployment
 sets. [Collections](/reference/api/collections#paging) gives the bound and the errors a page answers.
 
 A user who never consented, or whose consent was revoked, is not listed, and is answered `404` with `not_found` by
@@ -136,12 +141,15 @@ curl <server>/api/v1/client/users/550e8400-e29b-41d4-a716-446655440000/claims \
 }
 ```
 
-[Get User Claims](/reference/api/client#get-user-claims) answers the claims your client may read, and no others:
+[Get User Claims](/reference/api/client#get-user-claims) answers the claims your client may read, and no others. Each claim's
+[`readable-by-client`](/reference/configuration/claim#claims-id-acl) door decides it, and the operator may write it
+on the claim; with the doors the shipped configuration gives:
 
 - a claim on the `application` template, `plan` among them once it holds a value, because your token holds
   `users:claims:read`;
-- a claim the OpenID Connect specification defines, such as `email` or `name`, only when the user consented to the
-  scope it belongs to, as `consented_scopes` of step 2 lists them.
+- a claim the OpenID Connect specification defines, such as `email` or `name`, once the operator has enabled it —
+  they ship disabled — and only when the user consented to the scope it belongs to, as `consented_scopes` of step 2
+  lists them.
 
 A claim left out is not an error, and the answer does not say why it is: it holds no value, or its door is
 shut to your client.
@@ -187,4 +195,5 @@ Read the user's claims again, as in step 3. The answer holds the value you wrote
 }
 ```
 
-An answer without `plan` comes from a token without `users:claims:read`: check the `scope` of step 1.
+An answer without `plan` comes from a door shut to your client: check that the `scope` of step 1 lists
+`users:claims:read`, then ask the operator whether the claim's `readable-by-client` door asks for more.
