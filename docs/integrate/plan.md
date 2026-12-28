@@ -134,7 +134,9 @@ Send the operator of each SympAuthy server what the steps above decided:
 
 - the kind of application, and so whether it is a confidential or a public client;
 - the grant types it uses;
-- its redirect URIs on that server;
+- its redirect URIs on that server, and, if it signs its users out, the URLs a sign-out sends them back to, which the
+  operator lists in its
+  [`allowed-post-logout-redirect-uris`](/reference/configuration/client#clients-id);
 - the scopes it asks for, what each of your own protects, and the claims it reads;
 - the applications it belongs with, whether it is the audience's own or a partner's, and, for a new audience, what
   step 4 says to settle.
@@ -145,10 +147,12 @@ And ask them back for:
   with. It reads everything else it needs from `<issuer>/.well-known/openid-configuration`;
 - the **client id** of your application, unless it is an API;
 - its **client secret**, if it is a confidential client, sent by a channel that keeps it secret;
-- the **`token-audience`** of its audience, if you build an API.
+- the **`token-audience`** of its audience, if you build an API;
+- whether the server **requires DPoP**, with
+  [`auth.token.dpop-required`](/reference/configuration/authorization#auth-token): your library must then send a
+  [DPoP](/reference/security#dpop-demonstrating-proof-of-possession) proof with every token request.
 
-The client has other settings, such as the name users read on the sign-in pages and where a sign-out sends them
-back: the [client configuration](/reference/configuration/client#clients-id) lists them, and the guide for your kind
+The client has other settings, such as the name users read on the sign-in pages: the [client configuration](/reference/configuration/client#clients-id) lists them, and the guide for your kind
 of application says which ones it needs.
 
 ## 6. Check the registration
@@ -211,6 +215,6 @@ Once the operator has registered your application, check it before writing any c
    | `unauthorized_client` | ask for the `client_credentials` grant type                            |
    | `invalid_scope`       | check each scope is a client scope, then ask for it to be allowed      |
 
-Then follow the guide for your kind of application, from the table of step 1. Until it is written, configure any
-OpenID Connect library with the issuer, the client id and, for a confidential client, the secret, as the
-[Integrate overview](/integrate/) explains.
+Then follow the guide for your kind of application, from the table of step 1. Until it is written, an application
+that signs its users in configures its OpenID Connect library as [Any OpenID Connect library](/integrate/libraries/)
+describes.
