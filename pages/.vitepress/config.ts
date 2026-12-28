@@ -179,6 +179,7 @@ export default defineConfig({
           items: [
             { text: 'Any OpenID Connect library', link: '/integrate/libraries/' },
             { text: 'Micronaut Security', link: '/integrate/libraries/micronaut_security' },
+            { text: 'oidc-client-ts', link: '/integrate/libraries/oidc_client_ts' },
           ]
         },
         {

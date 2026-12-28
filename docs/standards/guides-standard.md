@@ -66,6 +66,9 @@ reader looks it up rather than follows it.
 **What a backend integration guide carries.** The roles it gives and their order are [the backend
 integration guides](../design/integration-guides.md)' design document's.
 
+**What a browser integration guide carries.** What the oidc-client-ts page carries is [the browser
+integration guides](../design/browser-integration-guides.md)' design document's.
+
 **What the other guides by kind of application carry.** No design document says yet what a guide
 to a single-page or a native application carries beyond these rules.
 

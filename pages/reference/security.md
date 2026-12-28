@@ -475,6 +475,11 @@ The supported DPoP signing algorithms are advertised in the OpenID Connect disco
 SympAuthy does not currently implement DPoP server-provided nonces or `jti` replay detection. These are tracked for a
 future release.
 
+Nor does it bind an authorization code to a key: it does not read the `dpop_jkt` parameter of an authorization request
+([RFC 9449 section 10](https://datatracker.ietf.org/doc/html/rfc9449#section-10)), and accepts it without effect. The
+tokens are bound to the key of the proof sent with the code at the token endpoint, whatever key the authorization
+request named.
+
 ## CORS restriction on the Flow API
 
 Browsers enforce the Same-Origin Policy: a web page cannot make API requests to a different origin (scheme + host +

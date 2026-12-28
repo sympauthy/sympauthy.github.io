@@ -15,6 +15,8 @@ accepts the tokens SympAuthy issues. An application that signs its users in is o
   call your API.
 - [Micronaut Security](/integrate/libraries/micronaut_security): configure Micronaut Security to call SympAuthy's APIs
   as your application, protect your API, and sign your users in.
+- [oidc-client-ts](/integrate/libraries/oidc_client_ts): configure oidc-client-ts to sign your users in from a browser
+  application, keep them signed in, call APIs with their access token, and sign them out.
 - [Authorization Webhook](/integrate/beyond_sign_in/authorization_webhook): let your application's backend decide which
   [scopes](/concepts/authorization/scope) a user is granted, when the rules a deployment can write in its configuration are not
   enough.
@@ -30,13 +32,15 @@ accepts the tokens SympAuthy issues. An application that signs its users in is o
 ## What is still to be written
 
 The guides for each kind of application are still being written: a server-side web application, a single-page
-application, a mobile, desktop or command-line application, and a service calling APIs with no user signed in. So is
-the guide for `oidc-client-ts`, a JavaScript library for browser applications.
+application, a mobile, desktop or command-line application, and a service calling APIs with no user signed in. The
+single-page application guide will add, whatever the library, where such an application keeps its tokens and whether a
+backend should hold them instead.
 
 Until they are, an application that signs its users in configures its library as
 [Any OpenID Connect library](/integrate/libraries/) describes, and a service starts from the checks of
 [Plan your integration](/integrate/plan#_6-check-the-registration). An application built with Micronaut follows
 [Micronaut Security](/integrate/libraries/micronaut_security), which covers calling SympAuthy's APIs, protecting an
-API and signing users in. The
+API and signing users in, and a browser application built with oidc-client-ts follows
+[oidc-client-ts](/integrate/libraries/oidc_client_ts). The
 [compatibility matrix](/reference/oauth2_compatibility) says which parts of the standards SympAuthy implements, and
 the [API overview](/reference/api/) lists the endpoints your application can call.

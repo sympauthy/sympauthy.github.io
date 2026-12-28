@@ -11,6 +11,8 @@ code is written](../standards/index.md).
 - **[The backend integration guides](integration-guides.md)** — the roles a backend plays against
   SympAuthy, the order every backend integration guide gives them in, and what a library page, a
   guide by kind of application, the Client API guide and the sign-out guide each carry.
+- **[The browser integration guides](browser-integration-guides.md)** — what the oidc-client-ts
+  page carries for an application whose code runs in the browser, and the client it configures.
 
 ---
 

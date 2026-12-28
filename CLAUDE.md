@@ -57,8 +57,9 @@ This is a pure documentation site — no application code, no tests. All content
     - `applications/` — By kind of application: `api.md`, protecting an API with the access tokens SympAuthy issues;
       `web_app.md`, `single_page_app.md`, `native_app.md`, `machine_to_machine.md` *(planned)*
     - `libraries/` — Libraries: `index.md`, the settings any OpenID Connect library needs; `micronaut_security.md`,
-      its configuration for Micronaut Security; `oidc_client_ts.md` *(planned)*. SympAuthy has no SDK of its own: a
-      library page covers a standard OpenID Connect library, and one is added when someone asks for it.
+      its configuration for Micronaut Security; `oidc_client_ts.md`, its configuration for oidc-client-ts in a browser
+      application. SympAuthy has no SDK of its own: a library page covers a standard OpenID Connect library, and one
+      is added when someone asks for it.
     - `beyond_sign_in/` — Beyond sign-in: `authorization_webhook.md`, the webhook an application's backend answers to
       grant scopes; `security_events.md`, the endpoint that receives the Shared Signals events SympAuthy pushes, and
       reading its stream; `client_api.md`, the guide to reading and updating users through the Client API;
