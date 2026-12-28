@@ -186,6 +186,7 @@ export default defineConfig({
           items: [
             { text: 'Authorization Webhook', link: '/integrate/beyond_sign_in/authorization_webhook' },
             { text: 'Security Events', link: '/integrate/beyond_sign_in/security_events' },
+            { text: 'Client API', link: '/integrate/beyond_sign_in/client_api' },
           ]
         },
         {

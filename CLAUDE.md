@@ -61,7 +61,8 @@ This is a pure documentation site — no application code, no tests. All content
       library page covers a standard OpenID Connect library, and one is added when someone asks for it.
     - `beyond_sign_in/` — Beyond sign-in: `authorization_webhook.md`, the webhook an application's backend answers to
       grant scopes; `security_events.md`, the endpoint that receives the Shared Signals events SympAuthy pushes, and
-      reading its stream; `sign_out.md`, `client_api.md`, `custom_ui.md` *(planned)*
+      reading its stream; `client_api.md`, the guide to reading and updating users through the Client API;
+      `sign_out.md`, `custom_ui.md` *(planned)*
     - `test/` — Test: `testcontainers/`, the module integrators use to test against SympAuthy
   - `reference/` — Reference: what is looked up rather than read through
     - `configuration/` — Configuration, split by concern (database, mail, client, authorization, etc.). Each page covers

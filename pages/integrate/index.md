@@ -20,6 +20,8 @@ accepts the tokens SympAuthy issues. An application that signs its users in is o
   enough.
 - [Security Events](/integrate/beyond_sign_in/security_events): receive the events SympAuthy pushes when a session of
   your application's users is revoked or one of their credentials changes, and check that they reach you.
+- [Client API](/integrate/beyond_sign_in/client_api): read the users who signed in to your application, and write the
+  values your backend answers for onto them.
 - [Testcontainers](/integrate/test/testcontainers/): run a real SympAuthy server in your JVM tests, and script its sign-in
   flow from test code, without a browser, to obtain real authorization codes and tokens.
 
