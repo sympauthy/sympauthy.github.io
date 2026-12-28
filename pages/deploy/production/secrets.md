@@ -94,7 +94,7 @@ started:
 - **`/health` answers `"database"` `UP`:**
 
   ```sh
-  curl http://localhost:8080/health
+  curl https://auth.example.com/health
   ```
 
 - **A client authenticates with its secret**, the first time its application asks for a token, and a mail arrives

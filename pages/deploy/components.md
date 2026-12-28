@@ -20,9 +20,9 @@ serves everything from that one port: the OAuth 2.1 and OpenID Connect endpoints
 the admin console.
 
 **Its tag `latest` moves every night, and the build it leaves behind is deleted.** A deployment pulling
-`sympauthy-nightly` runs another build than the one you tested the next time it pulls, or fails to pull at all. Copy
-the build you tested into a registry you control, both platforms included, and deploy it from there; moving to a newer
-build is an upgrade, which this documentation does not cover yet.
+`sympauthy-nightly` runs another build than the one you deployed the next time it pulls, or fails to pull at all.
+Copy the build you deploy into a registry you control, every platform it is published for included, and deploy it
+from there; moving to a newer build is an upgrade, which this documentation does not cover yet.
 
 **The server keeps nothing on its own disk.** Everything it holds, the keys it signs tokens with included, is in its
 database, so a container can be replaced or restarted without losing anything, and several instances can share one

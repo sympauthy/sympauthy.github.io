@@ -13,7 +13,7 @@ standard](../standards/reference-standard.md), and this document does not shape 
 deploying it on a platform, running it.** Each sidebar group is a folder — `production/`,
 `platforms/`, `run/` — and the section starts and ends in production: running SympAuthy to try it
 is [Get started](../../pages/getting-started/run_locally.md)'s, as [the guides
-standard](../standards/guides-standard.md#what-a-section-s-guides-cover) holds.
+standard](../standards/guides-standard.md#what-a-sections-guides-cover) holds.
 
 **[What a deployment is made of](../../pages/deploy/components.md) comes first, and gathers the
 values the later guides ask for.** The configuration of a deployment is spread over many Reference
@@ -28,7 +28,8 @@ configuration and prepare the parts around the server — the database, the prox
 any platform. A deploy guide then starts the server on its platform with what they prepared, so
 the operator writes one configuration and deploys it once, rather than installing a server and
 changing it afterwards. Each production guide ends with the check its part passes once the server
-is deployed, and the deploy guide ends by running them.
+is deployed, and the deploy guide ends with the checklist's checks, then sends the reader to the
+check of each other production guide.
 
 ## What each group carries
 

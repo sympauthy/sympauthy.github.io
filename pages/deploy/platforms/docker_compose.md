@@ -9,6 +9,7 @@ public URL, through the reverse proxy you put in front of it.
 You need:
 
 - a Linux machine with Docker and its Compose plugin: `docker compose version` answers with a version;
+- port `8080` free on the machine's loopback address, where the server is published for the proxy;
 - the configuration file the [production checklist](/deploy/production/checklist) has you write, `application.yml`,
   with its secrets replaced by placeholders as [Keep secrets out of the configuration](/deploy/production/secrets)
   says, and the value of each secret;
@@ -30,8 +31,10 @@ echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)" > .env
 chmod 600 .env
 ```
 
-Then add a line for each other secret your configuration holds a placeholder for, such as
-`BILLING_CLIENT_SECRET=<the client's secret>`. Keep `.env` out of what you version.
+Then add a line for each other secret your configuration holds a placeholder for, its value between single quotes,
+such as `BILLING_CLIENT_SECRET='<the client's secret>'`: unquoted, Compose replaces a `$` in the value with a variable,
+and drops what follows a ` #`, so a secret holding either would reach the server changed. Keep `.env` out of what you
+version.
 
 ## 2. Connect the configuration to the Compose database
 
@@ -54,13 +57,15 @@ that PostgreSQL does not offer, and the two containers share a network of their 
 create that role in the Compose PostgreSQL and connect as it.
 
 To use a PostgreSQL you run elsewhere, keep the connection that guide gave you instead, and leave the `postgres`
-service, the `depends_on` waiting for it and the `postgres-data` volume out of the Compose file.
+service, the `depends_on` waiting for it and the `postgres-data` volume out of the Compose file. `POSTGRES_PASSWORD`
+in `.env` then holds the password of the role that guide created, rather than the one step 1 generated: the Compose
+file passes it to SympAuthy as `DATABASE_PASSWORD`.
 
-## 3. Copy the build you tested
+## 3. Copy the build you deploy
 
 The nightly build `latest` names changes every night, and the one it leaves behind is deleted, as [What a deployment
-is made of](/deploy/components#_1-the-server) says. Copy the build you tested into a registry you control, both
-platforms included:
+is made of](/deploy/components#_1-the-server) says. Copy the build you deploy into a registry you control, every
+platform it is published for included:
 
 ```sh
 docker buildx imagetools create \
@@ -157,6 +162,11 @@ curl https://auth.example.com/health
 ```
 
 It answers `"status":"UP"`, with `"config"` and `"database"` among its entries.
+
+Finish with the last step of each other guide you followed, which checks its part on the deployed server: [the
+database's](/deploy/production/database#_6-check-the-connection), [the reverse
+proxy's](/deploy/production/reverse_proxy/#_6-check-it-through-your-public-url) and [the
+secrets'](/deploy/production/secrets#_4-check-that-the-file-holds-no-secret).
 
 ## Stopping, and where the data is
 

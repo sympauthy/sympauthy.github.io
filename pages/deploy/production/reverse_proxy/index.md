@@ -14,7 +14,8 @@ The configuration of one proxy is on a page of its own:
 
 You need:
 
-- the address the proxy will reach SympAuthy at once it is deployed; this guide uses `http://sympauthy:8080`;
+- the address the proxy will reach SympAuthy at once it is deployed, which the [deploy
+  guide](/deploy/platforms/docker_compose#_4-write-the-compose-file) of your platform gives;
 - a host name for SympAuthy, such as `auth.example.com`, pointing to the proxy, and a TLS certificate for it.
 
 ## 1. Forward every path of a host of its own
@@ -42,7 +43,8 @@ The proxy:
 - listens on port `443` with your certificate, and answers a request on port `80` with a redirect to the same URL
   over `https`;
 - forwards each request to the server over plain HTTP, on a network only the two of them share;
-- writes the address it received the request from in the header SympAuthy reads it from, which step 4 names.
+- writes the address it received the request from in the header SympAuthy reads for that proxy, which the [Security
+  Context](/reference/configuration/security-context#the-edges) page lists for each proxy step 4 can name.
 
 **The server builds every URL it hands out from its configuration, never from the request.** It reads no
 `X-Forwarded-Proto` nor `X-Forwarded-Host`: the public URL of the next step is all it needs to know about your proxy's

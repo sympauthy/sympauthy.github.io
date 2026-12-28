@@ -9,7 +9,8 @@ configuration of its steps 2 and 4 from here.
 
 You need:
 
-- nginx, able to reach SympAuthy at `http://sympauthy:8080` once it is deployed;
+- nginx, and the address it will reach SympAuthy at once it is deployed, which the [deploy
+  guide](/deploy/platforms/docker_compose#_4-write-the-compose-file) of your platform gives;
 - a host name for SympAuthy, such as `auth.example.com`, pointing to nginx, and a TLS certificate for it.
 
 ## 1. Write the server block
@@ -23,7 +24,7 @@ server {
     ssl_certificate_key /etc/nginx/certs/auth.example.com.key;
 
     location / {
-        proxy_pass http://sympauthy:8080;
+        proxy_pass http://<the address of SympAuthy>;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
     }
@@ -37,7 +38,8 @@ server {
 ```
 
 - **`location /`** forwards every path of the host, as [step
-  1](/deploy/production/reverse_proxy/#_1-forward-every-path-of-a-host-of-its-own) of the guide asks.
+  1](/deploy/production/reverse_proxy/#_1-forward-every-path-of-a-host-of-its-own) of the guide asks, to the address
+  your platform gives, such as `127.0.0.1:8080` for an nginx installed on the machine Docker Compose runs SympAuthy on.
 - **`proxy_set_header X-Real-IP $remote_addr;`** writes the address nginx received the request from in the header
   SympAuthy reads it from. nginx does not set it by itself: without this line, no user's address is recorded.
 - **The second `server`** redirects every request on port `80` to `https`.

@@ -32,6 +32,10 @@ decided before step one.
 **A guide ends with a step that checks it worked**: what the reader runs or opens, and what they
 see when it did.
 
+**A Go to production guide ends with the check its part passes once the server is deployed**, and
+links the Deploy guides for the server it needs. It prepares a part before any server runs, so its
+check is the one step that waits on a later guide.
+
 **A guide links to Reference for every key it sets, rather than restating the key's table.** It
 shows the value the task needs, and the reference page says what else the key accepts.
 

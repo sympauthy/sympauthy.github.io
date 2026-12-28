@@ -91,7 +91,7 @@ INFO  o.f.core.internal.command.DbMigrate - Successfully applied N migrations to
 Then ask it whether it reaches the database:
 
 ```sh
-curl http://localhost:8080/health
+curl https://auth.example.com/health
 ```
 
 It answers with `"database":{"name":"sympauthy","status":"UP", …}`.
