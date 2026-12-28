@@ -117,6 +117,24 @@ export default defineConfig({
           text: 'Deploy &amp; Operate',
           items: [
             { text: 'Overview', link: '/deploy/' },
+            { text: 'What a deployment is made of', link: '/deploy/components' },
+          ]
+        },
+        {
+          text: 'Install',
+          items: [
+            { text: 'Docker Compose', link: '/deploy/install/docker_compose' },
+            { text: 'Container image', link: '/deploy/install/container_image' },
+          ]
+        },
+        {
+          text: 'Go to production',
+          items: [
+            { text: 'Checklist', link: '/deploy/production/checklist' },
+            { text: 'Database', link: '/deploy/production/database' },
+            { text: 'Reverse proxy', link: '/deploy/production/reverse_proxy' },
+            { text: 'Secrets', link: '/deploy/production/secrets' },
+            { text: 'First administrator', link: '/deploy/production/first_administrator' },
           ]
         },
         {

@@ -1,0 +1,99 @@
+# Keep secrets out of the configuration
+
+SympAuthy's configuration file is meant to be kept with the rest of your infrastructure's code, reviewed and
+versioned. The passwords and secrets it needs are not. This guide lists which values are secrets, and passes them to
+the server from your platform's secret store, so the file holds none.
+
+## Before you start
+
+You need:
+
+- your configuration file, and the secrets [What a deployment is made of](/deploy/components#_7-write-down-your-values)
+  listed;
+- a way to give the container environment variables or a file without writing them where the configuration is kept:
+  your platform's secret store, or a `.env` file only its administrators read.
+
+## 1. Find the secrets in your configuration
+
+These keys hold a secret, when your configuration has them:
+
+| Key                                                                                    | Holds                                                                        |
+|----------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
+| [`r2dbc.datasources.default.password`](/reference/configuration/database)              | the password of the database role                                           |
+| [`clients.<id>.secret`](/reference/configuration/client#clients-id)                    | the secret a confidential client authenticates with                         |
+| [`providers.<id>.oidc.client-secret`](/reference/configuration/provider#oidc-keys), [`providers.<id>.oauth2.client-secret`](/reference/configuration/provider#oauth2-keys) | the secret a third-party provider gave SympAuthy |
+| [`receivers.<id>.secret`](/reference/configuration/receiver#receivers-id)              | the key the calls to an application's server are signed with                |
+| [`javamail.authentication.password`](/reference/configuration/mail#javamail-authentication) | the password of the SMTP server                                          |
+
+**The keys the server signs tokens with are not among them.** The server generates them itself and keeps them in its
+database, which is why the database and its backups are protected like secrets, as [Prepare the
+database](/deploy/production/database#_5-back-it-up) says.
+
+## 2. Replace each secret with a placeholder
+
+Write `${NAME}` in place of each value. The server replaces it, as it starts, with the environment variable of that
+name:
+
+```yaml
+r2dbc:
+  datasources:
+    default:
+      password: ${DATABASE_PASSWORD}
+
+clients:
+  billing:
+    secret: ${BILLING_CLIENT_SECRET}
+```
+
+The key stays written in the file, where the server checks its spelling, and the value is not.
+
+**A placeholder whose variable is not set stops the server at startup**, with
+`Could not resolve placeholder ${DATABASE_PASSWORD}` in its log, rather than starting with an empty secret.
+
+## 3. Pass the values to the container
+
+Set each variable from your platform's secret store. With Docker Compose, from the `.env` file beside the Compose
+file:
+
+```yaml
+services:
+  sympauthy:
+    environment:
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      BILLING_CLIENT_SECRET: ${BILLING_CLIENT_SECRET}
+```
+
+**A platform that hands secrets over as files can hand a configuration file instead.** Write the secret keys in a
+second YAML file, kept in your secret store, mount it, and list it after the first in `MICRONAUT_CONFIG_FILES`,
+separated by a comma:
+
+```
+MICRONAUT_CONFIG_FILES=/etc/sympauthy/application.yml,/run/secrets/sympauthy.yml
+```
+
+```yaml
+# /run/secrets/sympauthy.yml
+r2dbc:
+  datasources:
+    default:
+      password: <the database password>
+```
+
+The server reads both and merges them. The file must be readable by user `65532`, which the server runs as.
+
+**Prefer a placeholder to setting the key itself as an environment variable.** The server also reads a key from the
+variable its name turns into, such as `R2DBC_DATASOURCES_DEFAULT_PASSWORD`, but it checks the spelling of the keys in
+its files only: a misspelt variable is ignored in silence, where a [misspelt key in a
+file](/reference/configuration/#a-key-that-binds-to-nothing) is reported.
+
+## 4. Check that the file holds no secret
+
+Search the file for every secret you passed, and find none: each key of step 1 holds a `${…}` placeholder, or is in
+the second file. Then restart the server, and check that it reached what the secrets open:
+
+```sh
+curl http://localhost:8080/health
+```
+
+`"database"` is `UP`, and so is `"mail"` when a mail server is configured. A wrong password degrades its dependency
+there, as [Conditions](/deploy/run/monitoring/conditions#what-counts-as-a-failure) describes.

@@ -39,10 +39,10 @@ This is a pure documentation site — no application code, no tests. All content
     - `grants/` — Grants & Tokens: `grant.md`, `tokens.md`
     - `branding.md` — Branding
   - `deploy/` — Deploy & Operate: guides for the operator who runs SympAuthy
-    - `components.md` — What a deployment is made of *(planned)*
-    - `install/` — Install *(planned)*: `docker_compose.md`, `container_image.md`, and `kubernetes.md` once the
+    - `components.md` — What a deployment is made of
+    - `install/` — Install: `docker_compose.md`, `container_image.md`, and `kubernetes.md` *(planned)* once the
       Kubernetes deployment pattern is settled and the Helm chart updated to it
-    - `production/` — Go to production *(planned)*: `checklist.md`, `database.md`, `reverse_proxy.md`, `secrets.md`,
+    - `production/` — Go to production: `checklist.md`, `database.md`, `reverse_proxy.md`, `secrets.md`,
       `first_administrator.md`
     - `run/` — Run
       - `monitoring/` — Health, telemetry, logs, metrics and traces
