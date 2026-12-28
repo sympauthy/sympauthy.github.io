@@ -295,7 +295,7 @@ Every answer but a `2xx` degrades the receiver's [condition](/deploy/run/monitor
 breaker every callback of the receiver shares.
 
 An event is retried until it is delivered or given up, for as long as its type allows: a `session-revoked` as long as
-the logout token of its grant, a verification event ten minutes, and a `credential-change` without end — once retries
+[the logout token of its grant](/integrate/beyond_sign_in/sign_out#what-your-answer-does), a verification event ten minutes, and a `credential-change` without end — once retries
 have slowed, every [`retry.max-delay`](/reference/configuration/advanced#advanced-queue-retry). An event given up is
 never sent again, and cannot be fetched: when the platform changes the `Authorization` value it accepts, change
 `authorization-header` first, and watch the receiver's condition on [`/health`](/deploy/run/monitoring/conditions#on-health).

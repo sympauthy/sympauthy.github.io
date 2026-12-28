@@ -139,7 +139,12 @@ Send the operator of each SympAuthy server what the steps above decided:
   [`allowed-post-logout-redirect-uris`](/reference/configuration/client#clients-id);
 - the scopes it asks for, what each of your own protects, and the claims it reads;
 - the applications it belongs with, whether it is the audience's own or a partner's, and, for a new audience, what
-  step 4 says to settle.
+  step 4 says to settle;
+- the endpoints of your backend SympAuthy calls, if any: the [authorization
+  webhook](/integrate/beyond_sign_in/authorization_webhook), the endpoint that
+  [receives logout tokens](/integrate/beyond_sign_in/sign_out#_4-end-the-session-when-sympauthy-tells-you), and the one
+  that [receives security events](/integrate/beyond_sign_in/security_events). The operator declares each on a
+  [receiver](/reference/configuration/receiver) your client references.
 
 And ask them back for:
 
