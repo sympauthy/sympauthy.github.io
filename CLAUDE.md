@@ -62,7 +62,7 @@ This is a pure documentation site — no application code, no tests. All content
     - `beyond_sign_in/` — Beyond sign-in: `authorization_webhook.md`, the webhook an application's backend answers to
       grant scopes; `security_events.md`, the endpoint that receives the Shared Signals events SympAuthy pushes, and
       reading its stream; `client_api.md`, the guide to reading and updating users through the Client API;
-      `sign_out.md`, `custom_ui.md` *(planned)*
+      `sign_out.md`, signing a user out and receiving back-channel logout; `custom_ui.md` *(planned)*
     - `test/` — Test: `testcontainers/`, the module integrators use to test against SympAuthy
   - `reference/` — Reference: what is looked up rather than read through
     - `configuration/` — Configuration, split by concern (database, mail, client, authorization, etc.). Each page covers

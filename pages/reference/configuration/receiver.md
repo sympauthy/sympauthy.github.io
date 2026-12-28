@@ -51,7 +51,7 @@ clients:
 
 One backend receiving both `authorization` and `backchannel-logout` declares the keys of each. A logout token needs no `secret`: it is signed with
 SympAuthy's own key, which the backend checks against the keys the discovery document publishes — see
-[Telling a client a grant was revoked](/reference/security#backchannel-logout).
+[Sign your users out](/integrate/beyond_sign_in/sign_out#check-it-and-end-the-session).
 
 ```yaml
 receivers:

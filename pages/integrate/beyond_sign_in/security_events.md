@@ -229,7 +229,7 @@ an event whose URI you do not handle. Every event one change sends, to whichever
 
 `sub_id.user.sub` is the user, as the `sub` of your ID tokens names them, and `sub_id.session.id` is the `sid` of the
 ID tokens of the grant revoked. End every session your application opened from ID tokens carrying that `sid`: it
-would otherwise last until a refresh is refused. A client whose receivers also take the [logout token](/reference/security#backchannel-logout) is sent both for
+would otherwise last until a refresh is refused. A client whose receivers also take the [logout token](/integrate/beyond_sign_in/sign_out#_4-end-the-session-when-sympauthy-tells-you) is sent both for
 one revocation: ending a session already ended does nothing.
 
 ### A credential changed

@@ -10,7 +10,7 @@ code is written](../standards/index.md).
   from what a deployment is made of to running it in production, and what each group carries.
 - **[The backend integration guides](integration-guides.md)** — the roles a backend plays against
   SympAuthy, the order every backend integration guide gives them in, and what a library page, a
-  guide by kind of application and the Client API guide each carry.
+  guide by kind of application, the Client API guide and the sign-out guide each carry.
 
 ---
 
