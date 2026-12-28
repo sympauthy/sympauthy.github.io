@@ -55,8 +55,9 @@ standard OpenID Connect library, and none is written for a library nobody uses a
 SympAuthy issues is the session, and the user signs in again when it expires. It is the closest Micronaut Security
 comes to the third role with configuration alone: the backend issuing its own credential is Micronaut's `cookie` mode,
 which signs a JWT of its own, and renewing it from SympAuthy's refresh token takes code the application writes,
-since Micronaut Security does not refresh a provider's tokens. The page's sign-in steps are rewritten to the third
-role once the questions below are settled.
+since Micronaut Security does not refresh a provider's tokens. The page's section *Use SympAuthy as a provider* is
+rewritten to the third role once the questions below are settled. It does not combine with the resource server of
+the section before it, whose access tokens `idtoken` mode refuses.
 
 ## What this document does not settle
 

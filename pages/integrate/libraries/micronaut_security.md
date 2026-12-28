@@ -127,7 +127,18 @@ only, never those of your API: recognize the application that sent it by its `cl
 `authentication.getAttributes().get("client_id")` holds, and secure its operations with
 `SecurityRule.IS_AUTHENTICATED` and a check of that value.
 
-## 3. Sign your users in
+## 3. Use SympAuthy as a provider
+
+Your application signs its users in through SympAuthy, and signs them out of it.
+
+::: warning Not with step 2
+An application that uses SympAuthy as a provider does not also [protect an API](#_2-protect-your-api) with the
+configuration of step 2. Micronaut keeps the ID token SympAuthy issues as the session, and then accepts only tokens
+issued to the application's own client id: it refuses every access token with `401`. Run the API as an application
+of its own.
+:::
+
+### Sign your users in
 
 Add to the `sympauthy` client of [step 1](#_1-call-sympauthy-s-apis-as-your-application) what the authorization code
 flow needs, or declare it with them if your application skipped that step:
@@ -158,10 +169,7 @@ micronaut:
 - **`authentication: idtoken`** keeps the ID token SympAuthy issues as the session, in a cookie: the user is signed in
   for as long as the ID token is valid, which the operator sets with
   [`auth.token.id-expiration`](/reference/configuration/authorization#auth-token), and then sent to sign in again.
-  `offline_access` brings nothing here, since Micronaut does not refresh the ID token. In this mode, Micronaut accepts
-  only tokens issued to the application's own client id, and refuses every access token with `401`: an application
-  that signs its users in does not also [protect an API](#_2-protect-your-api), which runs as an application of its
-  own.
+  `offline_access` brings nothing here, since Micronaut does not refresh the ID token.
 
 The name of the client is part of two paths Micronaut serves: a link to `/oauth/login/sympauthy` sends the user to
 SympAuthy's sign-in page, and SympAuthy sends them back to `/oauth/callback/sympauthy`, the redirect URI the operator
@@ -170,7 +178,7 @@ listed. Micronaut then sends the user to `/`, or to the URL set by
 Micronaut builds the redirect URI from the request it answers. Behind a reverse proxy, that is the proxy's address
 only when Micronaut reads the forwarded headers: set
 [`micronaut.server.host-resolution`](https://docs.micronaut.io/latest/guide/#hostResolution), or SympAuthy refuses
-the redirect URI it is sent, and later the sign-out of [step 4](#_4-sign-your-users-out).
+the redirect URI it is sent, and later the [sign-out](#sign-your-users-out).
 
 A controller reads the user who signed in from the `Authentication`: `getName()` is their `sub`, and
 `getAttributes()` holds the claims of the ID token, without those it was not issued with.
@@ -186,7 +194,7 @@ public Map<String, Object> me(Authentication authentication) {
 }
 ```
 
-## 4. Sign your users out
+### Sign your users out
 
 Micronaut sends a user to the end session endpoint of the providers it recognizes by their issuer, and SympAuthy is
 not one of them. Tell it to sign out as it does with Okta, whose request is the standard one: it sends the
@@ -209,7 +217,7 @@ and sends them back to `/logout`, where Micronaut deletes its cookie. `get-allow
 redirect, which is a `GET`. Without `authorization-server`, Micronaut serves no `/oauth/logout`, and answers a request
 for it as for any path it does not know.
 
-## 5. Check it works
+## 4. Check it works
 
 1. **Call SympAuthy's APIs.** Call `users()` of the HTTP client of [step 1](#_1-call-sympauthy-s-apis-as-your-application):
    it answers the users your client may list, which is none on a server no user has signed in to yet, rather than an
@@ -218,21 +226,21 @@ for it as for any path it does not know.
    [Check the registration](/integrate/plan#_6-check-the-registration) shows, and call it again with
    `Authorization: Bearer <token>`: it answers `200` when the token holds the scope the operation names, and `403`
    when it does not.
-3. **Sign in.** Open `/oauth/login/sympauthy` in your application. Your browser is sent to SympAuthy's sign-in page;
+3. **Use SympAuthy as a provider.** Open `/oauth/login/sympauthy` in your application. Your browser is sent to SympAuthy's sign-in page;
    sign in, and it is sent back to `/`. An operation secured with `SecurityRule.IS_AUTHENTICATED` now answers, and
    its `Authentication` holds the `sub` of the user who signed in. When SympAuthy shows its error page instead,
-   [Check the registration](/integrate/plan#_6-check-the-registration) says what it refused.
-4. **Sign out.** Open `/oauth/logout`. Your browser goes through SympAuthy and back to your application, and the same
-   operation now treats you as anonymous.
+   [Check the registration](/integrate/plan#_6-check-the-registration) says what it refused. Then open
+   `/oauth/logout`: your browser goes through SympAuthy and back to your application, and the same operation now
+   treats you as anonymous.
 
 When it does not:
 
-| What you see                                                     | What to do                                                                                                                                                                                     |
-|------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `invalid_dpop_proof` from the token endpoint                     | the server requires DPoP, which Micronaut Security does not send: ask the operator                                                                                                             |
-| `invalid_scope` from the token endpoint                          | ask only for the client scopes the operator granted your client, as in [step 1](#_1-call-sympauthy-s-apis-as-your-application)                                                                 |
-| SympAuthy's API refuses the token                                | read [why an access token is refused](/reference/api/client#why-an-access-token-is-refused)                                                                                                    |
-| the application stops at startup with a `NonUniqueBeanException` | name the JWKS otherwise than the OpenID client, as in [step 2](#_2-protect-your-api)                                                                                                           |
-| your API answers `401` to every token                            | check the issuer and the audience it validates, as in [step 2](#_2-protect-your-api), that the calling client is in that audience, and that the API does not also sign users in with `idtoken` |
-| your API answers `403` to a token holding several scopes         | set `roles-separator: " "`, as in [step 2](#_2-protect-your-api)                                                                                                                               |
-| `/oauth/logout` answers `401` or `404`                           | set `authorization-server: okta`, as in [step 4](#_4-sign-your-users-out)                                                                                                                      |
+| What you see                                                     | What to do                                                                                                                                                                                                                       |
+|------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `invalid_dpop_proof` from the token endpoint                     | the server requires DPoP, which Micronaut Security does not send: ask the operator                                                                                                                                               |
+| `invalid_scope` from the token endpoint                          | ask only for the client scopes the operator granted your client, as in [step 1](#_1-call-sympauthy-s-apis-as-your-application)                                                                                                   |
+| SympAuthy's API refuses the token                                | read [why an access token is refused](/reference/api/client#why-an-access-token-is-refused)                                                                                                                                      |
+| the application stops at startup with a `NonUniqueBeanException` | name the JWKS otherwise than the OpenID client, as in [step 2](#_2-protect-your-api)                                                                                                                                             |
+| your API answers `401` to every token                            | check the issuer and the audience it validates, as in [step 2](#_2-protect-your-api), that the calling client is in that audience, and that the API does not also [use SympAuthy as a provider](#_3-use-sympauthy-as-a-provider) |
+| your API answers `403` to a token holding several scopes         | set `roles-separator: " "`, as in [step 2](#_2-protect-your-api)                                                                                                                                                                 |
+| `/oauth/logout` answers `401` or `404`                           | set `authorization-server: okta`, as in [step 3](#sign-your-users-out)                                                                                                                                                           |
