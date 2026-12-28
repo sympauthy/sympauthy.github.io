@@ -28,9 +28,10 @@ it, and that it keeps nothing on its own disk.
 **Going to production prepares, and deploying puts it together.** The production guides write the
 configuration and prepare the parts around the server for any platform. A deploy guide then
 starts the server on its platform with what they prepared, so the operator writes one
-configuration and deploys it once, rather than installing a server and changing it afterwards. Each production guide ends with the check its part passes once the server
-is deployed, and the deploy guide ends with the checklist's checks, then sends the reader to the
-check of each other production guide.
+configuration and deploys it once, rather than installing a server and changing it afterwards.
+Each production guide ends with the check its part passes once the server is deployed, and the
+deploy guide ends with the checklist's checks, then sends the reader to the check of each other
+production guide.
 
 ## What each group carries
 
