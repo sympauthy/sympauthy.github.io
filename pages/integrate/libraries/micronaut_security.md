@@ -29,7 +29,13 @@ You need:
   - to **protect an API**: the [`token-audience`](/reference/configuration/audience#audiences-id-token-audience) of its
     audience, and the scopes of your API;
   - to **call an API as your application**: the client id and secret of a client allowed the `client_credentials`
-    grant type, and the [client scopes](/concepts/authorization/scope#client-scope) it is granted.
+    grant type, in the [audience](/concepts/clients/audience) of the API it calls, whose `token-audience` its tokens
+    carry as their `aud`, and the [client scopes](/concepts/authorization/scope#client-scope) it is granted, if any.
+
+Micronaut builds `<your application>` in both URLs from the request it answers. Behind a reverse proxy, that is the
+proxy's address only when Micronaut reads the forwarded headers: set
+[`micronaut.server.host-resolution`](https://docs.micronaut.io/latest/guide/#hostResolution), or SympAuthy refuses
+the redirect URI it is sent, and later the sign-out.
 
 One application does not both sign users in and protect an API with the configuration below: in the `idtoken` mode
 of [step 1](#_1-sign-your-users-in), Micronaut accepts only tokens issued to the application's own client id, and
@@ -53,8 +59,8 @@ micronaut:
             issuer: https://auth.example.com
 ```
 
-- **`openid.issuer`** is the issuer, written exactly as the `issuer` of its discovery document, with or without its
-  trailing `/`. Micronaut reads the endpoints and the signing keys from that document, and from its
+- **`openid.issuer`** is the issuer, written exactly as the `issuer` of its discovery document: with a trailing `/` if
+  it ends with one, and without one if it does not. Micronaut reads the endpoints and the signing keys from that document, and from its
   `code_challenge_methods_supported` turns on [PKCE](/reference/security#pkce-proof-key-for-code-exchange) with `S256`,
   which SympAuthy requires. It sends the client secret by `client_secret_basic`, verifies the ID token with the keys
   at `jwks_uri`, `ES256` included, and leaves the response mode to `query`, so nothing else is set for
@@ -72,13 +78,16 @@ listed. Micronaut then sends the user to `/`, or to the URL set by
 [`micronaut.security.redirect.login-success`](https://micronaut-projects.github.io/micronaut-security/latest/guide/#redirection).
 
 A controller reads the user who signed in from the `Authentication`: `getName()` is their `sub`, and
-`getAttributes()` holds the claims of the ID token.
+`getAttributes()` holds the claims of the ID token, without those it was not issued with.
 
 ```java
 @Secured(SecurityRule.IS_AUTHENTICATED)
 @Get("/me")
 public Map<String, Object> me(Authentication authentication) {
-    return Map.of("sub", authentication.getName(), "email", authentication.getAttributes().get("email"));
+    Map<String, Object> me = new HashMap<>();
+    me.put("sub", authentication.getName());
+    me.put("email", authentication.getAttributes().get("email")); // null when the ID token holds no email
+    return me;
 }
 ```
 
@@ -128,7 +137,7 @@ micronaut:
 - **`jwks.sympauthy-access-tokens.url`** is the `jwks_uri` of the discovery document. Name it otherwise than an OpenID
   client of the same application: a JWKS named like one stops the application at startup, with a
   `NonUniqueBeanException` on a duplicate key.
-- **`claims-validators.issuer`** is the issuer, and **`claims-validators.audience`** the
+- **`claims-validators.issuer`** is the issuer, written as in [step 1](#_1-sign-your-users-in), and **`claims-validators.audience`** the
   [`token-audience`](/reference/configuration/audience#audiences-id-token-audience) of your audience: a token issued to
   a client of another audience is refused, although SympAuthy signed it.
 - **`roles-name`** makes each scope in the token's [`scope`](/concepts/grants/tokens#structure-of-an-access-token) claim
@@ -171,16 +180,20 @@ micronaut:
           openid:
             issuer: https://auth.example.com
           client-credentials:
-            scope: users:read
             service-id-regex: orders
 ```
 
-- **`client-credentials.scope`** is the client scopes your service asks for, separated by spaces, such as `users:read`
-  to call the [Client API](/reference/api/client). Leave it out when your service calls only your own APIs, which
-  recognize it by its `client_id`.
+- **`client-credentials.scope`** is left out: your own APIs recognize your service by its `client_id`, never by a
+  scope. Set it to the [client scopes](/concepts/authorization/scope#client-scope) your service asks for, separated by
+  spaces, when it calls SympAuthy's own APIs, such as `users:read` for the [Client API](/reference/api/client), through
+  an HTTP client pointed at SympAuthy.
 - **`client-credentials.service-id-regex`** names the HTTP clients the token is added to: here the
   `@Client(id = "orders")` declared under `micronaut.http.services.orders`. Micronaut keeps the token, and asks for
   another when it expires.
+
+An application that also signs its users in as in [step 1](#_1-sign-your-users-in) adds `client-credentials` to the
+`sympauthy` client of that step, rather than declaring it twice, once the operator allows that client the
+`client_credentials` grant type too.
 
 ## 5. Check it works
 
@@ -199,11 +212,11 @@ micronaut:
 
 When it does not:
 
-| What you see                                                     | What to do                                                                                              |
-|------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
-| `/oauth/logout` answers `401` or `404`                           | set `authorization-server: okta`, as in [step 2](#_2-sign-your-users-out)                               |
-| the application stops at startup with a `NonUniqueBeanException` | name the JWKS otherwise than the OpenID client, as in [step 3](#_3-protect-your-api)                    |
-| your API answers `401` to every token                            | check the issuer and the audience it validates, as in [step 3](#_3-protect-your-api), and that it does not also sign users in with `idtoken` |
-| your API answers `403` to a token holding several scopes         | set `roles-separator: " "`, as in [step 3](#_3-protect-your-api)                                         |
-| `invalid_dpop_proof` from the token endpoint                     | the server requires DPoP, which Micronaut Security does not send: ask the operator                     |
-| `invalid_scope` from the token endpoint                          | ask only for the client scopes the operator granted your service, as in [step 4](#_4-call-an-api-as-your-application) |
+| What you see                                                     | What to do                                                                                                                                                                                     |
+|------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `/oauth/logout` answers `401` or `404`                           | set `authorization-server: okta`, as in [step 2](#_2-sign-your-users-out)                                                                                                                      |
+| the application stops at startup with a `NonUniqueBeanException` | name the JWKS otherwise than the OpenID client, as in [step 3](#_3-protect-your-api)                                                                                                           |
+| your API answers `401` to every token                            | check the issuer and the audience it validates, as in [step 3](#_3-protect-your-api), that the calling client is in that audience, and that the API does not also sign users in with `idtoken` |
+| your API answers `403` to a token holding several scopes         | set `roles-separator: " "`, as in [step 3](#_3-protect-your-api)                                                                                                                               |
+| `invalid_dpop_proof` from the token endpoint                     | the server requires DPoP, which Micronaut Security does not send: ask the operator                                                                                                             |
+| `invalid_scope` from the token endpoint                          | ask only for the client scopes the operator granted your service, as in [step 4](#_4-call-an-api-as-your-application)                                                                          |

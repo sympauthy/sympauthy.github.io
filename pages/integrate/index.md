@@ -27,6 +27,7 @@ protecting an API. So is the guide for `oidc-client-ts`, a JavaScript library fo
 
 Until they are, an application that signs its users in configures its library as
 [Any OpenID Connect library](/integrate/libraries/) describes, and a service or an API starts from the checks of
-[Plan your integration](/integrate/plan#_6-check-the-registration). The
+[Plan your integration](/integrate/plan#_6-check-the-registration). An application built with Micronaut follows
+[Micronaut Security](/integrate/libraries/micronaut_security), which covers all three. The
 [compatibility matrix](/reference/oauth2_compatibility) says which parts of the standards SympAuthy implements, and
 the [API overview](/reference/api/) lists the endpoints your application can call.
