@@ -3,9 +3,10 @@
 A backend integration guide takes the developer of a server-side application through connecting
 it to SympAuthy: the page of a backend library under `pages/integrate/libraries/`, such as
 [Micronaut Security](../../pages/integrate/libraries/micronaut_security.md), and the guides by kind
-of application under `pages/integrate/applications/` that a backend follows. This document says
-which roles a backend plays against SympAuthy, the order every such guide gives them in, and what
-each page carries. The settings any OpenID Connect library needs, whatever its stack, are
+of application under `pages/integrate/applications/` that a backend follows, and the [Client
+API](../../pages/integrate/beyond_sign_in/client_api.md) guide. This document says which roles a
+backend plays against SympAuthy, the order every such guide gives them in, and what each page
+carries. The settings any OpenID Connect library needs, whatever its stack, are
 [Any OpenID Connect library](../../pages/integrate/libraries/index.md)'s; what a page of `pages/`
 is written to is [the pages standard](../standards/pages-standard.md)'s, and the standards it
 names.
@@ -90,6 +91,22 @@ it from SympAuthy's refresh token takes code the application writes, since Micro
 not refresh a provider's tokens. The page's section *Use SympAuthy as a provider* is rewritten to
 the third role once the questions below are settled. It does not combine with the resource server
 of the section before it, whose access tokens `idtoken` mode refuses.
+
+## The Client API guide
+
+**[The Client API guide](../../pages/integrate/beyond_sign_in/client_api.md) takes the first role
+through one task: find a user, read their claims, write an application claim onto them, and read it
+back.** It is the task a backend calling the Client API comes for — attaching to a user a value it
+answers for, such as a plan — and it reaches the three scopes such a backend asks for, `users:read`,
+`users:claims:read` and `users:claims:write`, in the order it needs them. It calls SympAuthy with
+`curl`, whatever the library, and a library page shows how that library obtains and adds the token.
+The [Client API reference](../../pages/reference/api/client.md) stays where it is, and the guide
+links to it for each endpoint rather than restating its errors.
+
+**It finds the user without paging, and gives paging one paragraph.** A backend knows its user by
+the `sub` of their ID token or by their account at a provider, and neither needs a second page; the
+paragraph says how to walk every page, and [Collections](../../pages/reference/api/collections.md)
+holds the bounds and the errors.
 
 ## What this document does not settle
 

@@ -9,8 +9,8 @@ code is written](../standards/index.md).
 - **[The Deploy & Operate guides](deploy-guides.md)** — the order the operator's guides come in,
   from what a deployment is made of to running it in production, and what each group carries.
 - **[The backend integration guides](integration-guides.md)** — the roles a backend plays against
-  SympAuthy, the order every backend integration guide gives them in, and what a library page and
-  a guide by kind of application each carry.
+  SympAuthy, the order every backend integration guide gives them in, and what a library page, a
+  guide by kind of application and the Client API guide each carry.
 
 ---
 
