@@ -69,6 +69,10 @@ the standards, so that it can be carried out with any. A reverse proxy guide say
 must do — forward the host, terminate TLS, set the address header — and the nginx configuration
 that does it is on nginx's page.
 
+**A database's page states the versions of it SympAuthy runs on**: the lowest it supports, and those
+the server is tested against, both read from the server's code and tests. State them under the
+page's prerequisites, before its first step.
+
 **A page about a technology names it in its title, and links to the generic page it applies**:
 *Deploy with Docker Compose*, *Micronaut Security*. The generic page links to each technology page
 written for it, and shows none of their configuration, commands or files, not even as an example.

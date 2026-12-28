@@ -43,7 +43,7 @@ SympAuthy stores its data in PostgreSQL. You create the database and the role it
 tables in it, and brings them up to date, every time it starts.
 
 The database holds every account, every grant and the server's signing keys: it is what you back up, and what you
-protect like a secret. [Prepare the PostgreSQL database](/deploy/production/database) takes you through it.
+protect like a secret. [Prepare the database](/deploy/database/) takes you through it.
 
 ## 3. The public URL
 
@@ -55,7 +55,7 @@ sends a browser to, so you set it in its configuration, and every application yo
 the tokens already issued name the old one.
 
 The server does not speak HTTPS itself: a reverse proxy in front of it holds the certificate and forwards each request
-to it. [Put a reverse proxy in front](/deploy/production/reverse_proxy/) shows how.
+to it. [Put a reverse proxy in front](/deploy/reverse_proxy/) shows how.
 
 ## 4. A mail server, if SympAuthy sends mail
 
@@ -81,16 +81,16 @@ ships with telemetry off.
 ## 7. Write down your values
 
 Fill in this table before you go to production. Each value goes into the configuration that the guide in the last column
-writes, and a value marked secret goes where [Keep secrets out of the configuration](/deploy/production/secrets) says.
+writes, and a value marked secret goes where [Keep secrets out of the configuration](/deploy/secrets) says.
 
-| Value                                    | Example                    | Secret | Asked for by                                                                         |
-|------------------------------------------|----------------------------|--------|--------------------------------------------------------------------------------------|
-| The public URL                           | `https://auth.example.com` | no     | [Production checklist](/deploy/production/checklist)                                  |
-| The database's host, port and name       | `db.internal:5432/sympauthy` | no   | [Prepare the PostgreSQL database](/deploy/production/database)                       |
-| The database role                        | `sympauthy`                | no     | [Prepare the PostgreSQL database](/deploy/production/database)                       |
-| The database role's password             |                            | yes    | [Prepare the PostgreSQL database](/deploy/production/database)                       |
-| The reverse proxy you put in front       | nginx                      | no     | [Put a reverse proxy in front](/deploy/production/reverse_proxy/)                    |
-| The SMTP server, user and password       | `smtp.example.com`         | the password | [Mail configuration](/reference/configuration/mail), if SympAuthy sends mail     |
+| Value                              | Example                      | Secret       | Asked for by                                                                 |
+|------------------------------------|------------------------------|--------------|------------------------------------------------------------------------------|
+| The public URL                     | `https://auth.example.com`   | no           | [Production checklist](/deploy/checklist)                                    |
+| The database's host, port and name | `db.internal:5432/sympauthy` | no           | [Prepare the database](/deploy/database/)                                    |
+| The database role                  | `sympauthy`                  | no           | [Prepare the database](/deploy/database/)                                    |
+| The database role's password       |                              | yes          | [Prepare the database](/deploy/database/)                                    |
+| The reverse proxy you put in front | nginx                        | no           | [Put a reverse proxy in front](/deploy/reverse_proxy/)                       |
+| The SMTP server, user and password | `smtp.example.com`           | the password | [Mail configuration](/reference/configuration/mail), if SympAuthy sends mail |
 
 ## 8. Check your values
 
@@ -102,4 +102,4 @@ dig +short auth.example.com
 
 It answers with the address of the machine your reverse proxy will run on. Every other row of the table holds a value,
 or is a mail server you do not need: you have what the next guides ask for. Go through the [production
-checklist](/deploy/production/checklist), then deploy [with Docker Compose](/deploy/platforms/docker_compose).
+checklist](/deploy/checklist), then deploy [with Docker Compose](/deploy/platforms/docker_compose).

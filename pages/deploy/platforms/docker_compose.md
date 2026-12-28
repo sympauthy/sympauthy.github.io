@@ -1,8 +1,8 @@
 # Deploy with Docker Compose
 
 This guide deploys SympAuthy and its PostgreSQL database on one machine with Docker Compose, from the configuration the
-[Go to production](/deploy/production/checklist) guides had you write. At the end, the server serves your users at its
-public URL, through the reverse proxy you put in front of it.
+[production checklist](/deploy/checklist) and the guides it sends you to had you write. At the end, the server serves
+your users at its public URL, through the reverse proxy you put in front of it.
 
 ## Before you start
 
@@ -10,10 +10,10 @@ You need:
 
 - a Linux machine with Docker and its Compose plugin: `docker compose version` answers with a version;
 - port `8080` free on the machine's loopback address, where the server is published for the proxy;
-- the configuration file the [production checklist](/deploy/production/checklist) has you write, `application.yml`,
-  with its secrets replaced by placeholders as [Keep secrets out of the configuration](/deploy/production/secrets)
+- the configuration file the [production checklist](/deploy/checklist) has you write, `application.yml`,
+  with its secrets replaced by placeholders as [Keep secrets out of the configuration](/deploy/secrets)
   says, and the value of each secret;
-- the reverse proxy of [Put a reverse proxy in front](/deploy/production/reverse_proxy/), on the same machine.
+- the reverse proxy of [Put a reverse proxy in front](/deploy/reverse_proxy/), on the same machine.
 
 ## 1. Create a directory and the secrets file
 
@@ -50,13 +50,15 @@ r2dbc:
       password: ${DATABASE_PASSWORD}
 ```
 
-Of [Prepare the PostgreSQL database](/deploy/production/database), steps 1 to 3 are then done, and the steps from
-[step 4](/deploy/production/database#_4-count-the-connections) on are yours. The connection asks for no TLS, which
+Of [Prepare the database](/deploy/database/), steps 1 to 3 are then done, and the steps from
+[step 4](/deploy/database/#_4-count-the-connections) on are yours. The connection asks for no TLS, which
 that PostgreSQL does not offer, and the two containers share a network of their own. The role Compose creates from
 `POSTGRES_USER` is a PostgreSQL superuser, not the role that guide creates: to hold SympAuthy to its own database,
-create that role in the Compose PostgreSQL and connect as it.
+create that role in the Compose PostgreSQL, with the SQL of [Prepare PostgreSQL](/deploy/database/postgresql), and
+connect as it.
 
-To use a PostgreSQL you run elsewhere, keep the connection that guide gave you instead, and leave the `postgres`
+To use a PostgreSQL you run elsewhere, keep the connection that guide and [Prepare
+PostgreSQL](/deploy/database/postgresql#_2-write-the-url) gave you instead, and leave the `postgres`
 service, the `depends_on` waiting for it and the `postgres-data` volume out of the Compose file. `POSTGRES_PASSWORD`
 in `.env` then holds the password of the role that guide created, rather than the one step 1 generated: the Compose
 file passes it to SympAuthy as `DATABASE_PASSWORD`.
@@ -119,14 +121,14 @@ volumes:
   `postgres-data` volume. The health check asks over TCP, as SympAuthy connects, so SympAuthy does not start while
   PostgreSQL still sets itself up.
 - **`sympauthy`** starts once PostgreSQL accepts connections, with the [environments the
-  checklist](/deploy/production/checklist#_1-turn-on-the-environments) turns on, and the configuration file mounted
+  checklist](/deploy/checklist#_1-turn-on-the-environments) turns on, and the configuration file mounted
   read-only where `MICRONAUT_CONFIG_FILES` names it.
 - **Each secret** is passed from `.env` under the name of its placeholder. Add a line to `environment` for each one
   step 1 added, such as `BILLING_CLIENT_SECRET: ${BILLING_CLIENT_SECRET:?set BILLING_CLIENT_SECRET in .env}`: the
   `:?` stops Compose before it starts anything when the secret is missing from `.env`.
 - **The port is published on the machine's loopback address only**, `127.0.0.1`, which closes the server to everything
   but the machine, as [Put a reverse proxy
-  in front](/deploy/production/reverse_proxy/#_5-close-the-server-to-everything-but-the-proxy) asks. A proxy running
+  in front](/deploy/reverse_proxy/#_5-close-the-server-to-everything-but-the-proxy) asks. A proxy running
   as a service of this Compose file reaches the server at `sympauthy:8080`, and one installed on the machine at
   `127.0.0.1:8080`.
 
@@ -154,7 +156,7 @@ followed by the address of the admin console, and the line of the invitation tha
 which [Sign in as the first administrator](/deploy/run/first_administrator) uses. A configuration error is listed in
 the banner instead, with the key it concerns.
 
-Then go through the [checks of the production checklist](/deploy/production/checklist#_9-check-the-deployment),
+Then go through the [checks of the production checklist](/deploy/checklist#_9-check-the-deployment),
 through your public URL:
 
 ```sh
@@ -164,9 +166,9 @@ curl https://auth.example.com/health
 It answers `"status":"UP"`, with `"config"` and `"database"` among its entries.
 
 Finish with the last step of each other guide you followed, which checks its part on the deployed server: [the
-database's](/deploy/production/database#_6-check-the-connection), [the reverse
-proxy's](/deploy/production/reverse_proxy/#_6-check-it-through-your-public-url) and [the
-secrets'](/deploy/production/secrets#_4-check-that-the-file-holds-no-secret).
+database's](/deploy/database/#_6-check-the-connection), [the reverse
+proxy's](/deploy/reverse_proxy/#_6-check-it-through-your-public-url) and [the
+secrets'](/deploy/secrets#_4-check-that-the-file-holds-no-secret).
 
 ## Stopping, and where the data is
 

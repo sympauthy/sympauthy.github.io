@@ -10,9 +10,11 @@ standard](../standards/reference-standard.md), and this document does not shape 
 ## The order of the section
 
 **The guides follow a deployment's own order: what it is made of, what production asks of it,
-deploying it on a platform, running it.** Each sidebar group is a folder — `production/`,
-`platforms/`, `run/` — and the section starts and ends in production: running SympAuthy to try it
-is [Get started](../../pages/getting-started/run_locally.md)'s, as [the guides
+deploying it on a platform, running it.** What production asks is the production checklist, the
+secrets guide, and the database and reverse proxy groups. Each sidebar group is a folder —
+`database/`, `reverse_proxy/`, `platforms/`, `run/` — and the section starts and ends in
+production: running SympAuthy to try it is [Get
+started](../../pages/getting-started/run_locally.md)'s, as [the guides
 standard](../standards/guides-standard.md#what-a-sections-guides-cover) holds.
 
 **[What a deployment is made of](../../pages/deploy/components.md) comes first, and gathers the
@@ -24,12 +26,12 @@ of the server: the image and how to keep the build tested, the port, how the con
 it, and that it keeps nothing on its own disk.
 
 **Going to production prepares, and deploying puts it together.** The production guides write the
-configuration and prepare the parts around the server — the database, the proxy, the secrets — for
-any platform. A deploy guide then starts the server on its platform with what they prepared, so
-the operator writes one configuration and deploys it once, rather than installing a server and
-changing it afterwards. Each production guide ends with the check its part passes once the server
-is deployed, and the deploy guide ends with the checklist's checks, then sends the reader to the
-check of each other production guide.
+configuration and prepare the parts around the server for any platform. A deploy guide then
+starts the server on its platform with what they prepared, so the operator writes one
+configuration and deploys it once, rather than installing a server and changing it afterwards.
+Each production guide ends with the check its part passes once the server is deployed, and the
+deploy guide ends with the checklist's checks, then sends the reader to the check of each other
+production guide.
 
 ## What each group carries
 
@@ -45,25 +47,31 @@ Compose creates, how a proxy reaches the Compose service and how Compose passes 
 [Deploy with Docker Compose](../../pages/deploy/platforms/docker_compose.md), and the production
 guides link there. An operator on one platform then finds all of it on that platform's page.
 
-**[The production checklist](../../pages/deploy/production/checklist.md) is the one page naming
+**[The production checklist](../../pages/deploy/checklist.md) is the one page naming
 every key a production deployment sets, in the order to set it.** Each step names its keys and links
 their Reference, and sends the reader to the guide covering the step where one exists. It is checked
 against the server's code, not against the Reference pages: a key it lists as required is one a
 server missing it reports itself unready for.
 
 **Each other production guide covers one part a deployment adds around the server**: the
-[database](../../pages/deploy/production/database.md), the [reverse
-proxy](../../pages/deploy/production/reverse_proxy/index.md) and the
-[secrets](../../pages/deploy/production/secrets.md). Each says what the operator does outside
+[database](../../pages/deploy/database/index.md), the [reverse
+proxy](../../pages/deploy/reverse_proxy/index.md) and the
+[secrets](../../pages/deploy/secrets.md). Each says what the operator does outside
 SympAuthy — creating a role, writing a proxy's configuration, storing a
 secret — which no Reference page says, and links Reference for the keys it sets.
 
 **A guide says what any technology of its kind must do, and the configuration of one is a page
 under it.** The generic guide is its folder's `index.md`, and the page of each technology sits
-beside it, as [Put nginx in front](../../pages/deploy/production/reverse_proxy/nginx.md) does under
+beside it, as [Put nginx in front](../../pages/deploy/reverse_proxy/nginx.md) does under
 the reverse proxy guide: the operator reads what their proxy must do, then copies their proxy's
-configuration. The database guide is PostgreSQL's own, and titled so, because PostgreSQL is the
-one database a production deployment runs on.
+configuration.
+
+**The database and the reverse proxy are each a group of their own, because each gains a page per
+technology.** A proxy, such as Traefik, and a database the server comes to support, or one
+compatible with PostgreSQL, each get a page beside the guide, which does not change for them. So
+the database guide says what any database must be, and [Prepare
+PostgreSQL](../../pages/deploy/database/postgresql.md) gives PostgreSQL's commands and URL, even
+while PostgreSQL is the one database a production deployment runs on.
 
 **Run opens with [signing in as the first
 administrator](../../pages/deploy/run/first_administrator.md)**, the first thing an operator does
@@ -89,6 +97,11 @@ section's overview, `pages/deploy/index.md`, lists it.
   of says to keep the build tested, and says no more.
 - **Data retention and troubleshooting**, each its own page under `pages/deploy/run/`, and its own
   issue.
+- **The PostgreSQL versions SympAuthy supports.** Its page names the version the server is tested
+  against; the range it supports is the server's to declare, in
+  [sympauthy/sympauthy#940](https://github.com/sympauthy/sympauthy/issues/940).
+- **PostgreSQL-compatible databases**, such as Amazon Aurora PostgreSQL, in
+  [#181](https://github.com/sympauthy/sympauthy.github.io/issues/181).
 - **Sizing the database's connections.** The database guide counts them as the server opens them
   today, one per statement or transaction; how a pool is sized is written once the server pools its
   connections.

@@ -5,8 +5,8 @@ paths:
   - "pages/getting-started/index.md"
   - "pages/getting-started/run_locally.md"
   - "pages/deploy/*.md"
-  - "pages/deploy/production/*.md"
-  - "pages/deploy/production/reverse_proxy/*.md"
+  - "pages/deploy/database/*.md"
+  - "pages/deploy/reverse_proxy/*.md"
   - "pages/deploy/platforms/*.md"
   - "pages/deploy/run/*.md"
   - "pages/integrate/*.md"
@@ -32,7 +32,8 @@ decided before step one.
 **A guide ends with a step that checks it worked**: what the reader runs or opens, and what they
 see when it did.
 
-**A Go to production guide ends with the check its part passes once the server is deployed**, and
+**A guide preparing a part of a production deployment before any server runs, such as its database,
+ends with the check its part passes once the server is deployed**, and
 links the Deploy guides for the server it needs. It prepares a part before any server runs, so its
 check is the one step that waits on a later guide.
 

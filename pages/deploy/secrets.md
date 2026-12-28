@@ -27,8 +27,8 @@ These keys hold a secret, when your configuration has them:
 | [`otel.exporter.otlp.headers`](/deploy/run/monitoring/#turning-telemetry-on)          | the key a hosted telemetry backend asks every export to carry, read by the [OpenTelemetry SDK](https://opentelemetry.io/docs/languages/java/configuration/) |
 
 **The keys the server signs tokens with are not among them.** The server generates them itself and keeps them in its
-database, which is why the database and its backups are protected like secrets, as [Prepare the PostgreSQL
-database](/deploy/production/database#_5-back-it-up) says.
+database, which is why the database and its backups are protected like secrets, as [Prepare the
+database](/deploy/database/#_5-back-it-up) says.
 
 ## 2. Replace each secret with a placeholder
 

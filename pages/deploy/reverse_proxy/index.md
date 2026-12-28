@@ -8,7 +8,7 @@ needs.
 
 The configuration of one proxy is on a page of its own:
 
-- [Put nginx in front](/deploy/production/reverse_proxy/nginx).
+- [Put nginx in front](/deploy/reverse_proxy/nginx).
 
 ## Before you start
 
