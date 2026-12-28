@@ -5,8 +5,8 @@ yarn-debug.log*
 yarn-error.log*
 
 # VitePress
-docs/.vitepress/cache
-docs/.vitepress/dist
+pages/.vitepress/cache
+pages/.vitepress/dist
 
 # IDE
 .idea/

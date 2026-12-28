@@ -51,7 +51,7 @@ To build the documentation for production:
 npm run docs:build
 ```
 
-The built files will be generated in the `docs/.vitepress/dist` directory.
+The built files will be generated in the `pages/.vitepress/dist` directory.
 
 ### 5. Preview the production build
 
@@ -66,7 +66,7 @@ npm run docs:preview
 The documentation is organized as follows:
 
 ```
-docs/
+pages/
 ├── .vitepress/          # VitePress configuration
 ├── getting-started/     # Get started: pick your path, run locally, how it works
 ├── concepts/            # Concepts: what SympAuthy does

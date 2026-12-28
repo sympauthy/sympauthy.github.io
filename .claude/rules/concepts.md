@@ -1,7 +1,7 @@
 ---
 paths:
-  - "docs/concepts/**/*.md"
-  - "docs/getting-started/how_it_works.md"
+  - "pages/concepts/**/*.md"
+  - "pages/getting-started/how_it_works.md"
 ---
 
 # Writing rules for the concepts
