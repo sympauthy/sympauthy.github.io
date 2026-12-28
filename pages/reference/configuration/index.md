@@ -84,7 +84,7 @@ Three limits are worth knowing:
 
 ## ```urls```
 
-SympAuthy needs to know its own public URL so it can build correct redirect URIs, populate the `iss` claim in JWT tokens, and serve the OpenID Connect discovery document. This URL must be the address that end-users and client applications use to reach the server.
+SympAuthy needs to know its own public URL so it can build correct redirect URIs and the endpoints its OpenID Connect discovery document lists. The `iss` claim of its tokens is [`auth.issuer`](/reference/configuration/authorization#auth), set apart from it. This URL must be the address that end-users and client applications use to reach the server.
 
 | Key        | Type         | Description                                                           | Required<br>Default |
 |------------|--------------|-----------------------------------------------------------------------|---------------------|

@@ -96,8 +96,10 @@ header each one is read from, and what each proxy must do to set it. nginx must 
 **Naming a proxy promises that every request comes through it.** The server cannot tell a request the proxy forwarded
 from one sent to it directly with a forged `X-Real-IP`, so only the proxy may reach its port:
 
-- with Docker Compose, remove the `ports:` of the `sympauthy` service, and run the proxy in the same Compose file, or
-  on the same network;
+- with Docker Compose, keep the port published on `127.0.0.1` only, as [Install with Docker
+  Compose](/deploy/install/docker_compose#_3-write-the-compose-file) does, and run the proxy on the same machine: a
+  proxy running as a service of the same Compose file reaches the server at `sympauthy:8080`, and one installed on
+  the machine at `127.0.0.1:8080`;
 - on any other platform, a firewall rule or a private network that lets the proxy alone reach port `8080`.
 
 [Naming a proxy is a promise](/reference/configuration/security-context#naming-a-proxy-is-a-promise) says what is at

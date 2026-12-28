@@ -30,7 +30,7 @@ Set the library's issuer, often called *authority* or *issuer URI*, to the issue
 `<issuer>/.well-known/openid-configuration`: the endpoints it calls and the keys tokens are signed with. Write the
 issuer exactly as the `issuer` of that document: with a trailing `/` if it ends with one, and without one if it does
 not, since the library compares it character for character with the `iss` of every token. The operator sets it with
-[`auth.issuer`](/reference/configuration/authorization#auth), which is the server's `urls.root` when left unset.
+[`auth.issuer`](/reference/configuration/authorization#auth).
 
 A library that does not read the discovery document is given its endpoints one by one: copy
 `authorization_endpoint`, `token_endpoint`, `userinfo_endpoint`, `jwks_uri` and `end_session_endpoint` from that

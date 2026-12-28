@@ -24,16 +24,19 @@ ghcr.io/sympauthy/sympauthy-nightly:latest
 
 The image runs on `linux/amd64` and `linux/arm64`; `latest-linux-x64` and `latest-linux-arm64` name each one alone.
 
-**`latest` moves every night, so pin the image by its digest.** Otherwise the next time your platform pulls the image,
-it runs another build than the one you tested. Pull it once and read the digest:
+**`latest` moves every night, and the build it leaves behind is deleted.** A tag or a digest pointing at
+`sympauthy-nightly` therefore runs another build than the one you tested the next time your platform pulls it, or
+fails to pull at all. To keep the build you tested, copy it into a registry you control, both platforms included, and
+run it from there:
 
 ```sh
-docker pull ghcr.io/sympauthy/sympauthy-nightly:latest
-docker image inspect --format '{{index .RepoDigests 0}}' ghcr.io/sympauthy/sympauthy-nightly:latest
+docker buildx imagetools create \
+  -t registry.example.com/sympauthy:2026-12-28 \
+  ghcr.io/sympauthy/sympauthy-nightly:latest
 ```
 
-Use the `ghcr.io/sympauthy/sympauthy-nightly@sha256:…` it prints as the image your platform runs. Moving to a newer
-build is an upgrade, which this documentation does not cover yet.
+Use `registry.example.com/sympauthy:2026-12-28`, or the digest the command prints, as the image your platform runs.
+Moving to a newer build is an upgrade, which this documentation does not cover yet.
 
 ## 2. Open the port
 
@@ -70,7 +73,7 @@ docker run -d --name sympauthy \
   -e MICRONAUT_CONFIG_FILES=/etc/sympauthy/application.yml \
   -e DATABASE_PASSWORD \
   -v /etc/sympauthy/application.yml:/etc/sympauthy/application.yml:ro \
-  ghcr.io/sympauthy/sympauthy-nightly@sha256:<digest>
+  registry.example.com/sympauthy:2026-12-28
 ```
 
 The keys the file must hold are the [production checklist](/deploy/production/checklist)'s. `DATABASE_PASSWORD` is
@@ -95,7 +98,12 @@ INFO  c.s.ApplicationReadinessStatusPrinter - SympAuthy vX.Y.Z is ready and has 
 ```
 
 **A server whose configuration has errors keeps running, and reports itself unready.** The banner then lists every
-error instead, each with the key it concerns, and `/health` answers `DOWN`. Correct the keys it names and restart.
+error in SympAuthy's own keys instead, each with the key it concerns, and `/health` answers `DOWN`. Correct the keys
+it names and restart.
+
+**A server that cannot start stops instead**, with an error in its log and no banner: a `${…}` placeholder whose
+environment variable is not set, or a database it cannot connect to, wrong password and refused TLS included. A
+platform that restarts it shows it restarting over and over.
 
 Then ask the server whether it is healthy, from the machine it runs on:
 

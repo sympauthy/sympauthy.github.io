@@ -84,6 +84,15 @@ writes, and a value marked secret goes where [Keep secrets out of the configurat
 | The reverse proxy you put in front       | nginx                      | no     | [Put a reverse proxy in front](/deploy/production/reverse_proxy)                      |
 | The SMTP server, user and password       | `smtp.example.com`         | the password | [Mail configuration](/reference/configuration/mail), if SympAuthy sends mail     |
 
-When every row holds a value, or is a mail server you do not need, you have what the next guides ask for. Install
-SympAuthy [with Docker Compose](/deploy/install/docker_compose) or [from the container
-image](/deploy/install/container_image), then go through the [production checklist](/deploy/production/checklist).
+## 8. Check your values
+
+Ask your DNS for the public URL's host name:
+
+```sh
+dig +short auth.example.com
+```
+
+It answers with the address of the machine your reverse proxy will run on. Every other row of the table holds a value,
+or is a mail server you do not need: you have what the next guides ask for. Install SympAuthy [with Docker
+Compose](/deploy/install/docker_compose) or [from the container image](/deploy/install/container_image), then go
+through the [production checklist](/deploy/production/checklist).

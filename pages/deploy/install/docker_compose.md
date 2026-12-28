@@ -82,7 +82,7 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql
     healthcheck:
-      test: [ "CMD", "pg_isready", "-U", "sympauthy", "-d", "sympauthy" ]
+      test: [ "CMD", "pg_isready", "-h", "127.0.0.1", "-U", "sympauthy", "-d", "sympauthy" ]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -100,7 +100,7 @@ services:
     volumes:
       - ./application.yml:/etc/sympauthy/application.yml:ro
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     restart: unless-stopped
 
 volumes:
@@ -108,12 +108,15 @@ volumes:
 ```
 
 - **`postgres`** creates the `sympauthy` database and its role on its first start, and keeps its data in the
-  `postgres-data` volume. SympAuthy creates its tables in that database when it starts.
+  `postgres-data` volume. SympAuthy creates its tables in that database when it starts. The health check asks over
+  TCP, as SympAuthy connects, so SympAuthy does not start while PostgreSQL still sets itself up.
 - **`sympauthy`** starts once PostgreSQL accepts connections. `MICRONAUT_ENVIRONMENTS` turns on the ready-made
   [environments](/reference/configuration/environments) `default`, which gives every other key a safe value, and
-  `admin`, the admin console. `MICRONAUT_CONFIG_FILES` names the configuration file mounted beside it. The image is
+  `admin`, the admin console. `MICRONAUT_CONFIG_FILES` names the configuration file mounted beside it. Its port is
+  published on the machine's loopback address only, `127.0.0.1`: the server answers plain HTTP, and nothing but the
+  machine itself, and later the reverse proxy you run on it, should reach it. The image is
   the latest nightly build: [Run the container image](/deploy/install/container_image#_1-pick-the-image) says how to
-  pin it.
+  keep the build you tested.
 
 ## 4. Start it
 

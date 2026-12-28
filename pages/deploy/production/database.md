@@ -13,8 +13,11 @@ You need:
   create roles and databases, such as `psql` as `postgres`;
 - a password for SympAuthy's role, generated rather than chosen, such as the output of `openssl rand -hex 32`.
 
-[Install with Docker Compose](/deploy/install/docker_compose) creates the database and its role itself: with it,
-start at [step 3](#_3-set-the-connection).
+[Install with Docker Compose](/deploy/install/docker_compose) creates the database and its role itself, and its
+`application.yml` already holds the connection, to the `postgres` service and without TLS, which that PostgreSQL does
+not offer: with it, steps 1 to 3 are done, and you go on at [step 4](#_4-count-the-connections). The role it creates
+from `POSTGRES_USER` is a PostgreSQL superuser, not the role step 1 creates: to hold SympAuthy to its own database,
+create that role in the Compose PostgreSQL and connect as it.
 
 ## 1. Create the role and its database
 

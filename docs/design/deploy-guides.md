@@ -10,11 +10,11 @@ standard](../standards/reference-standard.md), and this document does not shape 
 ## The order of the section
 
 **The guides follow a deployment's own order: what it is made of, installing it, going to
-production, running it.** Each sidebar group is a folder — `install/`, `production/`, `run/` — and a
-reader who stops at the end of a group holds a server that works at that stage: installed, it
+production, running it.** Each sidebar group is a folder — `install/`, `production/`, `run/` —
+and a reader who stops at the end of a group holds a server that works at that stage: installed, it
 answers on `localhost`; through production, it serves users at its public URL.
 
-**[What a deployment is made of](../../pages/deploy/components.md) comes first, and ends with the
+**[What a deployment is made of](../../pages/deploy/components.md) comes first, and gathers the
 values the later guides ask for.** The configuration of a deployment is spread over many Reference
 pages, and an operator meeting a value for the first time halfway through an install stops there to
 go and get it. Gathering the public URL, the database and the proxy up front lets the install and
@@ -29,10 +29,10 @@ secrets — rather than starting another one, so the operator never has two setu
 ## What each group carries
 
 **Install says how SympAuthy runs, not how it is configured.** [Run the container
-image](../../pages/deploy/install/container_image.md) carries what every container platform needs —
-the image and how to pin it, the port, how the configuration reaches the server, what to keep — and
-Docker Compose is one platform put together from it. A platform of its own, such as Kubernetes, gets
-a guide of its own beside them, never a variant inside one.
+image](../../pages/deploy/install/container_image.md) carries what every container platform
+needs — the image and how to keep the build tested, the port, how the configuration reaches the
+server, what to keep — and Docker Compose is one platform put together from it. A platform of its
+own, such as Kubernetes, gets a guide of its own beside them, never a variant inside one.
 
 **[The production checklist](../../pages/deploy/production/checklist.md) is the one page naming
 every key a production deployment sets, in the order to set it.** Each step names its keys and links
@@ -44,9 +44,9 @@ server missing it reports itself unready for.
 [database](../../pages/deploy/production/database.md), the [reverse
 proxy](../../pages/deploy/production/reverse_proxy.md), the
 [secrets](../../pages/deploy/production/secrets.md) and the [first
-administrator](../../pages/deploy/production/first_administrator.md). Each says what the operator
-does outside SympAuthy — creating a role, writing a proxy's configuration, storing a secret — which
-no Reference page says, and links Reference for the keys it sets.
+administrator](../../pages/deploy/production/first_administrator.md). Each says what the
+operator does outside SympAuthy — creating a role, writing a proxy's configuration, storing a
+secret — which no Reference page says, and links Reference for the keys it sets.
 
 **Every value a guide states was observed on a running server.** A guide is followed by someone
 with no way to tell a wrong command from their own mistake, so its example configurations, log lines
@@ -65,7 +65,7 @@ section's overview, `pages/deploy/index.md`, lists it.
 - **Kubernetes.** Its guide waits for the deployment pattern to be settled and the Helm chart,
   `sympauthy-helm`, updated to it; the page then documents that chart.
 - **Upgrading.** Written once releases replace nightly builds; until then the container image guide
-  pins a build and says no more.
+  keeps the build tested and says no more.
 - **Data retention and troubleshooting**, each its own page under `pages/deploy/run/`, and its own
   issue.
 - **Sizing the database's connections.** The database guide counts them as the server opens them

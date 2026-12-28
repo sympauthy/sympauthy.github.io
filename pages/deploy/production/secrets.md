@@ -24,6 +24,7 @@ These keys hold a secret, when your configuration has them:
 | [`providers.<id>.oidc.client-secret`](/reference/configuration/provider#oidc-keys), [`providers.<id>.oauth2.client-secret`](/reference/configuration/provider#oauth2-keys) | the secret a third-party provider gave SympAuthy |
 | [`receivers.<id>.secret`](/reference/configuration/receiver#receivers-id)              | the key the calls to an application's server are signed with                |
 | [`javamail.authentication.password`](/reference/configuration/mail#javamail-authentication) | the password of the SMTP server                                          |
+| [`otel.exporter.otlp.headers`](/deploy/run/monitoring/#turning-telemetry-on)          | the key a hosted telemetry backend asks every export to carry, read by the [OpenTelemetry SDK](https://opentelemetry.io/docs/languages/java/configuration/) |
 
 **The keys the server signs tokens with are not among them.** The server generates them itself and keeps them in its
 database, which is why the database and its backups are protected like secrets, as [Prepare the
@@ -45,7 +46,7 @@ clients:
     secret: ${BILLING_CLIENT_SECRET}
 ```
 
-The key stays written in the file, where the server checks its spelling, and the value is not.
+The key stays written in the file, where it is reviewed with the rest of the configuration, and the value is not.
 
 **A placeholder whose variable is not set stops the server at startup**, with
 `Could not resolve placeholder ${DATABASE_PASSWORD}` in its log, rather than starting with an empty secret.
@@ -82,18 +83,24 @@ r2dbc:
 The server reads both and merges them. The file must be readable by user `65532`, which the server runs as.
 
 **Prefer a placeholder to setting the key itself as an environment variable.** The server also reads a key from the
-variable its name turns into, such as `R2DBC_DATASOURCES_DEFAULT_PASSWORD`, but it checks the spelling of the keys in
-its files only: a misspelt variable is ignored in silence, where a [misspelt key in a
-file](/reference/configuration/#a-key-that-binds-to-nothing) is reported.
+variable its name turns into, such as `R2DBC_DATASOURCES_DEFAULT_PASSWORD`, but a misspelt variable is ignored in
+silence. A misspelt key in a file is [reported](/reference/configuration/#a-key-that-binds-to-nothing) when it sits
+under one of SympAuthy's own prefixes, such as `clients`, `providers` or `receivers`; one under `r2dbc`, `javamail`
+or `otel` belongs to the framework and is not checked either way, so spell those with care.
 
 ## 4. Check that the file holds no secret
 
 Search the file for every secret you passed, and find none: each key of step 1 holds a `${…}` placeholder, or is in
-the second file. Then restart the server, and check that it reached what the secrets open:
+the second file. Then restart the server, and check that it started with them:
 
-```sh
-curl http://localhost:8080/health
-```
+- **The log's banner says the server is ready.** A variable that is not set stops the server before it, with
+  `Could not resolve placeholder` and the variable's name. A wrong database password stops it too, at the start,
+  before it answers anything.
+- **`/health` answers `"database"` `UP`:**
 
-`"database"` is `UP`, and so is `"mail"` when a mail server is configured. A wrong password degrades its dependency
-there, as [Conditions](/deploy/run/monitoring/conditions#what-counts-as-a-failure) describes.
+  ```sh
+  curl http://localhost:8080/health
+  ```
+
+- **A client authenticates with its secret**, the first time its application asks for a token, and a mail arrives
+  the first time the server sends one: neither secret is tried before it is used.
