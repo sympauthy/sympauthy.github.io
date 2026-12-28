@@ -51,9 +51,9 @@ This is a pure documentation site — no application code, no tests. All content
     - `plan.md` — Plan your integration: what to ask the operator for
     - `applications/` — By kind of application *(planned)*: `web_app.md`, `single_page_app.md`, `native_app.md`,
       `machine_to_machine.md`, `api.md` (protecting an API)
-    - `libraries/` — Libraries *(planned)*: `index.md` (any OpenID Connect library), `oidc_client_ts.md`,
-      `micronaut_security.md`. SympAuthy has no SDK of its own: a library page covers a standard OpenID Connect
-      library, and one is added when someone asks for it.
+    - `libraries/` — Libraries: `index.md`, the settings any OpenID Connect library needs; `oidc_client_ts.md`,
+      `micronaut_security.md` *(planned)*. SympAuthy has no SDK of its own: a library page covers a standard OpenID
+      Connect library, and one is added when someone asks for it.
     - `beyond_sign_in/` — Beyond sign-in: `authorization_webhook.md`, the webhook an application's backend answers to
       grant scopes; `sign_out.md`, `client_api.md`, `security_events.md`, `custom_ui.md` *(planned)*
     - `test/` — Test: `testcontainers/`, the module integrators use to test against SympAuthy

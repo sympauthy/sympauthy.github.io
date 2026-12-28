@@ -211,6 +211,5 @@ Once the operator has registered your application, check it before writing any c
    | `unauthorized_client` | ask for the `client_credentials` grant type                            |
    | `invalid_scope`       | check each scope is a client scope, then ask for it to be allowed      |
 
-Then follow the guide for your kind of application, from the table of step 1. Until it is written, configure any
-OpenID Connect library with the issuer, the client id and, for a confidential client, the secret, as the
-[Integrate overview](/integrate/) explains.
+Then follow the guide for your kind of application, from the table of step 1. Until it is written, configure your
+OpenID Connect library as [Any OpenID Connect library](/integrate/libraries/) describes.

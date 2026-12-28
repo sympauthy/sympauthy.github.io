@@ -9,6 +9,8 @@ accepts the tokens SympAuthy issues. An application that signs its users in is o
 
 - [Plan your integration](/integrate/plan): what to decide about your application and what to ask the operator for,
   before writing any code.
+- [Any OpenID Connect library](/integrate/libraries/): the settings any OpenID Connect library needs to sign your users
+  in through SympAuthy, which has no SDK of its own.
 - [Authorization Webhook](/integrate/beyond_sign_in/authorization_webhook): let your application's backend decide which
   [scopes](/concepts/authorization/scope) a user is granted, when the rules a deployment can write in its configuration are not
   enough.
@@ -19,11 +21,8 @@ accepts the tokens SympAuthy issues. An application that signs its users in is o
 
 The guides for each kind of application are still being written: a server-side web application, a single-page
 application, a mobile, desktop or command-line application, a service calling APIs with no user signed in, and
-protecting an API. So are the guides for libraries: any OpenID Connect library, `oidc-client-ts` and Micronaut
-Security.
+protecting an API. So are the guides for `oidc-client-ts` and Micronaut Security.
 
-Until they are: SympAuthy speaks standard OAuth 2.1 and OpenID Connect, so any compliant client library can sign your
-users in, provided it sends [PKCE](/reference/security#pkce-proof-key-for-code-exchange) on every authorization
-request, and asks for [`offline_access`](/concepts/authorization/scope#offline-access) when it wants a refresh
-token. The [compatibility matrix](/reference/oauth2_compatibility) says which parts of the standards SympAuthy
-implements, and the [API overview](/reference/api/) lists the endpoints your application can call.
+Until they are, configure your library as [Any OpenID Connect library](/integrate/libraries/) describes. The
+[compatibility matrix](/reference/oauth2_compatibility) says which parts of the standards SympAuthy implements, and
+the [API overview](/reference/api/) lists the endpoints your application can call.

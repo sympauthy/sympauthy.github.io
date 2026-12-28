@@ -145,6 +145,12 @@ export default defineConfig({
           ]
         },
         {
+          text: 'Libraries',
+          items: [
+            { text: 'Any OpenID Connect library', link: '/integrate/libraries/' },
+          ]
+        },
+        {
           text: 'Beyond sign-in',
           items: [
             { text: 'Authorization Webhook', link: '/integrate/beyond_sign_in/authorization_webhook' },
