@@ -219,7 +219,7 @@ A resource server must treat an absent `auth_time` as **"no user authenticated"*
 
 ## Token introspection
 
-A client may need to know whether a token it was issued is still valid — for example, whether the grant it was issued
+A confidential client may need to know whether a token it was issued is still valid — for example, whether the grant it was issued
 under has been revoked, which nothing in the token itself says.
 
 SympAuthy provides a token introspection endpoint (`/api/oauth2/introspect`) that accepts a token and returns whether
@@ -228,8 +228,8 @@ authenticated user. The response also carries the [claims](/concepts/claims/) a 
 [exposes](/concepts/claims/#where-a-claim-is-exposed) in the introspection response, each as a top-level
 member.
 
-It answers only the client the token was issued to, which authenticates to call it: any other caller is told the token
-is inactive. A resource server receiving the tokens of other applications therefore
+Only a confidential client may call it, authenticated with its secret, and it reports a token active only to the client
+the token was issued to: any other client is told the token is inactive. A resource server receiving the tokens of other applications therefore
 [verifies them locally](/integrate/applications/api), against the keys published in the discovery document, and
 accepts a token whose grant was revoked until it expires.
 

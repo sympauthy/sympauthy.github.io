@@ -62,15 +62,19 @@ uses against it.
 
 **[Protect an API](../../pages/integrate/applications/api.md) has the API verify each access token
 itself, against the keys at `jwks_uri`, and calls SympAuthy for none.** SympAuthy's introspection
-answers only the client a token was issued to, and tells every other caller the token is inactive,
-so an API introspecting the tokens other applications send it would refuse them all. RFC 7662 means
+reports a token active only to the confidential client it was issued to: an API with no
+registration of its own is refused, and one registered as a client is told every token another
+application sends it is inactive, so it would refuse them all. RFC 7662 means
 the protected resource to be the caller, so the guide says introspection does not serve an API
-today, and that a revoked grant's access token is accepted until it expires.
+today, and that a revoked grant's access token is accepted until it expires. The guide gains an
+introspection step once [sympauthy/sympauthy#938](https://github.com/sympauthy/sympauthy/issues/938)
+lets a client of the token's audience introspect it.
 
 **The guide says how to accept a DPoP-bound token rather than telling callers to leave DPoP off.**
-Any OpenID Connect library turns DPoP on for a client whose APIs accept it, so an API that checks the
-proof is what lets a public client bind its tokens. A library that checks no proof, such as Micronaut
-Security, is named as refusing bound tokens.
+Any OpenID Connect library turns DPoP on for a client whose APIs accept it, so an API that checks
+the proof is what lets a public client bind its tokens. A library that checks no proof accepts a
+stolen bound token sent as `Bearer`, so the guide has an API built on one, such as Micronaut
+Security, refuse every token holding `cnf`.
 
 **The guide says what a token carries, and leaves what it allows to the application**, as [the pages
 standard](../standards/pages-standard.md) holds: it names `sub`, `client_id`, `scope` and `act`, and

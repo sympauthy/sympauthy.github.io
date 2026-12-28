@@ -100,7 +100,8 @@ practices into a single specification. Items marked **Planned** are not yet enfo
 
 > [RFC 9470](https://www.rfc-editor.org/rfc/rfc9470) is **partially** supported, and the two halves differ. The
 > authentication information the RFC asks a server to convey **is** served: `auth_time` on the access token and in the
-> introspection response, so a resource server can decide for itself how recent an authentication is. The **challenge**
+> introspection response, so a resource server reading the access token, or a client introspecting its own, can decide
+> for itself how recent an authentication is. The **challenge**
 > itself — `WWW-Authenticate: Bearer error="insufficient_user_authentication"`, carrying the `max_age` an operation
 > demands — is emitted by the end-user's own claim write, `PATCH /api/v1/user/claims`, when a claim's
 > [`writable-by-person`](/concepts/claims/access#the-end-user-s-own-token) door asks for a more recent

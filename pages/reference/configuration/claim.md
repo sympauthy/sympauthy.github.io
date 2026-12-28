@@ -417,7 +417,7 @@ defaults.
 ### Publishing a claim in the access token
 
 A claim a resource server reads off the credential it already holds, rather than by calling `/userinfo`
-or introspecting on every request:
+on every request:
 
 ```yaml
 claims:
