@@ -20,6 +20,12 @@ Password authentication, claims, the `admin` environment, mail, clients, provide
 **opt-in** — you enable exactly what a test needs. The `auth.issuer` and `urls.root` settings are
 always managed by the container so the issuer stays reachable from host-side test code.
 
+The container also writes [`server.ssl.termination`](/reference/configuration/server#server-ssl)
+`none` in a config file of its own: TLS ends nowhere, so the server answers plain HTTP and accepts
+the `http` issuer. It is a default rather than a pin — a test's own config file or property override
+can name another value, but a profile cannot, as
+[Precedence](/integrate/test/testcontainers/configuration#precedence) explains.
+
 ## Requirements
 
 | Requirement       | Minimum version                                                                        |

@@ -73,7 +73,11 @@ Highest wins:
 1. The container-managed issuer / root URL (`auth.issuer` and `urls.root` are always pinned so the
    issuer stays reachable from host-side test code).
 2. Property overrides (`withProperty` / `withProperties`).
-3. `MICRONAUT_ENVIRONMENTS` profiles (`withEnvironments`).
-4. Mounted config files (`withConfig` / `withConfigFile` / `withConfigContent`; later files override
-   earlier ones).
+3. Mounted config files (`withConfig` / `withConfigFile` / `withConfigContent`; later files override
+   earlier ones). The container's own file, which says TLS ends nowhere, is mounted first, so any
+   file of a test's overrides it.
+4. `MICRONAUT_ENVIRONMENTS` profiles (`withEnvironments`).
 5. The image's bundled defaults.
+
+Any mounted config file overrides any profile: a profile cannot override a setting a config file
+names, the container's own among them.
