@@ -74,7 +74,7 @@ file is ignored: name it with `withDatasource`.
 ::: tip
 The referenced database must be reachable from inside the container. For a companion PostgreSQL
 container, put both on the same
-[`Network`](https://java.testcontainers.org/features/networking/) and use its
+[`Network`](https://java.testcontainers.org/features/networking/#advanced-networking) and use its
 network alias as the host.
 :::
 
