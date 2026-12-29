@@ -111,15 +111,15 @@ export const redirects: Record<string, string> = {
   '/testcontainers/server_initiated_flows': '/integrate/test/testcontainers/server_initiated_flows',
 }
 
-// The anchors of the pages whose steps changed when they moved, old path → old anchor → the new path and anchor it
-// sends a link to. An anchor not listed here is kept as it is, on the page `redirects` names.
+// The anchors of the pages whose steps changed when they moved, or since, old path → old anchor → the new path and
+// anchor it sends a link to. An anchor not listed here is kept as it is, on the page `redirects` names.
 export const anchorRedirects: Record<string, Record<string, string>> = {
   '/deploy/install/container_image': {
     '_1-pick-the-image': '/deploy/components#_1-the-server',
     '_2-open-the-port': '/deploy/components#_1-the-server',
     '_3-pass-the-configuration': '/deploy/components#_1-the-server',
     '_4-keep-the-database-not-the-container': '/deploy/components#_1-the-server',
-    '_5-check-that-it-started': '/deploy/checklist#_9-check-the-deployment',
+    '_5-check-that-it-started': '/deploy/checklist#_10-check-the-deployment',
   },
   '/deploy/install/docker_compose': {
     '_1-create-a-directory-and-the-database-password':
@@ -129,6 +129,23 @@ export const anchorRedirects: Record<string, Record<string, string>> = {
     '_3-write-the-compose-file': '/deploy/platforms/docker_compose#_4-write-the-compose-file',
     '_4-start-it': '/deploy/platforms/docker_compose#_5-start-it',
     '_5-check-that-the-server-answers': '/deploy/platforms/docker_compose#_6-check-the-deployment',
+  },
+  '/deploy/production/checklist': {
+    '_3-connect-the-database': '/deploy/checklist#_4-connect-the-database',
+    '_4-give-your-users-a-way-to-sign-in': '/deploy/checklist#_5-give-your-users-a-way-to-sign-in',
+    '_5-register-your-applications': '/deploy/checklist#_6-register-your-applications',
+    '_6-name-the-reverse-proxy-in-front': '/deploy/checklist#_7-name-the-reverse-proxy-in-front',
+    '_7-connect-a-mail-server-if-sympauthy-sends-mail':
+      '/deploy/checklist#_8-connect-a-mail-server-if-sympauthy-sends-mail',
+    '_8-move-the-secrets-out-of-the-file': '/deploy/checklist#_9-move-the-secrets-out-of-the-file',
+    '_9-check-the-deployment': '/deploy/checklist#_10-check-the-deployment',
+  },
+  '/deploy/production/reverse_proxy/': {
+    '_2-terminate-tls-at-the-proxy': '/deploy/reverse_proxy/#_2-choose-where-tls-ends',
+  },
+  '/deploy/production/reverse_proxy/nginx': {
+    '_2-name-nginx-to-sympauthy': '/deploy/reverse_proxy/nginx#_3-name-nginx-to-sympauthy',
+    '_3-check-it-through-your-public-url': '/deploy/reverse_proxy/nginx#_4-check-it-through-your-public-url',
   },
 }
 

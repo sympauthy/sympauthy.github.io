@@ -19,9 +19,15 @@ your own machine first, [Run SympAuthy locally](/getting-started/run_locally) is
 
 **Reverse proxy**
 
-- [Put a reverse proxy in front](/deploy/reverse_proxy/): TLS, the paths to forward, and the proxy SympAuthy reads each
-  user's address from, with any proxy. [Put nginx in front](/deploy/reverse_proxy/nginx) gives its configuration for
-  nginx.
+- [Put a reverse proxy in front](/deploy/reverse_proxy/): where TLS ends, the paths to forward, and the proxy SympAuthy
+  reads each user's address from, with any proxy. [Put nginx in front](/deploy/reverse_proxy/nginx) gives its
+  configuration for nginx.
+
+**TLS at the server**
+
+- [Serve HTTPS from SympAuthy](/deploy/tls/): the certificate the server answers HTTPS with when TLS ends at it, and
+  how a renewal reaches it without a restart. [Serve a cert-manager certificate](/deploy/tls/cert_manager) gives its
+  configuration on Kubernetes with cert-manager.
 
 **Deploy**
 

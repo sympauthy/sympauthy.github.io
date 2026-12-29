@@ -15,10 +15,10 @@ You need:
 ## 1. The server
 
 SympAuthy is one container image, `ghcr.io/sympauthy/sympauthy-nightly`, for `linux/amd64` and `linux/arm64`; the
-tags `latest-linux-x64` and `latest-linux-arm64` name the build of one platform alone. It answers plain HTTP on port
-`8080`, which [`micronaut.server.port`](/reference/configuration/#micronaut) changes, and the image declares no port,
-so your platform maps it. It serves everything from that one port: the OAuth 2.1 and OpenID Connect endpoints, its own
-APIs, the sign-in pages and the admin console.
+tags `latest-linux-x64` and `latest-linux-arm64` name the build of one platform alone. It listens on port `8080`,
+which [`micronaut.server.port`](/reference/configuration/#micronaut) changes, and the image declares no port, so your
+platform maps it. It serves everything from that one port, in HTTPS or in plain HTTP as the public URL's part below
+says: the OAuth 2.1 and OpenID Connect endpoints, its own APIs, the sign-in pages and the admin console.
 
 **Its tag `latest` moves every night, and the build it leaves behind is deleted.** A deployment pulling
 `sympauthy-nightly` runs another build than the one you deployed the next time it pulls, or fails to pull at all.
@@ -56,8 +56,11 @@ sends a browser to, so you set it in its configuration, and every application yo
 **Choose it before your first application connects.** Changing it later means reconfiguring every application, and
 the tokens already issued name the old one.
 
-The server does not speak HTTPS itself: a reverse proxy in front of it holds the certificate and forwards each request
-to it. [Put a reverse proxy in front](/deploy/reverse_proxy/) shows how.
+A reverse proxy in front of the server receives each request at the public URL and forwards it to the server, as
+[Put a reverse proxy in front](/deploy/reverse_proxy/) shows. **Where TLS ends is yours to choose and to write down**:
+at the proxy, which holds the certificate of the public URL and forwards plain HTTP over a hop nothing else can reach
+or read, or at the server, which answers HTTPS from a certificate of its own, as [Serve HTTPS from
+SympAuthy](/deploy/tls/) sets up. A proxy passing TLS through leaves the certificate of the public URL to the server.
 
 ## 4. A mail server, if SympAuthy sends mail
 
@@ -92,6 +95,7 @@ writes, and a value marked secret goes where [Keep secrets out of the configurat
 | The database role                  | `sympauthy`                  | no           | [Prepare the database](/deploy/database/)                                    |
 | The database role's password       |                              | yes          | [Prepare the database](/deploy/database/)                                    |
 | The reverse proxy you put in front | nginx                        | no           | [Put a reverse proxy in front](/deploy/reverse_proxy/)                       |
+| Where TLS ends                     | at the proxy                 | no           | [Put a reverse proxy in front](/deploy/reverse_proxy/#_2-choose-where-tls-ends) |
 | The SMTP server, user and password | `smtp.example.com`           | the password | [Mail configuration](/reference/configuration/mail), if SympAuthy sends mail |
 
 ## 8. Check your values

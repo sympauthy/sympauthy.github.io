@@ -11,9 +11,9 @@ standard](../standards/reference-standard.md), and this document does not shape 
 
 **The guides follow a deployment's own order: what it is made of, what production asks of it,
 deploying it on a platform, running it.** What production asks is the production checklist, the
-secrets guide, and the database and reverse proxy groups. Each sidebar group is a folder —
-`database/`, `reverse_proxy/`, `platforms/`, `run/` — and the section starts and ends in
-production: running SympAuthy to try it is [Get
+secrets guide, and the database, reverse proxy and TLS at the server groups. Each sidebar group is a
+folder — `database/`, `reverse_proxy/`, `tls/`, `platforms/`, `run/` — and the section starts and
+ends in production: running SympAuthy to try it is [Get
 started](../../pages/getting-started/run_locally.md)'s, as [the guides
 standard](../standards/guides-standard.md#what-a-sections-guides-cover) holds.
 
@@ -77,13 +77,30 @@ while PostgreSQL is the one database a production deployment runs on.
 administrator](../../pages/deploy/run/first_administrator.md)**, the first thing an operator does
 with a deployed server, whatever its platform.
 
-**The reverse proxy guide says what protects the hop past TLS, not only where TLS ends.** The
-server answers plain HTTP, so TLS ends at the proxy and everything a user proves crosses the hop to
-the server in the clear. [RFC 9700 §4.13](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.13)
-accepts that only while the hop is protected against eavesdropping, injection and replay, so the
-guide says where plain HTTP is enough and where the hop is encrypted, rather than assuming a network
-only the two of them share. A Kubernetes cluster is where that assumption fails: every pod reaches
-every other by default, and a NetworkPolicy does nothing without a network plugin enforcing it.
+**The reverse proxy guide has the operator choose where TLS ends, and says what protects the hop
+past it.** Every deployment writes `server.ssl.termination`, and the server ships no value for it,
+so the guide is where `proxy` and `server` are set against each other: at the proxy, everything a
+user proves crosses the hop to the server in the clear, and [RFC 9700
+§4.13](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.13) accepts that only while the hop is
+protected against eavesdropping, injection and replay. So the guide keeps `proxy` to the same
+machine, a private network nothing else joins, or a hop a tunnel or a service mesh encrypts, and
+sends every other deployment to TLS at the server, re-encrypted or passed through, rather than
+assuming a network only the two of them share. A tunnel or a mesh is the operator's to run, so the
+guide names it and leaves its setup to the tool's own documentation.
+A Kubernetes cluster is where that assumption fails: every pod reaches every other by default, and
+a NetworkPolicy does nothing without a network plugin enforcing it. The value each guide writes is
+shown where it writes it, and the [production checklist](../../pages/deploy/checklist.md) names
+it among every other key.
+
+**TLS at the server is a group of its own, beside the reverse proxy**, because it is the server's
+part, whichever proxy is in front: [Serve HTTPS from SympAuthy](../../pages/deploy/tls/index.md)
+says what any deployment ending TLS at the server writes, mounts and checks, and what the server
+does with a renewal it cannot serve. The tool that issues and renews the certificate is a
+technology, so its configuration is a page beside the guide, as [Serve a cert-manager
+certificate](../../pages/deploy/tls/cert_manager.md) is for cert-manager on Kubernetes: it shows the
+`Certificate`, the Secret mounted as a directory and the probes, which hold the values a renewal
+breaks on, and links cert-manager's own documentation for its issuers. A proxy's half of
+re-encryption, checking the server's certificate, is on that proxy's page, as nginx's is.
 
 **Every value a guide states was observed on a running server.** A guide is followed by someone
 with no way to tell a wrong command from their own mistake, so its example configurations, log lines
@@ -102,8 +119,9 @@ section's overview, `pages/deploy/index.md`, lists it.
 - **Kubernetes.** Its guide waits for the deployment pattern to be settled and the Helm chart,
   `sympauthy-helm`, updated to it
   ([sympauthy-helm#1](https://github.com/sympauthy/sympauthy-helm/issues/1)); the page then
-  documents that chart. Whether it encrypts the hop with TLS the server serves itself, or with a
-  service mesh, waits on [sympauthy#934](https://github.com/sympauthy/sympauthy/issues/934).
+  documents that chart, and how it mounts the certificate the cert-manager page serves.
+- **Passing TLS through with nginx**, which takes its `stream` module rather than the server
+  block its page gives. Its page shows re-encryption alone.
 - **Upgrading.** Written once releases replace nightly builds; until then What a deployment is made
   of says to copy the build you deploy, and says no more.
 - **Data retention and troubleshooting**, each its own page under `pages/deploy/run/`, and its own

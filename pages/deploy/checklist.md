@@ -15,8 +15,8 @@ You need:
 ## 1. Turn on the environments
 
 Set the `MICRONAUT_ENVIRONMENTS` environment variable to `default,admin`, and add to it, separated by commas, each
-environment a later step has you choose: a [well-known provider](/reference/well-known_providers)'s in step 4, `mail`
-in step 7.
+environment a later step has you choose: a [well-known provider](/reference/well-known_providers)'s in step 5, `mail`
+in step 8.
 
 - **`default`** gives every key the [Reference](/reference/configuration/#reading-the-reference-tables) marks with a
   default its value. Without it, you write each of those keys yourself.
@@ -40,13 +40,27 @@ auth:
 [`auth.issuer`](/reference/configuration/authorization#auth) the issuer written into every token. Both are your public
 URL, over `https`, and **both are required**: a server missing either reports itself unready, naming the key.
 
-## 3. Connect the database
+## 3. Say where TLS ends
+
+```yaml
+server:
+  ssl:
+    termination: proxy
+```
+
+[`server.ssl.termination`](/reference/configuration/server#server-ssl) is `proxy` when your reverse proxy ends TLS and
+forwards plain HTTP to the server, and `server` when TLS reaches the server, which then answers HTTPS from a
+certificate of its own. [Put a reverse proxy in front](/deploy/reverse_proxy/#_2-choose-where-tls-ends) says which
+your deployment writes; under `server`, [Serve HTTPS from SympAuthy](/deploy/tls/) sets the certificate's keys. **It is
+required**, and neither value accepts an `http` public URL in step 2.
+
+## 4. Connect the database
 
 [`r2dbc.datasources.default`](/reference/configuration/database)'s `url`, `username` and `password`. [Prepare the
 database](/deploy/database/) creates the database, and the page of your database, such as [Prepare
 PostgreSQL](/deploy/database/postgresql), gives the URL.
 
-## 4. Give your users a way to sign in
+## 5. Give your users a way to sign in
 
 The server starts without one, and nobody can then sign up or sign in. Choose at least one:
 
@@ -56,7 +70,7 @@ The server starts without one, and nobody can then sign up or sign in. Choose at
 - **a third-party provider**, such as Google: [`providers.<id>`](/reference/configuration/provider), or a
   [well-known provider](/reference/well-known_providers)'s environment.
 
-## 5. Register your applications
+## 6. Register your applications
 
 Each application that signs its users in, or calls an API, is a [client](/concepts/clients/client):
 [`clients.<id>`](/reference/configuration/client), with its redirect URIs and the scopes it may ask for. The
@@ -66,13 +80,15 @@ ask you for.
 A client's users sign in through the pages the server serves under `/flow`, unless you name pages of your own with
 [`flows.<id>`](/reference/configuration/authorization#flows-id). A deployment using the bundled pages sets no flow.
 
-## 6. Name the reverse proxy in front
+## 7. Name the reverse proxy in front
 
 [`advanced.security-context.ip`](/reference/configuration/advanced#advanced-security-context-ip), so the server reads
 each user's address from your proxy rather than seeing the proxy's own.
-[Put a reverse proxy in front](/deploy/reverse_proxy/) sets it with the proxy.
+[Put a reverse proxy in front](/deploy/reverse_proxy/) sets it with the proxy. A proxy that passes TLS through to the
+server reads no request and sets no header, so is not named: leave the key out, or name an edge further out that ends
+TLS before it, as [step 4](/deploy/reverse_proxy/#_4-tell-sympauthy-which-proxy-it-is-behind) of that guide says.
 
-## 7. Connect a mail server, if SympAuthy sends mail
+## 8. Connect a mail server, if SympAuthy sends mail
 
 [`javamail`](/reference/configuration/mail), when the server validates email addresses or emails the code that resets a
 forgotten password. Setting `javamail` connects the mail server and turns nothing else on.
@@ -82,22 +98,22 @@ password sign-in with the email address as the identifier, email validation and 
 [Environments](/reference/configuration/environments) lists. Add it when you want those, not to connect a mail
 server.
 
-## 8. Move the secrets out of the file
+## 9. Move the secrets out of the file
 
 The database password, each client's secret and every other secret: [Keep secrets out of the
 configuration](/deploy/secrets) lists them and says how to pass them.
 
-## 9. Check the deployment
+## 10. Check the deployment
 
 Once the server is [deployed](/deploy/platforms/docker_compose) with the configuration complete:
 
 1. **The log's banner says the server is ready**, and lists no error:
    `SympAuthy vX.Y.Z is ready and has found the following elements in its configuration:`, followed by the issuer you
-   set and the counts of clients, scopes and claims it found. A server whose configuration has errors keeps running and
-   reports itself unready, `/health` answering `DOWN` with a `503`: the banner lists every error in SympAuthy's own
-   keys instead, each with the key it concerns. A server that cannot start stops, with an error in its log and no
-   banner: a `${…}` placeholder whose variable is not set, or a database it cannot connect to. A platform that
-   restarts a stopped container shows it restarting over and over.
+   set, where TLS ends, and the counts of clients, scopes and claims it found. A server whose configuration has errors
+   keeps running and reports itself unready, `/health` answering `DOWN` with a `503`: the banner lists every error in
+   SympAuthy's own keys instead, each with the key it concerns. A server that cannot start stops, with an error in its
+   log and no banner: a `${…}` placeholder whose variable is not set, or a database it cannot connect to. A platform
+   that restarts a stopped container shows it restarting over and over.
 2. **`/health` answers `UP`**, through your public URL:
 
    ```sh

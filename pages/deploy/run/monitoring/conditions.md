@@ -2,10 +2,10 @@
 
 A **condition** is something SympAuthy watches because it cannot fully work while it fails: a dependency outside the
 server, such as the database, a [provider](/reference/configuration/provider) people sign in with or the mail server,
-and two of the server's own outputs, its console and its telemetry. At any moment a condition is either
-**operational** or **degraded**. When one degrades, the server does not stop: it keeps answering every request that
-does not need what failed, and says what is wrong on its console (the container's log output), on its `/health`
-endpoint and, once [telemetry](/deploy/run/monitoring/) is on, as a metric.
+two of the server's own outputs, its console and its telemetry, and the certificate it serves HTTPS with. At any moment
+a condition is either **operational** or **degraded**. When one degrades, the server does not stop: it keeps answering
+every request that does not need what failed, and says what is wrong on its console (the container's log output), on its
+`/health` endpoint and, once [telemetry](/deploy/run/monitoring/) is on, as a metric.
 
 This page covers:
 
@@ -25,6 +25,7 @@ This page covers:
 | a brand image            | the host of an [image of the brand](/concepts/branding#images) configured as a URL, one condition per image | the image answers as if it were not configured: SympAuthy's, or for `logo-dark` the deployment's `logo` when it has one; nothing else changes for callers.                                                                                                                             |
 | the collector            | the OpenTelemetry collector, when [telemetry](/deploy/run/monitoring/#turning-telemetry-on) is on         | nothing changes for callers; the spans and log records sent meanwhile are lost.                                                                                                                                                                           |
 | the console              | the queue the server's log lines go through on their way to the console                                 | nothing changes for callers; log lines below ERROR are dropped.                                                                                                                                                                                           |
+| the certificate          | the certificate files the server reads again on a period, when [TLS ends at the server](/deploy/tls/)  | nothing changes for callers: the files read last failed their checks, and the certificate read before them is still served, until a later read passes. |
 
 Each condition has a name, used both on `/health` and on the metric:
 
@@ -37,6 +38,7 @@ Each condition has a name, used both on `/health` and on the metric:
 | a brand image            | `icon`, `logo` or `logo-dark`, nested under `brand-images`      | `icon`, `logo` or `logo-dark` |
 | the collector            | `collector`                                                     | `collector`           |
 | the console              | `console`                                                       | `console`             |
+| the certificate          | `certificate`                                                   | `certificate`         |
 
 A provider and a receiver may share an id, which is why each is named under its kind.
 
@@ -99,13 +101,20 @@ fifths full, a WARN once it is full. The cause is on the reading side: whatever 
 as a log driver or agent, is not keeping up. An ERROR line never goes through the queue, so the line saying the console
 is dropping lines always reaches it.
 
+**The certificate degrades when the files it is read again from fail the checks of the startup**, such as a key that is
+not the certificate's or a file the server cannot read. They are read only every
+[`server.ssl.refresh-interval`](/reference/configuration/server#server-ssl), so it recovers 30 seconds after the next
+read that passes: up to `refresh-interval` and 30 seconds after the files are put right.
+
 ## On `/health`
 
 **`/health` is the endpoint at the root of the server, on the same port as every other request**
 (`http://localhost:8080/health` in the [Run SympAuthy locally](/getting-started/run_locally) guide), and anybody may read it. It lists
-each kind of condition as an **indicator** of its own: `database`, `mail`, `console` and `collector` under the names
-the table above gives them, and `providers`, `receivers` and `brand-images` for the kinds the table nests by name.
-`database` and `console` always appear, and every other once the configuration declares a dependency of its kind. One
+each kind of condition as an **indicator** of its own: `database`, `mail`, `console`, `collector` and `certificate`
+under the names the table above gives them, and `providers`, `receivers` and `brand-images` for the kinds the table
+nests by name. `database` and `console` always appear, and every other once the configuration declares a dependency
+of its kind: `certificate` once the server serves the certificate its configuration names, and not while it answers
+with the one it signs itself. One
 more indicator, `config`, is not a condition: always present, it reports `DOWN` while the
 [configuration is invalid](/reference/configuration/#a-key-that-binds-to-nothing), `UP` otherwise, and carries no
 `impact`.
@@ -115,11 +124,11 @@ for each indicator; no configuration changes it:
 
 | `impact`   | Indicators                                       | While one of them is degraded                                                                              |
 |------------|--------------------------------------------------|------------------------------------------------------------------------------------------------------------|
-| `none`     | `collector`, `console`                           | requests are served as before                                                                              |
+| `none`     | `collector`, `console`, `certificate`            | requests are served as before                                                                              |
 | `feature`  | `mail`, `providers`, `receivers`, `brand-images` | a feature that uses it stops working as configured; [the conditions](#the-conditions) say what each does instead |
 | `requests` | `database`                                       | the requests that need it fail                                                                             |
 
-`database`, `mail`, `console` and `collector`, each a single dependency, carry `degraded-since` in their `details`,
+`database`, `mail`, `console`, `collector` and `certificate`, each a single dependency, carry `degraded-since` in their `details`,
 beside `impact`, while degraded. `providers`, `receivers` and `brand-images` list each degraded one by its id, or by
 the name the image is configured under, with its own `degraded-since`. A provider or a receiver named `impact` would be
 hidden by the indicator's own key, so the configuration refuses that id.
@@ -196,8 +205,8 @@ which the deployment chooses as a name it publishes; what went wrong is in the E
 Once [telemetry is on](/deploy/run/monitoring/#turning-telemetry-on), `sympauthy.condition.degraded` is `1` exactly
 while a condition is degraded — while `/health` gives it a `degraded-since` — and `0` otherwise, one series per condition, with the condition's name in its
 `condition` attribute. A condition gets its series once its dependency has first answered or failed: the console,
-an OpenID Connect provider and a brand image configured as a URL at startup, the collector at its first export, the database at its first connection, and a
-provider without discovery once somebody signs in with it.
+an OpenID Connect provider and a brand image configured as a URL at startup, the collector at its first export, the database at its first connection, the
+certificate at the first time it is read again, and a provider without discovery once somebody signs in with it.
 
 **The collector's own series cannot be relied on to alert.** While the collector is degraded, the series saying so is
 sent to the collector that is failing, and arrives, if at all, once it answers again. Watch the console's ERROR line,
