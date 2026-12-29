@@ -14,7 +14,9 @@ You need:
   on both;
 - the configuration file the [production checklist](/deploy/checklist) has you write, `application.yml`,
   with its secrets replaced by placeholders as [Keep secrets out of the configuration](/deploy/secrets)
-  says, and the value of each secret;
+  says, and the value of each secret. It writes
+  [`server.ssl.termination: proxy`](/deploy/checklist#_3-say-where-tls-ends): the proxy and the server share this
+  machine, and the proxy forwards plain HTTP to it;
 - the reverse proxy of [Put a reverse proxy in front](/deploy/reverse_proxy/), on the same machine.
 
 ## 1. Create a directory and the secrets file
@@ -168,7 +170,7 @@ volumes:
 - **The port is published on the machine's loopback address only**, `127.0.0.1`, which closes the server to everything
   but the machine, as [Put a reverse proxy
   in front](/deploy/reverse_proxy/#_5-close-the-server-to-everything-but-the-proxy) asks. A proxy installed on the
-  machine reaches the server at `127.0.0.1:8080`.
+  machine reaches the server at `127.0.0.1:8080`, in plain HTTP.
 - **Two networks** keep the database apart from the proxy. `database` joins SympAuthy and PostgreSQL, and nothing
   else. `sympauthy-proxy`, which step 5 creates outside Compose, joins SympAuthy and a proxy running in a container:
   start the proxy's container on it, with `--network sympauthy-proxy`, or connect it once with
@@ -198,11 +200,12 @@ Once it has started, the log holds the line:
 INFO  c.s.ApplicationReadinessStatusPrinter - SympAuthy vX.Y.Z is ready and has found the following elements in its configuration:
 ```
 
-followed by the address of the admin console, and the line of the invitation that creates its first administrator,
-which [Sign in as the first administrator](/deploy/run/first_administrator) uses. A configuration error is listed in
-the banner instead, with the key it concerns.
+followed by the issuer, the line `- TLS ends at a proxy.`, the address of the admin console, and the line of the
+invitation that creates its first administrator, which [Sign in as the first
+administrator](/deploy/run/first_administrator) uses. A configuration error is listed in the banner instead, with the
+key it concerns.
 
-Then go through the [checks of the production checklist](/deploy/checklist#_9-check-the-deployment),
+Then go through the [checks of the production checklist](/deploy/checklist#_10-check-the-deployment),
 through your public URL:
 
 ```sh

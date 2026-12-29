@@ -48,7 +48,7 @@ The table below provides examples of commonly used keys:
 
 | Key                         | Type | Description                               | Required<br>Default |
 |-----------------------------|------|-------------------------------------------|---------------------|
-| ```micronaut.server.port``` | int  | TCP port the server will be listening to. | NO<br>```8080```    |
+| ```micronaut.server.port``` | int  | TCP port the server will be listening to. It answers one scheme there, whichever [`server.ssl.termination`](/reference/configuration/server#server-ssl) names: HTTPS under `server`, plain HTTP under `proxy` and `none`, never both. | NO<br>```8080```    |
 
 The full list is available in
 the [Micronaut documentation](https://docs.micronaut.io/latest/guide/configurationreference.html).
@@ -89,7 +89,7 @@ SympAuthy needs to know its own public URL so it can build correct redirect URIs
 
 | Key        | Type         | Description                                                           | Required<br>Default |
 |------------|--------------|-----------------------------------------------------------------------|---------------------|
-| ```root``` | absolute url | The url at which the end-user can access the root of the application. Must be `https` while a [receiver](/reference/configuration/receiver) declares the `shared-signals` callback, since every endpoint a [Shared Signals](/reference/security#shared-signals) transmitter publishes is reached over TLS. | **YES**             |
+| ```root``` | absolute url | The url at which the end-user can access the root of the application. Must be an `https` URL unless [`server.ssl.termination`](/reference/configuration/server#server-ssl) is `none`, whatever its host. Must be `https` even then while a [receiver](/reference/configuration/receiver) declares the `shared-signals` callback, since every endpoint a [Shared Signals](/reference/security#shared-signals) transmitter publishes is reached over TLS. | **YES**             |
 
 **Example**:
 
@@ -114,5 +114,6 @@ urls:
 - [Claim](/reference/configuration/claim) — Claim collection configuration.
 - [Scope](/reference/configuration/scope) — Scope configuration.
 - [CORS](/reference/configuration/cors) — Cross-origin request policy and configurable allowed headers.
+- [Server](/reference/configuration/server) — Where TLS ends, and the certificate the server answers HTTPS with.
 - [Security Context](/reference/configuration/security-context) — Which proxy the address, user agent and location of a request are read from.
 - [Advanced](/reference/configuration/advanced) — JWT, hashing, pagination bounds, and other advanced settings.

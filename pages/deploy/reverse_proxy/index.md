@@ -1,7 +1,7 @@
 # Put a reverse proxy in front
 
-The SympAuthy server answers plain HTTP. A reverse proxy in front of it holds the TLS certificate of your public URL,
-and forwards every request to the server. This guide says what your proxy must do, tells SympAuthy which proxy it is
+A reverse proxy in front of the SympAuthy server receives every request at your public URL, and forwards it to the
+server. This guide says what your proxy must do, where TLS ends between the two, tells SympAuthy which proxy it is
 behind, and checks the result through your public URL. Any reverse proxy works; the [Security
 Context](/reference/configuration/security-context#the-edges) page lists those SympAuthy knows, and what each one
 needs.
@@ -36,23 +36,45 @@ and each part of it lives under a path of its own:
 Forwarding the whole host keeps a path the server adds later working. A proxy forwarding only some paths breaks
 whatever it leaves out: without `/branding`, the sign-in pages and the console lose their logo and colours.
 
-## 2. Terminate TLS at the proxy
+## 2. Choose where TLS ends
 
-The proxy:
+The proxy listens on port `443`, and answers a request on port `80` with a redirect to the same URL over `https`. How
+it then reaches the server is where TLS ends, which you write in
+[`server.ssl.termination`](/reference/configuration/server#server-ssl):
 
-- listens on port `443` with your certificate, and answers a request on port `80` with a redirect to the same URL
-  over `https`;
-- forwards each request to the server over plain HTTP, on a hop nothing else can read or write;
-- writes the address it received the request from in the header SympAuthy reads for that proxy, which the [Security
-  Context](/reference/configuration/security-context#the-edges) page lists for each proxy step 4 can name.
+```yaml
+server:
+  ssl:
+    termination: proxy
+```
 
-**Everything a user proves crosses the hop from the proxy to the server in the clear.** Passwords, authorization codes
-and tokens travel it over plain HTTP, and the [OAuth security best current
-practice](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.13) requires that hop to be protected against
-eavesdropping, injection and replay. Leave it as it is only where nothing but the proxy and the server can reach it:
-the same machine, or a private network nothing else joins. On a network other machines or workloads share, such as a
-cluster where every workload reaches every other by default, encrypt the hop, with a tunnel between the proxy and the
-server or a service mesh that refuses plain HTTP to the server.
+**`proxy`: TLS ends at the proxy**, which holds the certificate of your public URL and forwards each request to the
+server over plain HTTP, the only scheme the server then answers. Everything a user proves crosses that hop in the
+clear: passwords, authorization codes and tokens. The [OAuth security best current
+practice](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.13) requires the hop to be protected against
+eavesdropping, injection and replay, so write `proxy` only where nothing but the proxy and the server can reach it: the
+same machine, or a private network nothing else joins, as [Deploy with Docker
+Compose](/deploy/platforms/docker_compose) does.
+
+**`server`: TLS ends at the server**, which answers HTTPS itself, from a certificate of its own that [Serve HTTPS from
+SympAuthy](/deploy/tls/) sets up. Write it wherever other machines or workloads share the network between the proxy
+and the server, such as a cluster where every workload reaches every other by default. The proxy reaches the server in
+one of two ways:
+
+- **It re-encrypts**: it ends the user's TLS with the certificate of your public URL, and opens a TLS connection of its
+  own to the server, checking the server's certificate against the authority that issued it and the name it was issued
+  for. It sets the address header of step 4 as under `proxy`.
+- **It passes TLS through**: it forwards the connection untouched, and the server's certificate is the one the browser
+  checks, so it is issued for your public URL. The proxy cannot read the request, so it sets no header: step 4 then
+  names no proxy, and the server records the proxy's address for every user, unless an edge further out, such as a
+  CDN, ends TLS and sets a header of its own.
+
+`none`, the third value, is for a server nobody reaches over TLS, such as the one [Run SympAuthy
+locally](/getting-started/run_locally) starts: under `proxy` and `server`, the server refuses an `http` public URL.
+
+Unless it passes TLS through, the proxy writes the address it received each request from in the header SympAuthy reads
+for that proxy, which the [Security Context](/reference/configuration/security-context#the-edges) page lists for each
+proxy step 4 can name.
 
 **The server builds every URL it hands out from its configuration, never from the request.** It reads no
 `X-Forwarded-Proto` nor `X-Forwarded-Host`: the public URL of the next step is all it needs to know about your proxy's
@@ -69,7 +91,8 @@ auth:
 ```
 
 [`urls.root`](/reference/configuration/#urls) and [`auth.issuer`](/reference/configuration/authorization#auth) are
-your public URL, as the browser and your applications reach it through the proxy.
+your public URL, as the browser and your applications reach it through the proxy. Both are `https`: under `proxy`
+and `server`, the server refuses an `http` one, and reports itself unready.
 
 ## 4. Tell SympAuthy which proxy it is behind
 
@@ -86,6 +109,9 @@ advanced:
 [`advanced.security-context.ip`](/reference/configuration/advanced#advanced-security-context-ip) takes the proxy's
 name; the [Security Context](/reference/configuration/security-context#the-edges) page lists the names it accepts, the
 header each one is read from, and what each proxy must do to set it.
+
+A proxy passing TLS through, as step 2 describes, reads no request and sets no header: name it, and the server reads a
+header the caller wrote. Leave `provider` out, or name the edge further out that ends TLS before it.
 
 ## 5. Close the server to everything but the proxy
 

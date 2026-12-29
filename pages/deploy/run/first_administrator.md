@@ -11,7 +11,7 @@ You need:
 - SympAuthy running at its public URL, with [`urls.root`](/reference/configuration/#urls) set to it: the invitation
   is a link built from it;
 - a way for a person to sign up, such as a password with their email address, which [the production
-  checklist](/deploy/checklist#_4-give-your-users-a-way-to-sign-in) has you choose;
+  checklist](/deploy/checklist#_5-give-your-users-a-way-to-sign-in) has you choose;
 - access to the server's log.
 
 ## 1. Turn on the admin environment

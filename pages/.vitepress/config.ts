@@ -137,6 +137,13 @@ export default defineConfig({
           ]
         },
         {
+          text: 'TLS at the server',
+          items: [
+            { text: 'Serve HTTPS', link: '/deploy/tls/' },
+            { text: 'cert-manager', link: '/deploy/tls/cert_manager' },
+          ]
+        },
+        {
           text: 'Deploy',
           items: [
             { text: 'Docker Compose', link: '/deploy/platforms/docker_compose' },
@@ -236,6 +243,7 @@ export default defineConfig({
                 { text: 'Claim', link: '/reference/configuration/claim' },
                 { text: 'Scope', link: '/reference/configuration/scope' },
                 { text: 'CORS', link: '/reference/configuration/cors' },
+                { text: 'Server', link: '/reference/configuration/server' },
                 { text: 'Security Context', link: '/reference/configuration/security-context' },
                 { text: 'Advanced', link: '/reference/configuration/advanced' },
               ]

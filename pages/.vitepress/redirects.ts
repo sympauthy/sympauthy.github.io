@@ -119,7 +119,7 @@ export const anchorRedirects: Record<string, Record<string, string>> = {
     '_2-open-the-port': '/deploy/components#_1-the-server',
     '_3-pass-the-configuration': '/deploy/components#_1-the-server',
     '_4-keep-the-database-not-the-container': '/deploy/components#_1-the-server',
-    '_5-check-that-it-started': '/deploy/checklist#_9-check-the-deployment',
+    '_5-check-that-it-started': '/deploy/checklist#_10-check-the-deployment',
   },
   '/deploy/install/docker_compose': {
     '_1-create-a-directory-and-the-database-password':

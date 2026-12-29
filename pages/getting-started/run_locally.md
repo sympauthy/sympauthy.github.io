@@ -133,6 +133,7 @@ docker run -ti --rm -p 8080:8080 \
   '-auth.by-password.enabled=true' \
   '-auth.identifier-claims=email' \
   '-claims.email.enabled=true' \
+  '-server.ssl.termination=none' \
   '-urls.root=http://localhost:8080'
 ```
 
@@ -142,6 +143,7 @@ configured:
 ```
 XX:XX:XX.XXX [main] INFO  c.s.ApplicationReadinessStatusPrinter - SympAuthy vX.Y.Z is ready and has found the following elements in its configuration:
 XX:XX:XX.XXX [main] INFO  c.s.ApplicationReadinessStatusPrinter - - Issuer: http://localhost:8080
+XX:XX:XX.XXX [main] INFO  c.s.ApplicationReadinessStatusPrinter - - TLS ends nowhere.
 XX:XX:XX.XXX [main] INFO  c.s.ApplicationReadinessStatusPrinter - - Authentication by password: enabled.
 XX:XX:XX.XXX [main] INFO  c.s.ApplicationReadinessStatusPrinter - - Authentication by provider: disabled.
 XX:XX:XX.XXX [main] INFO  c.s.ApplicationReadinessStatusPrinter - - MFA disabled.
@@ -187,6 +189,9 @@ the [database configuration](/reference/configuration/database).
   [auth.identifier-claims](/reference/configuration/authorization#auth) for details.
 - ```claims.email.enabled```: Enable the ```email``` claim, allowing end-users to provide an email address during
   sign-up. See [claims](/reference/configuration/claim) for details.
+- ```server.ssl.termination```: Where TLS ends. ```none``` says nobody reaches this server over TLS, which lets the
+  issuer and ```urls.root``` be ```http://localhost:8080```; a production deployment writes where its TLS ends instead,
+  and an ```https``` public URL. See [server.ssl](/reference/configuration/server#server-ssl) for details.
 - ```urls.root```: An URL that end-users and clients are able to use to reach the SympAuthy server. This URL will be
   used as base when redirecting the end-user to an authentication flow.
 

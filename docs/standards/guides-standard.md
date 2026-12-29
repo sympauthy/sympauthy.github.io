@@ -8,6 +8,7 @@ paths:
   - "pages/deploy/database/*.md"
   - "pages/deploy/reverse_proxy/*.md"
   - "pages/deploy/platforms/*.md"
+  - "pages/deploy/tls/*.md"
   - "pages/deploy/run/*.md"
   - "pages/integrate/*.md"
   - "pages/integrate/applications/*.md"
