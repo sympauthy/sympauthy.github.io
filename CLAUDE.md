@@ -86,6 +86,13 @@ states is not repeated here.
 
 Verify the build succeeds (`npm run docs:build`) after making changes.
 
+## Checking an External Link
+
+**An external link keeps its anchor.** On a long page the anchor is what takes the reader to the part of the
+documentation that answers them, so an anchor that cannot be confirmed from the terminal is not dropped as if it did
+not exist. Open the page in a browser and read the `id` of its headings; drop or change the anchor only when the
+page has no such section.
+
 ## Reviewing the Documentation
 
 What a documentation review, such as `sdlc:review-docs`, needs to know about this project is in
