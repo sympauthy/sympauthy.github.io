@@ -5,7 +5,8 @@ real SympAuthy server inside a Docker container so it can be driven from JVM uni
 tests. Instead of mocking an OAuth 2.1 / OpenID Connect provider, your tests point at a genuine
 SympAuthy instance — issuer, discovery document, token endpoint and all — started fresh per test.
 
-It also ships a **browser-free driver for SympAuthy's interactive login flow**: sign-up, sign-in,
+It also ships a **browser-free driver for SympAuthy's
+[interactive flow](/concepts/authentication/interactive_flow#what-is-an-interactive-flow)**: sign-up, sign-in,
 claim collection, confirmation and TOTP multi-factor steps can be scripted from test code to obtain
 real authorization codes and tokens end-to-end, without a headless browser.
 
@@ -14,17 +15,21 @@ It is a test-only dependency published to GitHub Packages — see
 
 ## Minimal by default
 
-Out of the box the container is **minimal**: it runs SympAuthy's `default` Micronaut environment
-against an in-memory H2 database and pins the issuer to a host-reachable `http://localhost:<port>`.
-Password authentication, claims, the `admin` environment, mail, clients, providers and MFA are all
-**opt-in** — you enable exactly what a test needs. The `auth.issuer` and `urls.root` settings are
-always managed by the container so the issuer stays reachable from host-side test code.
+Out of the box the container is **minimal**: it runs SympAuthy's `default`
+[Micronaut environment](/reference/configuration/environments) against an in-memory H2 database and
+pins the issuer to a host-reachable `http://localhost:<port>`. Password authentication, claims, the
+`admin` environment, mail, clients, providers and MFA are all **opt-in** — you enable exactly what a
+test needs. The [`auth.issuer`](/reference/configuration/authorization#auth) and
+[`urls.root`](/reference/configuration/#urls) settings are always pinned by the container, whatever
+a test sets, so the issuer stays reachable from test code running outside the container.
 
 The container also writes [`server.ssl.termination`](/reference/configuration/server#server-ssl)
 `none` in a config file of its own: TLS ends nowhere, so the server answers plain HTTP and accepts
-the `http` issuer. It is a default rather than a pin — a test's own config file or property override
-can name another value, but a profile cannot, as
-[Precedence](/integrate/test/testcontainers/configuration#precedence) explains.
+the `http` issuer and root URL the container pins. Without a value, the server would answer as
+though it served HTTPS itself. Unlike the issuer and root URL, `none` is a default: a test's own
+config file or property override can name another value, though an environment cannot, as
+[Precedence](/integrate/test/testcontainers/configuration#precedence) explains. The container starts
+only with `none`, however: under any other value the server refuses its `http` issuer and root URL.
 
 ## Requirements
 
