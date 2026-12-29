@@ -13,7 +13,8 @@ writing it, and write a new decision here before, or alongside, the change that 
 
 **How it works**, in [`design/`](design/index.md). A design document says how a set of pages is
 organized and why — which pages it holds, what each carries and in which order — and is read
-before writing one of those pages.
+before writing one of those pages. How the site is published — which branch documents which
+version, and which branch a change targets — is there too, in [Publishing](design/publishing.md).
 
 **How the code is written**, in [`standards/`](standards/index.md). A standard holds the rules a
 change is held to, one subject each: how a page of the site is written, and how a document of

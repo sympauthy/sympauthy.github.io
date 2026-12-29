@@ -100,9 +100,19 @@ What a documentation review, such as `sdlc:review-docs`, needs to know about thi
 documentation as — a SympAuthy developer, two operators and an integrator, each with the section they read first —
 and the findings it drops.
 
+## Which Branch a Change Targets
+
+**`main` documents the latest released version of each project, and is deployed on every push.** A
+change documenting a version not yet released targets that version's branch, `<project>/X.Y.Z` —
+`sympauthy/0.6.0`, `testcontainers/0.11.0` — named like its issue's milestone; start the working
+branch from it, and create it from `main` if it does not exist yet. Every other change targets `main`:
+a correction to what is released, the site itself, `docs/`. After a merge into `main`, merge `main`
+into each open version branch. How each step is done, and how a version's branch reaches `main` at its
+release, is `docs/design/publishing.md`.
+
 ## Merging a Pull Request
 
-Merge with **squash**, and clean up afterwards:
+Merge a pull request into `main` or into a version branch with **squash**, and clean up afterwards:
 
 ```sh
 gh pr merge <number> --squash --delete-branch   # deletes the remote and local branch
@@ -112,3 +122,6 @@ git pull
 
 `--delete-branch` removes the local branch too, so the only step left is returning to `main` and
 pulling the squashed commit. Do not leave the merged branch behind on the remote.
+
+A version branch merged into `main` at its release is the exception: it is merged with `--merge`, not
+squashed, as `docs/design/publishing.md` says.

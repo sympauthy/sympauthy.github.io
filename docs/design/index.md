@@ -14,6 +14,11 @@ code is written](../standards/index.md).
 - **[The browser integration guides](browser-integration-guides.md)** — what the oidc-client-ts
   page carries for an application whose code runs in the browser, and the client it configures.
 
+The site as a whole has one document of its own, which describes no set of pages:
+
+- **[Publishing](publishing.md)** — which branch documents which version of the server and of the
+  Testcontainers module, the branch a pull request targets, and when the site is deployed.
+
 ---
 
 ← [Documentation](../index.md)

@@ -86,9 +86,10 @@ This documentation site is built with:
 
 When contributing to the documentation:
 
-1. Make sure all internal links use the correct format: `/reference/configuration`
-2. Test your changes locally before submitting
-3. Ensure the build completes successfully with `npm run docs:build`
+1. Target the right branch: `main` for what released versions do, `<project>/X.Y.Z` for a version not yet released (see [Publishing](docs/design/publishing.md))
+2. Make sure all internal links use the correct format: `/reference/configuration`
+3. Test your changes locally before submitting
+4. Ensure the build completes successfully with `npm run docs:build`
 
 ## License
 
