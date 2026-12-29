@@ -137,7 +137,7 @@ the readings that move are queue lengths and wait times, not the thread count. T
 | the pool a request resumes on once a call it waited on has answered | `executor.active` | how many of its threads are busy. The pool has as many threads as the instance has processors (`jvm.cpu.count`), so a value that stays at that count means requests wait for a thread |
 | a person's account | `sympauthy.lock.wait.duration` | several changes waiting on one account |
 | password hashing | `sympauthy.password.hash.active` | the CPU that sign-ins cost right now. A sudden rise is often password guessing |
-| a [provider](/reference/configuration/provider), a [receiver](/concepts/clients/client#receivers), the mail server, the database, the collector | `sympauthy.condition.degraded` | a dependency that is failing: `1` exactly while its [condition](/deploy/run/monitoring/conditions) is degraded |
+| a [provider](/reference/configuration/provider), a [receiver](/concepts/clients/client#receivers), the mail server, the database, the collector, the console, the certificate | `sympauthy.condition.degraded` | a dependency that is failing: `1` exactly while its [condition](/deploy/run/monitoring/conditions) is degraded |
 | a provider, a receiver, the mail server | `sympauthy.remote_call.duration` | a call outside the process that is slow, or failing. The database and the collector are not timed here: once traces are on, a query's [span](/deploy/run/monitoring/traces#what-a-query-span-carries) says how long it took |
 | scheduled jobs | `sympauthy.job.run.duration` | not a rise, but its `outcome`: `error` is a job that fails, and `skipped` on every instance with `success` on none is a job no instance gets to run |
 

@@ -11,7 +11,7 @@ You need:
 
 - a Kubernetes cluster with cert-manager installed, and an
   [`Issuer`](https://cert-manager.io/docs/configuration/) whose certificates your proxy trusts, such as a [CA
-  issuer](https://cert-manager.io/docs/configuration/ca/) whose authority you give the proxy;
+  issuer](https://cert-manager.io/docs/configuration/ca/) whose root certificate you give the proxy;
 - the namespace SympAuthy runs in, here `auth`, and the Service the proxy reaches it through, here `sympauthy`;
 - a proxy that re-encrypts to the server and checks its certificate, as [Put a reverse proxy in
   front](/deploy/reverse_proxy/#_2-choose-where-tls-ends) describes, such as a Gateway with a
@@ -40,9 +40,9 @@ spec:
 
 - **`dnsNames`** are the names of the Service the proxy reaches the server through, which the proxy checks the
   certificate against.
-- **`privateKey`** asks for an ECDSA key on P-256. RSA of 2048 bits or more, or ECDSA of `size` 384 or 521, is served
-  too; `Ed25519` is not. The key's `encoding`, PKCS#1 unless you change it, and its `rotationPolicy`, a new key on
-  every renewal unless you change it, both suit the server.
+- **`privateKey`** asks for an ECDSA key on P-256, one of the keys
+  [`key-path`](/reference/configuration/server#server-ssl) accepts; cert-manager's `Ed25519` is not among them. Its
+  `encoding` and `rotationPolicy`, left as cert-manager sets them, both suit the server.
 - **The lifetime and the renewal are left to cert-manager**, which renews a certificate two thirds of the way through
   its life, leaving the last third for the server to pick the renewal up. A `renewBefore` you write sets that margin
   instead: keep it well above [`server.ssl.refresh-interval`](/reference/configuration/server#server-ssl), one hour
@@ -111,10 +111,15 @@ The certificate is issued once cert-manager reports it ready:
 kubectl -n auth get certificate sympauthy-tls
 ```
 
-`READY` is `True`. Read the serial number the server answers with, through a port forwarded to it:
+`READY` is `True`. In a second terminal, forward a port to the server, and leave it running:
 
 ```sh
-kubectl -n auth port-forward deploy/sympauthy 8080:8080 &
+kubectl -n auth port-forward deploy/sympauthy 8080:8080
+```
+
+Once it prints `Forwarding from 127.0.0.1:8080`, read the serial number the server answers with:
+
+```sh
 echo | openssl s_client -connect localhost:8080 2>/dev/null | openssl x509 -noout -serial
 ```
 
@@ -125,4 +130,4 @@ cmctl renew -n auth sympauthy-tls
 ```
 
 Within `refresh-interval` and the minute or two the kubelet takes, the same `openssl` command prints another serial
-number, and `/health` still lists `"certificate"` as `UP`.
+number, and `/health` still lists `"certificate"` as `UP`. Stop the port forward with Ctrl-C.

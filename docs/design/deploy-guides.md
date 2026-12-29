@@ -12,8 +12,8 @@ standard](../standards/reference-standard.md), and this document does not shape 
 **The guides follow a deployment's own order: what it is made of, what production asks of it,
 deploying it on a platform, running it.** What production asks is the production checklist, the
 secrets guide, and the database, reverse proxy and TLS at the server groups. Each sidebar group is a
-folder — `database/`, `reverse_proxy/`, `tls/`, `platforms/`, `run/` — and the section starts and ends in
-production: running SympAuthy to try it is [Get
+folder — `database/`, `reverse_proxy/`, `tls/`, `platforms/`, `run/` — and the section starts and
+ends in production: running SympAuthy to try it is [Get
 started](../../pages/getting-started/run_locally.md)'s, as [the guides
 standard](../standards/guides-standard.md#what-a-sections-guides-cover) holds.
 
@@ -83,8 +83,10 @@ so the guide is where `proxy` and `server` are set against each other: at the pr
 user proves crosses the hop to the server in the clear, and [RFC 9700
 §4.13](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.13) accepts that only while the hop is
 protected against eavesdropping, injection and replay. So the guide keeps `proxy` to the same
-machine or a private network nothing else joins, and sends every other deployment to TLS at the
-server, re-encrypted or passed through, rather than assuming a network only the two of them share.
+machine, a private network nothing else joins, or a hop a tunnel or a service mesh encrypts, and
+sends every other deployment to TLS at the server, re-encrypted or passed through, rather than
+assuming a network only the two of them share. A tunnel or a mesh is the operator's to run, so the
+guide names it and leaves its setup to the tool's own documentation.
 A Kubernetes cluster is where that assumption fails: every pod reaches every other by default, and
 a NetworkPolicy does nothing without a network plugin enforcing it. The value each guide writes is
 shown where it writes it, and the [production checklist](../../pages/deploy/checklist.md) names

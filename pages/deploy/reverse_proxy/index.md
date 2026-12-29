@@ -16,7 +16,8 @@ You need:
 
 - the address the proxy will reach SympAuthy at once it is deployed, which the [deploy
   guide](/deploy/platforms/docker_compose#_4-write-the-compose-file) of your platform gives;
-- a host name for SympAuthy, such as `auth.example.com`, pointing to the proxy, and a TLS certificate for it.
+- a host name for SympAuthy, such as `auth.example.com`, pointing to the proxy, and a TLS certificate for it, which
+  the proxy holds unless it passes TLS through to the server, as step 2 describes.
 
 ## 1. Forward every path of a host of its own
 
@@ -52,18 +53,19 @@ server:
 server over plain HTTP, the only scheme the server then answers. Everything a user proves crosses that hop in the
 clear: passwords, authorization codes and tokens. The [OAuth security best current
 practice](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.13) requires the hop to be protected against
-eavesdropping, injection and replay, so write `proxy` only where nothing but the proxy and the server can reach it: the
-same machine, or a private network nothing else joins, as [Deploy with Docker
-Compose](/deploy/platforms/docker_compose) does.
+eavesdropping, injection and replay, so write `proxy` only where nothing but the proxy and the server can reach it, the
+same machine or a private network nothing else joins, as [Deploy with Docker Compose](/deploy/platforms/docker_compose)
+does, or where something else encrypts the hop: a tunnel between the proxy and the server, or a service mesh that
+refuses plain HTTP to the server.
 
 **`server`: TLS ends at the server**, which answers HTTPS itself, from a certificate of its own that [Serve HTTPS from
 SympAuthy](/deploy/tls/) sets up. Write it wherever other machines or workloads share the network between the proxy
-and the server, such as a cluster where every workload reaches every other by default. The proxy reaches the server in
-one of two ways:
+and the server, such as a cluster where every workload reaches every other by default, and nothing else encrypts the
+hop. The proxy reaches the server in one of two ways:
 
 - **It re-encrypts**: it ends the user's TLS with the certificate of your public URL, and opens a TLS connection of its
-  own to the server, checking the server's certificate against the authority that issued it and the name it was issued
-  for. It sets the address header of step 4 as under `proxy`.
+  own to the server, checking the server's certificate against the root certificate of its chain and the name it was
+  issued for. It sets the address header of step 4 as under `proxy`.
 - **It passes TLS through**: it forwards the connection untouched, and the server's certificate is the one the browser
   checks, so it is issued for your public URL. The proxy cannot read the request, so it sets no header: step 4 then
   names no proxy, and the server records the proxy's address for every user, unless an edge further out, such as a

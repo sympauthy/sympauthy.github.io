@@ -11,7 +11,9 @@ You need:
 
 - nginx, and the address it will reach SympAuthy at once it is deployed, which the [deploy
   guide](/deploy/platforms/docker_compose#_4-write-the-compose-file) of your platform gives;
-- a host name for SympAuthy, such as `auth.example.com`, pointing to nginx, and a TLS certificate for it.
+- a host name for SympAuthy, such as `auth.example.com`, pointing to nginx, and a TLS certificate for it;
+- when TLS ends at SympAuthy, the root certificate of the authority that issued SympAuthy's, in PEM, and the name it
+  is issued for, as [Serve HTTPS from SympAuthy](/deploy/tls/#before-you-start) gets them.
 
 ## 1. Write the server block
 
@@ -43,8 +45,9 @@ server {
 - **`proxy_pass http://`** forwards over plain HTTP, which the server answers when
   [`server.ssl.termination`](/reference/configuration/server#server-ssl) is `proxy`. Passwords, codes and tokens
   cross that hop in the clear, so nginx reaches SympAuthy this way only over a hop [step
-  2](/deploy/reverse_proxy/#_2-choose-where-tls-ends) of the guide says plain HTTP is enough for: the same machine, or
-  a private network nothing else joins. Elsewhere, re-encrypt, as step 2 below does.
+  2](/deploy/reverse_proxy/#_2-choose-where-tls-ends) of the guide says plain HTTP is enough for: the same machine, a
+  private network nothing else joins, or a hop a tunnel or a service mesh encrypts. Elsewhere, re-encrypt, as step 2
+  below does.
 - **`proxy_set_header X-Real-IP $remote_addr;`** writes the address nginx received the request from in the header
   SympAuthy reads it from. nginx does not set it by itself: without this line, no user's address is recorded.
 - **The second `server`** redirects every request on port `80` to `https`.
@@ -59,6 +62,7 @@ When TLS ends at the server, as [Serve HTTPS from SympAuthy](/deploy/tls/) sets 
         proxy_pass https://<the address of SympAuthy>;
         proxy_ssl_verify on;
         proxy_ssl_trusted_certificate /etc/nginx/certs/sympauthy-ca.crt;
+        proxy_ssl_verify_depth 2;
         proxy_ssl_name <the name SympAuthy's certificate is issued for>;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -69,7 +73,10 @@ When TLS ends at the server, as [Serve HTTPS from SympAuthy](/deploy/tls/) sets 
 - **`proxy_ssl_verify on`** checks the server's certificate. nginx checks none unless told to, and would then send
   every request to whatever answers at that address, the certificate the server signs itself while it is unready
   included.
-- **`proxy_ssl_trusted_certificate`** is the authority that issued the server's certificate, in PEM.
+- **`proxy_ssl_trusted_certificate`** is the root certificate of the server's chain, in PEM. An intermediate
+  certificate is not enough: nginx checks the chain up to its root.
+- **`proxy_ssl_verify_depth`** is the most intermediate certificates nginx follows up the chain, one unless you write
+  it: `2` covers a chain with one or two, and a longer chain needs its count.
 - **`proxy_ssl_name`** is the name the certificate is checked against, such as `sympauthy.internal`. Without it,
   nginx checks the host of `proxy_pass`.
 

@@ -84,7 +84,9 @@ A client's users sign in through the pages the server serves under `/flow`, unle
 
 [`advanced.security-context.ip`](/reference/configuration/advanced#advanced-security-context-ip), so the server reads
 each user's address from your proxy rather than seeing the proxy's own.
-[Put a reverse proxy in front](/deploy/reverse_proxy/) sets it with the proxy.
+[Put a reverse proxy in front](/deploy/reverse_proxy/) sets it with the proxy. A proxy that passes TLS through to the
+server reads no request and sets no header, so is not named: leave the key out, or name an edge further out that ends
+TLS before it, as [step 4](/deploy/reverse_proxy/#_4-tell-sympauthy-which-proxy-it-is-behind) of that guide says.
 
 ## 8. Connect a mail server, if SympAuthy sends mail
 

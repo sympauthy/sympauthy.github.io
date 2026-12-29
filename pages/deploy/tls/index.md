@@ -17,17 +17,16 @@ You need:
 - the name the proxy reaches the server at, which the certificate is issued for: a name of your private network when
   the proxy re-encrypts, such as `sympauthy.internal`, or your public host, such as `auth.example.com`, when it passes
   TLS through;
-- a certificate for that name, from an authority the proxy trusts, and its private key;
+- a certificate for that name, and its private key, from an authority whoever checks the certificate trusts: the
+  proxy when it re-encrypts, so an authority of your own will do; your users' browsers and applications when it passes
+  TLS through, so a public authority they already trust;
 - a way to replace both files when the certificate is renewed, such as a tool that renews it.
 
 ## 1. Write the certificate and its key as PEM files
 
-**The certificate file holds the certificate, followed by the intermediate certificates of its chain**, each followed
-by the one that issued it, and none of them twice. The root the proxy trusts may be left out.
-
-**The key file holds the certificate's private key, unencrypted**: RSA of 2048 bits or more, or ECDSA on P-256, P-384
-or P-521, in PKCS#1, SEC 1 or PKCS#8. Another algorithm, Ed25519
-included, a smaller RSA key and an encrypted key are refused.
+One file holds the certificate, followed by the intermediate certificates of its chain, and the other its private key,
+unencrypted. [`certificate-path`](/reference/configuration/server#server-ssl) says the order the chain is written in,
+and [`key-path`](/reference/configuration/server#server-ssl) the keys the server serves.
 
 Check that the key is the certificate's: both commands print the same line.
 
@@ -105,10 +104,14 @@ signed itself, `CN=SympAuthy self-signed`, so a probe that does not check the ce
 failing to connect, and a proxy that checks it sends it no traffic. `certificate` is not among the entries of `/health`
 while it does. **The files are not read again while the server is unready**: correct them, and restart it.
 
-| The banner says, for                     | What to fix                                                                     |
-|------------------------------------------|---------------------------------------------------------------------------------|
-| `server.ssl.termination`: must be present | the key is not written: write `server`, `proxy` or `none`                       |
-| `certificate-path` or `key-path`: no file exists | the path, or the directory mounted, is not the one the files are at       |
-| `key-path`: is not the key of the certificate | the two files are of different pairs, as step 1's check shows              |
-| `certificate-path`: must hold the certificate in PEM | the chain is out of order, repeats a certificate, or is not PEM       |
-| `key-path`: must hold one unencrypted private key | the key is encrypted, of another algorithm, or smaller than 2048 bits    |
+| The banner says, for                                    | What to fix                                                                  |
+|---------------------------------------------------------|------------------------------------------------------------------------------|
+| `termination`: must be present                          | the key is not written: write `server`, `proxy` or `none`                    |
+| `termination`: is not supported                         | the value is misspelt: write `server`, `proxy` or `none`                     |
+| `certificate-path`, `key-path` or `refresh-interval`: cannot apply unless `server.ssl.termination` is `server` | the key is written under `proxy` or `none`: remove it, or write `server` |
+| `certificate-path` or `key-path`: must be present       | the path is not written                                                      |
+| `certificate-path` or `key-path`: no file exists        | the path, or the directory mounted, is not the one the files are at          |
+| `certificate-path` or `key-path`: is not a file that can be read | the file is not readable by user `65532`                                     |
+| `key-path`: is not the key of the certificate           | the two files are of different pairs, as step 1's check shows                |
+| `certificate-path`: must hold the certificate in PEM    | the chain is out of order, repeats a certificate, or is not PEM              |
+| `key-path`: must hold one unencrypted private key       | the key is encrypted, of another algorithm, or smaller than 2048 bits        |

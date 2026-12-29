@@ -101,6 +101,11 @@ fifths full, a WARN once it is full. The cause is on the reading side: whatever 
 as a log driver or agent, is not keeping up. An ERROR line never goes through the queue, so the line saying the console
 is dropping lines always reaches it.
 
+**The certificate degrades when the files it is read again from fail the checks of the startup**, such as a key that is
+not the certificate's or a file the server cannot read. They are read only every
+[`server.ssl.refresh-interval`](/reference/configuration/server#server-ssl), so it recovers 30 seconds after the next
+read that passes: up to `refresh-interval` and 30 seconds after the files are put right.
+
 ## On `/health`
 
 **`/health` is the endpoint at the root of the server, on the same port as every other request**

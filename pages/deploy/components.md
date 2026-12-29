@@ -56,10 +56,11 @@ sends a browser to, so you set it in its configuration, and every application yo
 **Choose it before your first application connects.** Changing it later means reconfiguring every application, and
 the tokens already issued name the old one.
 
-A reverse proxy in front of the server holds the certificate of the public URL and forwards each request to it, as
+A reverse proxy in front of the server receives each request at the public URL and forwards it to the server, as
 [Put a reverse proxy in front](/deploy/reverse_proxy/) shows. **Where TLS ends is yours to choose and to write down**:
-at the proxy, which then forwards plain HTTP over a hop nothing else can reach, or at the server, which answers HTTPS
-from a certificate of its own, as [Serve HTTPS from SympAuthy](/deploy/tls/) sets up.
+at the proxy, which holds the certificate of the public URL and forwards plain HTTP over a hop nothing else can reach
+or read, or at the server, which answers HTTPS from a certificate of its own, as [Serve HTTPS from
+SympAuthy](/deploy/tls/) sets up. A proxy passing TLS through leaves the certificate of the public URL to the server.
 
 ## 4. A mail server, if SympAuthy sends mail
 
