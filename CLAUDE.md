@@ -48,10 +48,10 @@ This is a pure documentation site — no application code, no tests. All content
     - `reverse_proxy/` — Reverse proxy: `index.md`, what any proxy must do; `nginx.md`, its configuration for nginx.
       Another proxy, such as Traefik, gets a page beside it
     - `tls/` — TLS at the server: `index.md`, serving HTTPS from the server's own certificate and picking up its
-      renewals; `cert_manager.md`, the Kubernetes configuration for a certificate cert-manager issues. Another tool
+      renewals; `cert_manager.md`, the certificate the Helm chart has cert-manager issue on Kubernetes. Another tool
       that issues and renews a certificate gets a page beside it
-    - `platforms/` — Deploy: `docker_compose.md`, and `kubernetes.md` *(planned)* once the Kubernetes deployment
-      pattern is settled and the Helm chart updated to it
+    - `platforms/` — Deploy: `docker_compose.md`; `kubernetes.md`, installing the Helm chart behind a Gateway API
+      implementation that re-encrypts to the server
     - `run/` — Run
       - `first_administrator.md` — Sign in as the first administrator
       - `monitoring/` — Health, telemetry, logs, metrics and traces

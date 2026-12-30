@@ -116,4 +116,5 @@ dig +short auth.example.com
 
 It answers with the address of the machine your reverse proxy will run on. Every other row of the table holds a value,
 or is a mail server you do not need: you have what the next guides ask for. Go through the [production
-checklist](/deploy/checklist), then deploy [with Docker Compose](/deploy/platforms/docker_compose).
+checklist](/deploy/checklist), then deploy [with Docker Compose](/deploy/platforms/docker_compose) or [on
+Kubernetes](/deploy/platforms/kubernetes).

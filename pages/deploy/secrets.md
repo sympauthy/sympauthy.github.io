@@ -56,7 +56,8 @@ The key stays written in the file, where it is reviewed with the rest of the con
 Set each variable of step 2 in the container's environment, from your platform's secret store, under the name its
 placeholder gives: `DATABASE_PASSWORD`, `BILLING_CLIENT_SECRET`. [Deploy with Docker
 Compose](/deploy/platforms/docker_compose#_1-create-a-directory-and-the-secrets-file) says how a Compose deployment
-passes them.
+passes them, and [Deploy on Kubernetes](/deploy/platforms/kubernetes#_3-put-the-secrets-in-a-secret) how a Kubernetes
+deployment passes them as the second file below.
 
 **A platform that hands secrets over as files can hand a configuration file instead.** Write the secret keys in a
 second YAML file, kept in your secret store, mount it, and list it after the first in `MICRONAUT_CONFIG_FILES`,
@@ -85,8 +86,8 @@ or `otel` belongs to the framework and is not checked either way, so spell those
 ## 4. Check that the file holds no secret
 
 Search the file for every secret you passed, and find none: each key of step 1 holds a `${…}` placeholder, or is in
-the second file. Then, once the server is [deployed](/deploy/platforms/docker_compose) with them, check that it
-started:
+the second file. Then, once the server is deployed with them, [with Docker Compose](/deploy/platforms/docker_compose)
+or [on Kubernetes](/deploy/platforms/kubernetes), check that it started:
 
 - **The log's banner says the server is ready.** A variable that is not set stops the server before it, with
   `Could not resolve placeholder` and the variable's name. A wrong database password stops it too, at the start,
@@ -96,6 +97,8 @@ started:
   ```sh
   curl https://auth.example.com/health
   ```
+
+  On Kubernetes, read `/health` as [Deploy on Kubernetes](/deploy/platforms/kubernetes#reading-health) says.
 
 - **A client authenticates with its secret**, the first time its application asks for a token, and a mail arrives
   the first time the server sends one: neither secret is tried before it is used.

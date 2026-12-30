@@ -37,12 +37,14 @@ checklist's checks, then sends the reader to the check of each other production 
 
 **Deploy holds one guide per platform SympAuthy runs on in production.** [Deploy with Docker
 Compose](../../pages/deploy/platforms/docker_compose.md) runs it with PostgreSQL on one machine,
-behind the proxy; a platform of its own, such as Kubernetes, gets a guide of its own beside it,
-never a variant inside one.
+behind the proxy, and [Deploy on Kubernetes](../../pages/deploy/platforms/kubernetes.md) installs it
+with its Helm chart; another platform gets a guide of its own beside them, never a variant inside
+one.
 
 **Every guide deploys the latest release from `ghcr.io/sympauthy/sympauthy`, pinned to its
 version.** A release's version tags stay where it published them, while `latest` moves to each new
-release, so a deployment pinned to the version runs what its operator chose until they upgrade. The
+release, so a deployment pinned to the version runs what its operator chose until they upgrade.
+The Kubernetes guide pins the chart's version, which names the server release it installs. The
 nightly build is for trying what is not released yet: its builds are deleted and its migrations
 edited in place, so [What a deployment is made of](../../pages/deploy/components.md) names it in one
 paragraph, with the copy into a registry of the operator's that running it takes, and no guide
@@ -106,9 +108,41 @@ says what any deployment ending TLS at the server writes, mounts and checks, and
 does with a renewal it cannot serve. The tool that issues and renews the certificate is a
 technology, so its configuration is a page beside the guide, as [Serve a cert-manager
 certificate](../../pages/deploy/tls/cert_manager.md) is for cert-manager on Kubernetes: it shows the
-`Certificate`, the Secret mounted as a directory and the probes, which hold the values a renewal
-breaks on, and links cert-manager's own documentation for its issuers. A proxy's half of
-re-encryption, checking the server's certificate, is on that proxy's page, as nginx's is.
+values that have the chart render the `Certificate`, says what cert-manager decides for it — the key,
+the lifetime and the renewal — and checks that a renewal is served, and links cert-manager's own
+documentation for its issuers. A proxy's half of re-encryption, checking the server's certificate,
+is on that proxy's page, as nginx's is; on Kubernetes, the gateway's half is the Kubernetes guide's,
+since the chart renders it from the values that guide writes.
+
+## The Kubernetes guide documents the Helm chart
+
+**The Kubernetes guide installs the released chart, `sympauthy/sympauthy`, and shows no manifest of
+SympAuthy's own objects.** The chart is the one way they are installed, and its own checks render
+its examples on every release; a manifest on the page would be a second copy no chart release
+updates, and a variant inside a platform's guide. The guide shows the values it sets, and links the
+chart's `values.yaml` and examples at the tag of the chart version it pins, as the reference of each
+value: the [guides standard](../standards/guides-standard.md#what-a-guide-does) has a guide link
+Reference rather than restate a key's table, and the chart's reference is its own.
+
+**Its steps follow the chart's main path**: a Gateway API implementation re-encrypting to the server,
+which answers HTTPS with a certificate cert-manager issues, checked against a private authority a
+trust-manager bundle writes, and a NetworkPolicy admitting only the gateway's pods. That is where the
+reverse proxy guide sends a cluster. An Ingress controller and a service mesh are named outside the
+steps, the Ingress by a link to the chart's example, since a controller's configuration belongs on a
+page about that controller.
+
+**The secrets reach the server as a Secret of the operator's, named by `existingSecret`**, the
+second configuration file of the secrets guide. The chart lets a deployment set no environment
+variable of its own on the server, so the secret keys move out of the configuration file rather
+than stay behind as placeholders. Rendering them from the values instead would put them in a values file and in the
+Helm release, beside the configuration the secrets guide keeps them apart from.
+
+**On Kubernetes, `/health` is read on the chart's management port.** The chart moves the server's
+management endpoints to a port in plain HTTP that its Service does not publish, so `/health` is not
+answered through the public URL. The Kubernetes guide says once how to read it, through a port
+forward; every sentence of Deploy & Operate that has `/health` answered on the server's port, or
+through the public URL, gains one line sending a Kubernetes operator there. That line names no key:
+the server does not promise the one the chart moves the endpoints with.
 
 **Every value a guide states was observed on a running server.** A guide is followed by someone
 with no way to tell a wrong command from their own mistake, so its example configurations, log lines
@@ -124,10 +158,13 @@ section's overview, `pages/deploy/index.md`, lists it.
 
 ## What this document does not settle
 
-- **Kubernetes.** Its guide waits for the deployment pattern to be settled and the Helm chart,
-  `sympauthy-helm`, updated to it
-  ([sympauthy-helm#1](https://github.com/sympauthy/sympauthy-helm/issues/1)); the page then
-  documents that chart, and how it mounts the certificate the cert-manager page serves.
+- **The chart version the Kubernetes guide pins.** It is written on the page, not in
+  `pages/.vitepress/versions.ts`, which holds the server's release alone, so a chart release moves
+  it by hand.
+- **A page per Gateway API implementation or ingress controller**, each written when one is asked
+  for; the Kubernetes guide leaves the gateway's own configuration to its documentation.
+- **A monitor reading `/health` inside the cluster**, which the chart's NetworkPolicy keeps out
+  until [sympauthy-helm#7](https://github.com/sympauthy/sympauthy-helm/issues/7) admits one.
 - **Passing TLS through with nginx**, which takes its `stream` module rather than the server
   block its page gives. Its page shows re-encryption alone.
 - **Upgrading** from one release to the next, in

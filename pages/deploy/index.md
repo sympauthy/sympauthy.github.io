@@ -27,12 +27,14 @@ your own machine first, [Run SympAuthy locally](/getting-started/run_locally) is
 
 - [Serve HTTPS from SympAuthy](/deploy/tls/): the certificate the server answers HTTPS with when TLS ends at it, and
   how a renewal reaches it without a restart. [Serve a cert-manager certificate](/deploy/tls/cert_manager) gives its
-  configuration on Kubernetes with cert-manager.
+  configuration on Kubernetes, for the certificate the Helm chart has cert-manager issue.
 
 **Deploy**
 
 - [Deploy with Docker Compose](/deploy/platforms/docker_compose): SympAuthy and PostgreSQL on one machine, behind your
   reverse proxy.
+- [Deploy on Kubernetes](/deploy/platforms/kubernetes): SympAuthy installed with its Helm chart, behind a Gateway API
+  implementation re-encrypting to it.
 
 **Run**
 
@@ -45,7 +47,6 @@ your own machine first, [Run SympAuthy locally](/getting-started/run_locally) is
 
 ## What is still to be written
 
-- Deploying on Kubernetes.
 - What SympAuthy keeps about a person, and for how long.
 - Upgrading to a newer version.
 - Troubleshooting a deployment.

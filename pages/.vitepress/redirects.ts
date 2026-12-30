@@ -158,6 +158,13 @@ export const renumberedAnchors: Record<string, Record<string, string>> = {
     '_5-start-it': '_4-start-it',
     '_6-check-the-deployment': '_5-check-the-deployment',
   },
+  '/deploy/tls/cert_manager': {
+    '_1-issue-the-certificate': '_1-have-the-chart-issue-the-certificate',
+    '_2-mount-the-secret-as-a-directory': '_1-have-the-chart-issue-the-certificate',
+    '_3-configure-the-server': '_1-have-the-chart-issue-the-certificate',
+    '_4-probe-over-https': '_1-have-the-chart-issue-the-certificate',
+    '_5-check-a-renewal': '_2-check-a-renewal',
+  },
 }
 
 // The guide that was the index of `/getting-started/` moved to `/getting-started/run_locally`, and a new page took
