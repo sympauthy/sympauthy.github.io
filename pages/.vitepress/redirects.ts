@@ -126,9 +126,9 @@ export const anchorRedirects: Record<string, Record<string, string>> = {
       '/deploy/platforms/docker_compose#_1-create-a-directory-and-the-secrets-file',
     '_2-write-the-configuration':
       '/deploy/platforms/docker_compose#_2-connect-the-configuration-to-the-compose-database',
-    '_3-write-the-compose-file': '/deploy/platforms/docker_compose#_4-write-the-compose-file',
-    '_4-start-it': '/deploy/platforms/docker_compose#_5-start-it',
-    '_5-check-that-the-server-answers': '/deploy/platforms/docker_compose#_6-check-the-deployment',
+    '_3-write-the-compose-file': '/deploy/platforms/docker_compose#_3-write-the-compose-file',
+    '_4-start-it': '/deploy/platforms/docker_compose#_4-start-it',
+    '_5-check-that-the-server-answers': '/deploy/platforms/docker_compose#_5-check-the-deployment',
   },
   '/deploy/production/checklist': {
     '_3-connect-the-database': '/deploy/checklist#_4-connect-the-database',
@@ -146,6 +146,17 @@ export const anchorRedirects: Record<string, Record<string, string>> = {
   '/deploy/production/reverse_proxy/nginx': {
     '_2-name-nginx-to-sympauthy': '/deploy/reverse_proxy/nginx#_3-name-nginx-to-sympauthy',
     '_3-check-it-through-your-public-url': '/deploy/reverse_proxy/nginx#_4-check-it-through-your-public-url',
+  },
+}
+
+// The anchors of the pages whose steps were renumbered without the page moving, path → old anchor → new anchor. An
+// old link lands on the page itself rather than on the 404 page, so the page carries the script that sends it on.
+export const renumberedAnchors: Record<string, Record<string, string>> = {
+  '/deploy/platforms/docker_compose': {
+    '_3-copy-the-build-you-deploy': '_3-write-the-compose-file',
+    '_4-write-the-compose-file': '_3-write-the-compose-file',
+    '_5-start-it': '_4-start-it',
+    '_6-check-the-deployment': '_5-check-the-deployment',
   },
 }
 
@@ -189,4 +200,17 @@ export function gettingStartedRedirectScript(): string {
     location.replace('/getting-started/run_locally' + location.search + location.hash);
   }
 })(${JSON.stringify(gettingStartedAnchors)});`
+}
+
+// For a page of `renumberedAnchors`, named by its source file such as `deploy/platforms/docker_compose.md`: an old
+// anchor is replaced by the step it became, before the page reads it. Any other page gets no script.
+export function renumberedAnchorsRedirectScript(page: string): string | undefined {
+  const anchors = renumberedAnchors['/' + page.replace(/\.md$/, '').replace(/(^|\/)index$/, '$1')]
+  if (!anchors) return undefined
+  return `(function (anchors) {
+  var hash = location.hash.slice(1);
+  if (Object.prototype.hasOwnProperty.call(anchors, hash)) {
+    history.replaceState(history.state, '', location.pathname + location.search + '#' + anchors[hash]);
+  }
+})(${JSON.stringify(anchors)});`
 }

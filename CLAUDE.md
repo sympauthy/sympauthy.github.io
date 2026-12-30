@@ -19,7 +19,8 @@ Requires Node.js 24 LTS (see `.nvmrc`). Use `nvm install && nvm use` if using nv
 This is a pure documentation site — no application code, no tests. All content is Markdown processed by VitePress.
 
 - `pages/.vitepress/config.ts` — VitePress configuration: site metadata, nav bar, sidebar structure.
-- `pages/.vitepress/redirects.ts` — The old path → new path of every page moved since the split into sections, applied from the 404 page.
+- `pages/.vitepress/redirects.ts` — The old path → new path of every page moved since the split into sections, applied from the 404 page, and the old anchor → new anchor of a page whose steps were renumbered, applied from that page.
+- `pages/.vitepress/versions.ts` — The version of the server's latest release, which a page names as `%sympauthy.version%`.
 - `pages/` — All documentation pages as `.md` files, in five sections, each with its own sidebar and an `index.md` that is
   its overview. A sidebar group is a folder, as `docs/standards/pages-standard.md` sets out. A group shows in the
   sidebar once it holds a page. The tree below is the full target; a page marked *(planned)* does not exist yet, and

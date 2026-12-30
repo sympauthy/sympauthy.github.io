@@ -74,7 +74,7 @@ as it drops them. Turn it on while investigating, and back off afterwards.
 shortened to `c.s`) and the message.
 
 ```
-09:12:44.120 [main] INFO  c.s.ApplicationReadinessStatusPrinter - SympAuthy vX.Y.Z is ready and has found the following elements in its configuration:
+09:12:44.120 [main] INFO  c.s.ApplicationReadinessStatusPrinter - SympAuthy v%sympauthy.version% is ready and has found the following elements in its configuration:
 ```
 
 The level and the time are coloured with terminal escape codes, which a log store receives as they are; the time

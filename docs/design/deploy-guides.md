@@ -22,8 +22,8 @@ values the later guides ask for.** The configuration of a deployment is spread o
 pages, and an operator meeting a value for the first time halfway through a guide stops there to
 go and get it. Gathering the public URL, the database and the proxy up front lets the production
 and deploy guides be followed straight through. It also carries what every platform needs to know
-of the server: the image and why to copy the build you deploy, the port, how the configuration
-reaches it, and that it keeps nothing on its own disk.
+of the server: the image and the version to deploy, the port, how the configuration reaches it,
+and that it keeps nothing on its own disk.
 
 **Going to production prepares, and deploying puts it together.** The production guides write the
 configuration and prepare the parts around the server for any platform. A deploy guide then
@@ -39,6 +39,14 @@ checklist's checks, then sends the reader to the check of each other production 
 Compose](../../pages/deploy/platforms/docker_compose.md) runs it with PostgreSQL on one machine,
 behind the proxy; a platform of its own, such as Kubernetes, gets a guide of its own beside it,
 never a variant inside one.
+
+**Every guide deploys the latest release from `ghcr.io/sympauthy/sympauthy`, pinned to its
+version.** A release's version tags stay where it published them, while `latest` moves to each new
+release, so a deployment pinned to the version runs what its operator chose until they upgrade. The
+nightly build is for trying what is not released yet: its builds are deleted and its migrations
+edited in place, so [What a deployment is made of](../../pages/deploy/components.md) names it in one
+paragraph, with the copy into a registry of the operator's that running it takes, and no guide
+deploys it.
 
 **A platform's guide carries what the production guides ask of that platform.** The production
 guides are written for any platform, as [the pages
@@ -122,8 +130,9 @@ section's overview, `pages/deploy/index.md`, lists it.
   documents that chart, and how it mounts the certificate the cert-manager page serves.
 - **Passing TLS through with nginx**, which takes its `stream` module rather than the server
   block its page gives. Its page shows re-encryption alone.
-- **Upgrading.** Written once releases replace nightly builds; until then What a deployment is made
-  of says to copy the build you deploy, and says no more.
+- **Upgrading** from one release to the next, in
+  [#162](https://github.com/sympauthy/sympauthy.github.io/issues/162); until then What a deployment
+  is made of says that moving to a newer release is an upgrade, and says no more.
 - **Data retention and troubleshooting**, each its own page under `pages/deploy/run/`, and its own
   issue.
 - **The PostgreSQL versions SympAuthy supports.** Its page names the version the server is tested

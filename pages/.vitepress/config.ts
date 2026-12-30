@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitepress'
 import { sympauthyCodeTheme } from './code-theme.ts'
-import { gettingStartedRedirectScript, notFoundRedirectScript } from './redirects.ts'
+import { gettingStartedRedirectScript, notFoundRedirectScript, renumberedAnchorsRedirectScript } from './redirects.ts'
+import { checkVersionsReplaced, replaceVersions } from './versions.ts'
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
@@ -16,15 +17,21 @@ export default defineConfig({
   // The guides by kind of application are linked from /integrate/plan before they are written.
   ignoreDeadLinks: [/^\/integrate\/applications\//],
   markdown: {
-    theme: { light: sympauthyCodeTheme, dark: sympauthyCodeTheme }
+    theme: { light: sympauthyCodeTheme, dark: sympauthyCodeTheme },
+    config: replaceVersions
   },
-  // An old URL lands on the 404 page, or on the new page at /getting-started/: send it on to where its page moved.
-  transformHtml(code, id) {
-    if (id.endsWith('/404.html')) {
-      return code.replace('<head>', `<head><script>${notFoundRedirectScript()}</script>`)
-    }
-    if (id.endsWith('/getting-started/index.html')) {
-      return code.replace('<head>', `<head><script>${gettingStartedRedirectScript()}</script>`)
+  // An old URL lands on the 404 page, or on the new page at /getting-started/: send it on to where its page moved. An
+  // old anchor of a page whose steps were renumbered lands on that page: send it on to the step it became. A page
+  // gets every script that applies to it.
+  transformHtml(code, id, { page }) {
+    checkVersionsReplaced(code, page)
+    const scripts = [
+      id.endsWith('/404.html') ? notFoundRedirectScript() : undefined,
+      id.endsWith('/getting-started/index.html') ? gettingStartedRedirectScript() : undefined,
+      renumberedAnchorsRedirectScript(page),
+    ].filter((script) => script !== undefined)
+    if (scripts.length > 0) {
+      return code.replace('<head>', `<head>${scripts.map((script) => `<script>${script}</script>`).join('')}`)
     }
   },
   themeConfig: {

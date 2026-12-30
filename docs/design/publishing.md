@@ -88,6 +88,23 @@ gh pr create --base main --head sympauthy/0.6.0 --title "The documentation descr
 gh pr merge <number> --merge --delete-branch
 ```
 
+**The version the pages name changes in the push that brings the release's pages to `main`.** The
+pages name the server's latest release through one value, in `pages/.vitepress/versions.ts`, as
+[the pages standard](../standards/pages-standard.md#what-a-page-states) holds, so a release edits
+that value rather than every page naming it. For a version with a branch, the branch's last commit
+changes it, just before the branch is merged; no earlier commit does, since every merge into `main`
+reaches each open version branch, and a value written early on one would conflict with the release
+of another. For a release with no branch — one changing nothing the pages describe, as a branch
+exists only once a change of its version is documented — a commit on `main` changes it once the
+release is published.
+
+**The value changes only once the release's image can be pulled** from
+`ghcr.io/sympauthy/sympauthy` at its version, since the pages' commands pull it. Until then the
+pages name the latest release, and the site never names a version its pages do not describe. The
+value is written in the repository, not read from the server's releases as the site is built: the
+site would then name a release before its pages reach `main`, and its build would depend on GitHub
+answering.
+
 **The other open version branches then merge `main`**, as after any merge into it.
 
 **The milestone of the version is closed with its branch.** An issue still open in it moves to the
@@ -111,6 +128,9 @@ relies on a server version not yet released cannot link that version's pages unt
 
 **The documentation of an older version.** The site documents the latest release of each project
 only, as the server patches no version but the latest before 1.0.
+
+**The Testcontainers module's version, on the pages naming it.** `pages/.vitepress/versions.ts`
+holds the server's alone; whether the module's joins it is left to a later issue.
 
 **A protected `main`.** No branch is protected today, so nothing enforces the targets above.
 
