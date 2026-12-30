@@ -10,7 +10,7 @@ everything but the proxy; follow it, and take the configuration of its steps 2 a
 You need:
 
 - nginx, and the address it will reach SympAuthy at once it is deployed, which the [deploy
-  guide](/deploy/platforms/docker_compose#_4-write-the-compose-file) of your platform gives;
+  guide](/deploy/platforms/docker_compose#_3-write-the-compose-file) of your platform gives;
 - a host name for SympAuthy, such as `auth.example.com`, pointing to nginx, and a TLS certificate for it;
 - when TLS ends at SympAuthy, the root certificate of the authority that issued SympAuthy's, in PEM, and the name it
   is issued for, as [Serve HTTPS from SympAuthy](/deploy/tls/#before-you-start) gets them.

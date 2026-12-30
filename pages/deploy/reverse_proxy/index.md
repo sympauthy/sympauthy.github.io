@@ -15,7 +15,7 @@ The configuration of one proxy is on a page of its own:
 You need:
 
 - the address the proxy will reach SympAuthy at once it is deployed, which the [deploy
-  guide](/deploy/platforms/docker_compose#_4-write-the-compose-file) of your platform gives;
+  guide](/deploy/platforms/docker_compose#_3-write-the-compose-file) of your platform gives;
 - a host name for SympAuthy, such as `auth.example.com`, pointing to the proxy, and a TLS certificate for it, which
   the proxy holds unless it passes TLS through to the server, as step 2 describes.
 
@@ -121,7 +121,7 @@ header the caller wrote. Leave `provider` out, or name the edge further out that
 from one sent to it directly with a forged address header, so only the proxy may reach its port: a firewall rule or a
 private network lets the proxy alone reach port `8080`. A rule counts only once something enforces it: a platform that
 accepts a network policy without applying it leaves the port open to everything. [Deploy with Docker
-Compose](/deploy/platforms/docker_compose#_4-write-the-compose-file) says how a Compose deployment does it.
+Compose](/deploy/platforms/docker_compose#_3-write-the-compose-file) says how a Compose deployment does it.
 
 [Naming a proxy is a promise](/reference/configuration/security-context#naming-a-proxy-is-a-promise) says what is at
 stake. A deployment that cannot close the server names no proxy: it then records the proxy's address for every user.

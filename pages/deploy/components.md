@@ -14,16 +14,24 @@ You need:
 
 ## 1. The server
 
-SympAuthy is one container image, `ghcr.io/sympauthy/sympauthy-nightly`, for `linux/amd64` and `linux/arm64`; the
-tags `latest-linux-x64` and `latest-linux-arm64` name the build of one platform alone. It listens on port `8080`,
-which [`micronaut.server.port`](/reference/configuration/#micronaut) changes, and the image declares no port, so your
+SympAuthy is one container image, `ghcr.io/sympauthy/sympauthy:%sympauthy.version%`, the latest release, for
+`linux/amd64` and `linux/arm64`; the tags `%sympauthy.version%-linux-x64` and `%sympauthy.version%-linux-arm64` name
+the build of one platform alone. It listens on port `8080`, which
+[`micronaut.server.port`](/reference/configuration/#micronaut) changes, and the image declares no port, so your
 platform maps it. It serves everything from that one port, in HTTPS or in plain HTTP as the public URL's part below
 says: the OAuth 2.1 and OpenID Connect endpoints, its own APIs, the sign-in pages and the admin console.
 
-**Its tag `latest` moves every night, and the build it leaves behind is deleted.** A deployment pulling
-`sympauthy-nightly` runs another build than the one you deployed the next time it pulls, or fails to pull at all.
-Copy the build you deploy into a registry you control, every platform it is published for included, and deploy it
-from there; moving to a newer build is an upgrade, which this documentation does not cover yet.
+**A release before 1.0 is a pre-production version, not meant for production use**, as [the server's release
+notes](https://github.com/sympauthy/sympauthy/blob/main/docs/release-notes/0.5.0.md#before-you-rely-on-it) say.
+
+**Deploy the version, not `latest`.** A release's version tags stay where it published them, and `latest` moves to
+each new release; moving to a newer release is an upgrade, which this documentation does not cover yet.
+
+**The nightly build, `ghcr.io/sympauthy/sympauthy-nightly`, is for trying what is not released yet, not for
+production.** Its tag `latest` moves with every nightly build, and the build it leaves behind is deleted. The
+migrations of a version not yet released are edited in place, so a database a nightly build created may fail
+validation on a later one, or on the release, until its schema is dropped. To run one all the same, copy the build
+you deploy into a registry you control, every platform it is published for included, and deploy it from there.
 
 **The server keeps nothing on its own disk.** Everything it holds, the keys it signs tokens with included, is in its
 database, so a container can be replaced or restarted without losing anything, and several instances can share one

@@ -10,8 +10,8 @@ You need:
 
 - a Linux machine with Docker and its Compose plugin: `docker compose version` answers with a version;
 - port `8080` free on the machine's loopback address, where the server is published for the proxy;
-- a container registry you control, that you can push to and the machine can pull from: `docker login` to it succeeds
-  on both;
+- the machine reaching `ghcr.io`, where the server's image is public and needs no login:
+  `docker pull ghcr.io/sympauthy/sympauthy:%sympauthy.version%` succeeds;
 - the configuration file the [production checklist](/deploy/checklist) has you write, `application.yml`,
   with its secrets replaced by placeholders as [Keep secrets out of the configuration](/deploy/secrets)
   says, and the value of each secret. It writes
@@ -49,7 +49,7 @@ either would reach the server changed. Keep `.env` out of what you version.
 
 ## 2. Connect the configuration to the Compose database
 
-Copy your `application.yml` into the directory. The Compose file of step 4 runs PostgreSQL as its `postgres` service,
+Copy your `application.yml` into the directory. The Compose file of step 3 runs PostgreSQL as its `postgres` service,
 which creates SympAuthy's role and its database itself; set the
 [connection](/reference/configuration/database) to it:
 
@@ -92,21 +92,7 @@ PostgreSQL](/deploy/database/postgresql#_2-write-the-url) gave you instead, writ
 Compose file. Replace the `DATABASE_PASSWORD` line step 1 wrote into `.env` with the password of the role that guide
 created, and remove the `POSTGRES_PASSWORD` line, which is not needed.
 
-## 3. Copy the build you deploy
-
-The nightly build `latest` names changes every night, and the one it leaves behind is deleted, as [What a deployment
-is made of](/deploy/components#_1-the-server) says. Copy the build you deploy into a registry you control, every
-platform it is published for included:
-
-```sh
-docker buildx imagetools create \
-  -t registry.example.com/sympauthy:2026-12-28 \
-  ghcr.io/sympauthy/sympauthy-nightly:latest
-```
-
-The Compose file runs `registry.example.com/sympauthy:2026-12-28`; the digest the command prints names the same build.
-
-## 4. Write the Compose file
+## 3. Write the Compose file
 
 Create `docker-compose.yml`:
 
@@ -130,7 +116,7 @@ services:
     restart: unless-stopped
 
   sympauthy:
-    image: registry.example.com/sympauthy:2026-12-28
+    image: ghcr.io/sympauthy/sympauthy:%sympauthy.version%
     depends_on:
       postgres:
         condition: service_healthy
@@ -159,8 +145,9 @@ volumes:
 - **`postgres`** runs `initdb/sympauthy.sql` on its first start, when its `postgres-data` volume is still empty, and
   keeps its data in that volume. The health check asks over TCP, as SympAuthy connects, so SympAuthy does not start
   while PostgreSQL still sets itself up.
-- **`sympauthy`** starts once PostgreSQL accepts connections, with the configuration file mounted read-only where
-  [`MICRONAUT_CONFIG_FILES`](/reference/configuration/) names it.
+- **`sympauthy`** runs the release `%sympauthy.version%`, pinned to its version as [What a deployment is made
+  of](/deploy/components#_1-the-server) says. It starts once PostgreSQL accepts connections, with the configuration
+  file mounted read-only where [`MICRONAUT_CONFIG_FILES`](/reference/configuration/) names it.
 - **`MICRONAUT_ENVIRONMENTS`** lists the [environments](/reference/configuration/environments) of [step
   1](/deploy/checklist#_1-turn-on-the-environments) of the checklist. Add every other one the checklist had you turn
   on, separated by commas, such as `default,admin,mail,google`: an environment left out of this line is off.
@@ -172,12 +159,12 @@ volumes:
   in front](/deploy/reverse_proxy/#_5-close-the-server-to-everything-but-the-proxy) asks. A proxy installed on the
   machine reaches the server at `127.0.0.1:8080`, in plain HTTP.
 - **Two networks** keep the database apart from the proxy. `database` joins SympAuthy and PostgreSQL, and nothing
-  else. `sympauthy-proxy`, which step 5 creates outside Compose, joins SympAuthy and a proxy running in a container:
+  else. `sympauthy-proxy`, which step 4 creates outside Compose, joins SympAuthy and a proxy running in a container:
   start the proxy's container on it, with `--network sympauthy-proxy`, or connect it once with
   `docker network connect sympauthy-proxy <the proxy's container>`, and it reaches the server at `sympauthy:8080`.
   Compose does not remove that network, so `docker compose down` leaves the proxy connected.
 
-## 5. Start it
+## 4. Start it
 
 Create the network the proxy reaches the server on, once, then start:
 
@@ -186,7 +173,7 @@ docker network create sympauthy-proxy
 docker compose up -d
 ```
 
-## 6. Check the deployment
+## 5. Check the deployment
 
 Read the server's log:
 
@@ -197,7 +184,7 @@ docker compose logs sympauthy
 Once it has started, the log holds the line:
 
 ```
-INFO  c.s.ApplicationReadinessStatusPrinter - SympAuthy vX.Y.Z is ready and has found the following elements in its configuration:
+INFO  c.s.ApplicationReadinessStatusPrinter - SympAuthy v%sympauthy.version% is ready and has found the following elements in its configuration:
 ```
 
 followed by the issuer, the line `- TLS ends at a proxy.`, the address of the admin console, and the line of the

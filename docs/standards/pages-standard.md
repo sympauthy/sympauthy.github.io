@@ -55,11 +55,20 @@ checks it.** SympAuthy decides permissions only for its own administration, thro
 Admin and Client APIs check: a page about an application's own API names the scopes its tokens
 hold, never a permission SympAuthy enforces there.
 
-**A page states what is true now, and a change that only breaks a nightly is not documented as a
-change.** While SympAuthy ships nightly builds only, a renamed or removed key, a changed default
-or a changed behaviour gets no *Upgrading an existing deployment* warning, no before/after table
-and no note that a file still writing the old key is refused. The rename goes in the pull
-request's description.
+**A page states what the version its branch documents does, and a change between releases is not
+documented as a change on the page.** That version is the one
+[publishing](../design/publishing.md#what-each-branch-documents) gives its branch; a renamed or
+removed key, a changed default or a changed behaviour gets no *Upgrading an existing deployment*
+warning, no before/after table and no note that a file still writing the old key is refused. The
+rename goes in the pull request's description, and what changed between two releases in the
+server's [release notes](https://github.com/sympauthy/sympauthy/tree/main/docs/release-notes).
+
+**A page names the latest release's version as `%sympauthy.version%`**, in its prose, its commands,
+its files and the log lines where the server logs its own release, and
+`pages/.vitepress/versions.ts` holds the value. On a version branch it stays the latest release's
+until the branch's last commit, as [publishing](../design/publishing.md#releasing-a-versions-pages)
+says; a log line holding another version, such as a schema's or a nightly build's, keeps its
+placeholder `vX.Y.Z`.
 
 **A set that can grow is not counted.** Write *the doors a token comes through*, not *the four
 token doors*, and list the members where they matter; a closed set — the removed keys of a

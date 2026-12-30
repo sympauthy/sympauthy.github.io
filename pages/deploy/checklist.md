@@ -107,13 +107,13 @@ configuration](/deploy/secrets) lists them and says how to pass them.
 
 Once the server is [deployed](/deploy/platforms/docker_compose) with the configuration complete:
 
-1. **The log's banner says the server is ready**, and lists no error:
-   `SympAuthy vX.Y.Z is ready and has found the following elements in its configuration:`, followed by the issuer you
-   set, where TLS ends, and the counts of clients, scopes and claims it found. A server whose configuration has errors
-   keeps running and reports itself unready, `/health` answering `DOWN` with a `503`: the banner lists every error in
-   SympAuthy's own keys instead, each with the key it concerns. A server that cannot start stops, with an error in its
-   log and no banner: a `${…}` placeholder whose variable is not set, or a database it cannot connect to. A platform
-   that restarts a stopped container shows it restarting over and over.
+1. **The log's banner says the server is ready**, and lists no error: `SympAuthy v%sympauthy.version% is ready and has
+   found the following elements in its configuration:`, followed by the issuer you set, where TLS ends, and the counts
+   of clients, scopes and claims it found. A server whose configuration has errors keeps running and reports itself
+   unready, `/health` answering `DOWN` with a `503`: the banner lists every error in SympAuthy's own keys instead, each
+   with the key it concerns. A server that cannot start stops, with an error in its log and no banner: a `${…}`
+   placeholder whose variable is not set, or a database it cannot connect to. A platform that restarts a stopped
+   container shows it restarting over and over.
 2. **`/health` answers `UP`**, through your public URL:
 
    ```sh
