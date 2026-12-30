@@ -290,9 +290,10 @@ hashes and compares, so count with `[...password.normalize("NFC")].length` inste
 rather than fail — the server still enforces it. A password breaking a rule is refused whatever the page checked, with
 a recoverable **400** whose `description` the page may show as it stands: `flow.password.too_short` or
 `flow.password.too_long` today, and a code of its own for a rule added later. Before any rule, a password NFC cannot
-take is refused the same way: `flow.password.unassigned_code_point` for a code point the server's Unicode version
-leaves unassigned, such as a very recent emoji, and `flow.password.too_many_combining_marks` for more than 30 combining
-marks in a row. Neither has a rule in `password_rules`.
+take is refused the same way: `flow.password.unpaired_surrogate` for a UTF-16 surrogate that is not half of a pair,
+which only a JSON escape such as `\ud800` produces, `flow.password.unassigned_code_point` for a code point the server's
+Unicode version leaves unassigned, such as a very recent emoji, and `flow.password.too_many_combining_marks` for more
+than 30 combining marks in a row. None has a rule in `password_rules`.
 
 #### Describing a Claim
 
@@ -681,6 +682,7 @@ on the step. A request refused for several reasons is answered with the first of
 | `flow.sign_up.invitation_required`       | the client's audience allows signing up only with an invitation, and none is bound to the flow    |
 | `flow.password.sign_up.missing_claim`    | an identifier claim has no value                                                                  |
 | `flow.password.sign_up.missing_password` | `password` is absent, empty or made only of whitespace                                            |
+| `flow.password.unpaired_surrogate`       | `password` holds a UTF-16 surrogate that is not half of a pair                                    |
 | `flow.password.unassigned_code_point`    | `password` holds a code point the server's Unicode version leaves unassigned                      |
 | `flow.password.too_many_combining_marks` | `password` holds more than 30 combining marks in a row                                            |
 | `flow.password.too_short`                | `password` is shorter than its `min_length` rule                                                  |
@@ -1925,7 +1927,8 @@ An accepted code signs the end-user in, and the `redirect_url` leads to the `res
 
 - `password`: The new password. Absent, empty or made only of whitespace, it is refused with a recoverable **400**
   `flow.password.reset.missing_password`; holding what NFC cannot take, with a recoverable **400**
-  `flow.password.unassigned_code_point` or `flow.password.too_many_combining_marks`; breaking a rule of
+  `flow.password.unpaired_surrogate`, `flow.password.unassigned_code_point` or
+  `flow.password.too_many_combining_marks`; breaking a rule of
   [`password_rules`](#password-rules), with a recoverable **400** `flow.password.too_short` or `flow.password.too_long`
 
 It answers with the `redirect_url` of the next step. The new password replaces the account's others, and the grants

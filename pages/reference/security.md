@@ -97,7 +97,8 @@ SympAuthy departs from NIST in two places:
 
 An application choosing a password through the [Flow API](/reference/api/flow#password-rules) is given the rules as
 `password_rules`, and a password breaking one is refused with `flow.password.too_short` or `flow.password.too_long`;
-one NFC refuses, with `flow.password.unassigned_code_point` or `flow.password.too_many_combining_marks`.
+one NFC refuses, with `flow.password.unpaired_surrogate`, `flow.password.unassigned_code_point` or
+`flow.password.too_many_combining_marks`.
 
 ## Token signing
 
