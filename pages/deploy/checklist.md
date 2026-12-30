@@ -25,7 +25,9 @@ in step 8.
   server reports itself unready until you write [`admin.enabled`](/reference/configuration/admin),
   `admin.integrated-ui` and `admin.audience` yourself, even to turn the console off.
 
-[Environments](/reference/configuration/environments) lists the others, such as `mail`.
+[Environments](/reference/configuration/environments) lists the others, such as `mail`. On Kubernetes, the Helm chart
+sets the variable from its `environments` value, as [Deploy on
+Kubernetes](/deploy/platforms/kubernetes#_4-write-the-values-file) says.
 
 ## 2. Set the public URL
 

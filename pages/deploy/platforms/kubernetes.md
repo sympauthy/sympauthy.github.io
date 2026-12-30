@@ -84,7 +84,8 @@ its selector matches.
 
 ## 3. Put the secrets in a Secret
 
-The chart sets no environment variable on the server, so the secrets reach it as a second configuration file, as
+The chart lets you set no environment variable of your own on the server, so the secrets reach it as a second
+configuration file, as
 [step 3](/deploy/secrets#_3-pass-the-values-to-the-container) of Keep secrets out of the configuration describes. Move
 each secret key out of `application.yml`, rather than leaving a `${…}` placeholder behind, into `secrets.yml`:
 
@@ -179,17 +180,20 @@ networkPolicy:
 - **`networkPolicy`** admits to the server only the pods of your gateway, as [step
   5](/deploy/reverse_proxy/#_5-close-the-server-to-everything-but-the-proxy) of Put a reverse proxy in front asks.
   Those pods are your Gateway API implementation's own, and its documentation gives the namespace they run in and their
-  labels.
+  labels. A gateway that runs outside the cluster, such as a cloud's managed load balancer, has no pods to select: it
+  reaches the server from addresses, which you admit with an `ipBlock` in `from`, from the ranges its documentation
+  gives.
 
 ### Name the gateway, if it sets a header SympAuthy reads
 
 [Step 4](/deploy/reverse_proxy/#_4-tell-sympauthy-which-proxy-it-is-behind) of Put a reverse proxy in front names the
 proxy the server reads each user's address from, in
 [`advanced.security-context.ip`](/reference/configuration/advanced#advanced-security-context-ip), under `config`. A
-gateway that sets none of the headers the [Security Context](/reference/configuration/security-context#the-edges)
-page lists cannot be named: leave the key out, and the server records the gateway's address for every user. A gateway
-built on Envoy is one of them, until [sympauthy/sympauthy#946](https://github.com/sympauthy/sympauthy/issues/946)
-lets it be named.
+gateway the [Security Context](/reference/configuration/security-context#the-edges) page lists no name for cannot be
+named, unless it writes the caller's address alone in a header of its own, which `ip.header` then reads. Otherwise
+leave the key out, and the server records the gateway's address for every user. A gateway built on Envoy is one of
+them, since it only appends the address to `X-Forwarded-For`, until
+[sympauthy/sympauthy#946](https://github.com/sympauthy/sympauthy/issues/946) lets it be named.
 
 The gateway sees the caller's address only if the load balancer in front of it passes it on. That depends on the
 gateway's own Service, which these values do not set: it needs `externalTrafficPolicy: Local`, or a load balancer
@@ -242,7 +246,7 @@ redirected:
 curl -I http://auth.example.com/
 ```
 
-It answers a `301`, to the same URL over `https`.
+It answers a redirect, a `301` or a `302`, to the same URL over `https`.
 
 Finish with the last step of each other guide you followed, which checks its part on the deployed server: [the
 database's](/deploy/database/#_6-check-the-connection), [the reverse

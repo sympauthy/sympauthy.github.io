@@ -132,9 +132,9 @@ steps, the Ingress by a link to the chart's example, since a controller's config
 page about that controller.
 
 **The secrets reach the server as a Secret of the operator's, named by `existingSecret`**, the
-second configuration file of the secrets guide. The chart sets no environment variable on the
-server, so the secret keys move out of the configuration file rather than stay behind as
-placeholders. Rendering them from the values instead would put them in a values file and in the
+second configuration file of the secrets guide. The chart lets a deployment set no environment
+variable of its own on the server, so the secret keys move out of the configuration file rather
+than stay behind as placeholders. Rendering them from the values instead would put them in a values file and in the
 Helm release, beside the configuration the secrets guide keeps them apart from.
 
 **On Kubernetes, `/health` is read on the chart's management port.** The chart moves the server's
