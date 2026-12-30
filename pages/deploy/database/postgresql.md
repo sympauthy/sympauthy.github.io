@@ -51,8 +51,9 @@ within the server's `max_connections`, `100` unless it was changed, as [step
 
 ## 4. Check the connection
 
-Once SympAuthy is [deployed](/deploy/platforms/docker_compose) with this connection, its log says, on its first start
-against the new database, that it created its tables:
+Once SympAuthy is deployed, [with Docker Compose](/deploy/platforms/docker_compose) or [on
+Kubernetes](/deploy/platforms/kubernetes), with this connection, its log says, on its first start against the new
+database, that it created its tables:
 
 ```
 INFO  o.f.core.internal.command.DbMigrate - Successfully applied N migrations to schema "public", now at version vX.Y.Z

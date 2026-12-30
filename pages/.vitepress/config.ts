@@ -154,6 +154,7 @@ export default defineConfig({
           text: 'Deploy',
           items: [
             { text: 'Docker Compose', link: '/deploy/platforms/docker_compose' },
+            { text: 'Kubernetes', link: '/deploy/platforms/kubernetes' },
           ]
         },
         {

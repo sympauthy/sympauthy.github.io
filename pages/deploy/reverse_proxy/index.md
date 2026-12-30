@@ -14,8 +14,10 @@ The configuration of one proxy is on a page of its own:
 
 You need:
 
-- the address the proxy will reach SympAuthy at once it is deployed, which the [deploy
-  guide](/deploy/platforms/docker_compose#_3-write-the-compose-file) of your platform gives;
+- the address the proxy will reach SympAuthy at once it is deployed, which the deploy guide of your platform gives,
+  such as [Deploy with Docker Compose](/deploy/platforms/docker_compose#_3-write-the-compose-file). On Kubernetes, it is
+  the Service of the Helm chart, which the route the chart renders names itself, as [Deploy on
+  Kubernetes](/deploy/platforms/kubernetes) sets it up;
 - a host name for SympAuthy, such as `auth.example.com`, pointing to the proxy, and a TLS certificate for it, which
   the proxy holds unless it passes TLS through to the server, as step 2 describes.
 
@@ -33,6 +35,9 @@ and each part of it lives under a path of its own:
 | `/branding/`                  | the logo, icon and colours of the sign-in pages and the console               |
 | `/health`                     | the server's [health](/deploy/run/monitoring/conditions#on-health)             |
 | `/swagger-ui/`, `/openapi.yml` | the documentation of the APIs                                                 |
+
+On Kubernetes, the Helm chart moves `/health` off this port, and it is read as [Deploy on
+Kubernetes](/deploy/platforms/kubernetes#reading-health) says.
 
 Forwarding the whole host keeps a path the server adds later working. A proxy forwarding only some paths breaks
 whatever it leaves out: without `/branding`, the sign-in pages and the console lose their logo and colours.
@@ -121,15 +126,16 @@ header the caller wrote. Leave `provider` out, or name the edge further out that
 from one sent to it directly with a forged address header, so only the proxy may reach its port: a firewall rule or a
 private network lets the proxy alone reach port `8080`. A rule counts only once something enforces it: a platform that
 accepts a network policy without applying it leaves the port open to everything. [Deploy with Docker
-Compose](/deploy/platforms/docker_compose#_3-write-the-compose-file) says how a Compose deployment does it.
+Compose](/deploy/platforms/docker_compose#_3-write-the-compose-file) says how a Compose deployment does it, and [Deploy
+on Kubernetes](/deploy/platforms/kubernetes#_4-write-the-values-file) how a Kubernetes deployment does.
 
 [Naming a proxy is a promise](/reference/configuration/security-context#naming-a-proxy-is-a-promise) says what is at
 stake. A deployment that cannot close the server names no proxy: it then records the proxy's address for every user.
 
 ## 6. Check it through your public URL
 
-Once SympAuthy is [deployed](/deploy/platforms/docker_compose) with this configuration, ask for the discovery
-document through the proxy:
+Once SympAuthy is deployed, [with Docker Compose](/deploy/platforms/docker_compose) or [on
+Kubernetes](/deploy/platforms/kubernetes), with this configuration, ask for the discovery document through the proxy:
 
 ```sh
 curl https://auth.example.com/.well-known/openid-configuration

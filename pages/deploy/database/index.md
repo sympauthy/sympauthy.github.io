@@ -73,12 +73,13 @@ holding a copy can sign tokens your applications accept.
 
 ## 6. Check the connection
 
-Once SympAuthy is [deployed](/deploy/platforms/docker_compose) with this connection, its log says, on its first start
-against the new database, that it created its tables; your database's page shows the line. Then ask it whether it
-reaches the database:
+Once SympAuthy is deployed, [with Docker Compose](/deploy/platforms/docker_compose) or [on
+Kubernetes](/deploy/platforms/kubernetes), with this connection, its log says, on its first start against the new
+database, that it created its tables; your database's page shows the line. Then ask it whether it reaches the database:
 
 ```sh
 curl https://auth.example.com/health
 ```
 
-It answers with `"database":{"name":"sympauthy","status":"UP", …}`.
+It answers with `"database":{"name":"sympauthy","status":"UP", …}`. On Kubernetes, read `/health` as [Deploy on
+Kubernetes](/deploy/platforms/kubernetes#reading-health) says.

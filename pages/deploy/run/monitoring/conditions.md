@@ -109,7 +109,9 @@ read that passes: up to `refresh-interval` and 30 seconds after the files are pu
 ## On `/health`
 
 **`/health` is the endpoint at the root of the server, on the same port as every other request**
-(`http://localhost:8080/health` in the [Run SympAuthy locally](/getting-started/run_locally) guide), and anybody may read it. It lists
+(`http://localhost:8080/health` in the [Run SympAuthy locally](/getting-started/run_locally) guide), and anybody may read it.
+On Kubernetes, the Helm chart moves it to a port of its own, read as [Deploy on
+Kubernetes](/deploy/platforms/kubernetes#reading-health) says. It lists
 each kind of condition as an **indicator** of its own: `database`, `mail`, `console`, `collector` and `certificate`
 under the names the table above gives them, and `providers`, `receivers` and `brand-images` for the kinds the table
 nests by name. `database` and `console` always appear, and every other once the configuration declares a dependency

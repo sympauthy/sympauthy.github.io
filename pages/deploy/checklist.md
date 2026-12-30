@@ -2,8 +2,9 @@
 
 This checklist lists what a production deployment sets before it serves its first user, in the order to set it. Each
 step names its keys, which link to the Reference page saying everything they accept, and the guide that walks through
-it where there is one. You write them into the configuration file you then [deploy](/deploy/platforms/docker_compose)
-SympAuthy with, all but the environments of step 1, which are an environment variable you set where you deploy it.
+it where there is one. You write them into the configuration file you then deploy SympAuthy with, [with Docker
+Compose](/deploy/platforms/docker_compose) or [on Kubernetes](/deploy/platforms/kubernetes), all but the environments
+of step 1, which are an environment variable you set where you deploy it.
 
 ## Before you start
 
@@ -105,7 +106,8 @@ configuration](/deploy/secrets) lists them and says how to pass them.
 
 ## 10. Check the deployment
 
-Once the server is [deployed](/deploy/platforms/docker_compose) with the configuration complete:
+Once the server is deployed, [with Docker Compose](/deploy/platforms/docker_compose) or [on
+Kubernetes](/deploy/platforms/kubernetes), with the configuration complete:
 
 1. **The log's banner says the server is ready**, and lists no error: `SympAuthy v%sympauthy.version% is ready and has
    found the following elements in its configuration:`, followed by the issuer you set, where TLS ends, and the counts
@@ -120,7 +122,8 @@ Once the server is [deployed](/deploy/platforms/docker_compose) with the configu
    curl https://auth.example.com/health
    ```
 
-   with `"config"` and `"database"` both `UP`.
+   with `"config"` and `"database"` both `UP`. On Kubernetes, read `/health` as [Deploy on
+   Kubernetes](/deploy/platforms/kubernetes#reading-health) says.
 3. **The discovery document names your public URL** as its `issuer`:
 
    ```sh

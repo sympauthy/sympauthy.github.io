@@ -1,120 +1,71 @@
 # Serve a cert-manager certificate
 
-This page gives the Kubernetes configuration of [Serve HTTPS from SympAuthy](/deploy/tls/) for a certificate
-[cert-manager](https://cert-manager.io/) issues and renews: the `Certificate` it issues it from, the Secret mounted into
-the SympAuthy pod, and the probes over HTTPS. That guide says what the server reads, when, and what it does with a
-renewal it cannot serve; follow it, and take the configuration of its steps 1 to 4 from here.
+This page gives the configuration of [Serve HTTPS from SympAuthy](/deploy/tls/) for a certificate
+[cert-manager](https://cert-manager.io/) issues and renews, on Kubernetes, with the Helm chart [Deploy on
+Kubernetes](/deploy/platforms/kubernetes) installs: the values that have the chart render the `Certificate`, what
+cert-manager decides for it, and a check that a renewal is served. That guide says what the server reads, when, and
+what it does with a renewal it cannot serve. Of its steps, cert-manager writes the files of step 1, a key and the
+certificate issued for it, so step 1's check is not needed, and the chart does steps 2 and 3: it mounts the Secret as
+a directory, and writes `certificate-path` and `key-path` itself.
 
 ## Before you start
 
 You need:
 
-- a Kubernetes cluster with cert-manager installed, and an
-  [`Issuer`](https://cert-manager.io/docs/configuration/) whose certificates your proxy trusts, such as a [CA
-  issuer](https://cert-manager.io/docs/configuration/ca/) whose root certificate you give the proxy;
-- the namespace SympAuthy runs in, here `auth`, and the Service the proxy reaches it through, here `sympauthy`;
-- a proxy that re-encrypts to the server and checks its certificate, as [Put a reverse proxy in
-  front](/deploy/reverse_proxy/#_2-choose-where-tls-ends) describes, such as a Gateway with a
-  [`BackendTLSPolicy`](https://gateway-api.sigs.k8s.io/api-types/backendtlspolicy/).
+- cert-manager, with an issuer of your cluster's private authority, such as a [CA
+  issuer](https://cert-manager.io/docs/configuration/ca/), here the `ClusterIssuer` `private-ca`. [cert-manager's
+  documentation](https://cert-manager.io/docs/configuration/) lists the other issuers;
+- [Deploy on Kubernetes](/deploy/platforms/kubernetes), followed up to its values file, which gives the gateway the
+  authority's certificate to check the server's against;
+- [`cmctl`](https://cert-manager.io/docs/reference/cmctl/), cert-manager's command line, for the check of step 2.
 
-## 1. Issue the certificate
+## 1. Have the chart issue the certificate
 
-```yaml
-apiVersion: cert-manager.io/v1
-kind: Certificate
-metadata:
-  name: sympauthy-tls
-  namespace: auth
-spec:
-  secretName: sympauthy-tls
-  dnsNames:
-    - sympauthy.auth.svc
-    - sympauthy.auth.svc.cluster.local
-  issuerRef:
-    name: <your issuer>
-    kind: Issuer
-  privateKey:
-    algorithm: ECDSA
-    size: 256
-```
-
-- **`dnsNames`** are the names of the Service the proxy reaches the server through, which the proxy checks the
-  certificate against.
-- **`privateKey`** asks for an ECDSA key on P-256, one of the keys
-  [`key-path`](/reference/configuration/server#server-ssl) accepts; cert-manager's `Ed25519` is not among them. Its
-  `encoding` and `rotationPolicy`, left as cert-manager sets them, both suit the server.
-- **The lifetime and the renewal are left to cert-manager**, which renews a certificate two thirds of the way through
-  its life, leaving the last third for the server to pick the renewal up. A `renewBefore` you write sets that margin
-  instead: keep it well above [`server.ssl.refresh-interval`](/reference/configuration/server#server-ssl), one hour
-  unless you change it, which only a certificate living a few hours comes near.
-
-cert-manager writes the Secret `sympauthy-tls`, whose `tls.crt` holds the certificate followed by its chain, in the
-order the server reads, and `tls.key` its key.
-
-## 2. Mount the Secret as a directory
-
-In the pod spec of SympAuthy's Deployment:
+In the values file of Deploy on Kubernetes:
 
 ```yaml
-volumes:
-  - name: tls
-    secret:
-      secretName: sympauthy-tls
-containers:
-  - name: sympauthy
-    volumeMounts:
-      - name: tls
-        mountPath: /etc/sympauthy/tls
-        readOnly: true
+tls:
+  certificate:
+    enabled: true
+    issuerRef:
+      name: private-ca
+      kind: ClusterIssuer
+      group: cert-manager.io
 ```
 
-**Mount the whole Secret, never one key of it through `subPath`.** The kubelet writes a renewed Secret into the
-mounted directory within a minute or two, and never updates a file mounted through `subPath`: the server would serve
-the first certificate until it expires.
+The chart renders a `Certificate`, named after the release, `sympauthy`, for the names of the server's Service:
+`sympauthy`, `sympauthy.sympauthy`, `sympauthy.sympauthy.svc` and `sympauthy.sympauthy.svc.cluster.local`. The
+gateway checks the certificate against `sympauthy.sympauthy.svc`. cert-manager writes it into the Secret
+`sympauthy-tls`, whose `tls.crt` holds the certificate followed by its chain, in the order the server reads, and
+`tls.key` its key. A cluster whose DNS domain is not `cluster.local` writes its own in
+`tls.certificate.clusterDomain`.
 
-## 3. Configure the server
+**The chart mounts the Secret as a directory, and names its two files in the server's configuration.** The kubelet
+writes a renewed Secret into the mounted directory within a minute or two, and the server reads the files again every
+[`server.ssl.refresh-interval`](/reference/configuration/server#server-ssl), so a renewal is served without a restart.
+Leave `certificate-path` and `key-path` out of `config`.
 
-```yaml
-server:
-  ssl:
-    termination: server
-    certificate-path: /etc/sympauthy/tls/tls.crt
-    key-path: /etc/sympauthy/tls/tls.key
-```
+What cert-manager decides, the chart passes through as it is:
 
-These are the keys of [step 3](/deploy/tls/#_3-configure-the-server) of the guide, naming the two files of the Secret.
+- **The private key is cert-manager's default**, RSA of 2048 bits, one of the keys
+  [`key-path`](/reference/configuration/server#server-ssl) accepts.
+- **The lifetime and the renewal are cert-manager's.** It issues a certificate for 90 days by default, and renews it
+  two thirds of the way through its life. The last third, a month, leaves the server far more than `refresh-interval`,
+  one hour unless you change it, to pick the renewal up.
 
-## 4. Probe over HTTPS
+## 2. Check a renewal
 
-```yaml
-readinessProbe:
-  httpGet:
-    path: /health/readiness
-    port: 8080
-    scheme: HTTPS
-livenessProbe:
-  httpGet:
-    path: /health/liveness
-    port: 8080
-    scheme: HTTPS
-```
-
-The kubelet does not check the certificate of a probe, so it reads the server's readiness even while the server
-answers with the certificate it signed itself. [Conditions](/deploy/run/monitoring/conditions#on-health) says what
-each probe reports.
-
-## 5. Check a renewal
-
-The certificate is issued once cert-manager reports it ready:
+Once the server is deployed, the certificate is issued once cert-manager reports it ready:
 
 ```sh
-kubectl -n auth get certificate sympauthy-tls
+kubectl -n sympauthy get certificate sympauthy
 ```
 
-`READY` is `True`. In a second terminal, forward a port to the server, and leave it running:
+`READY` is `True`. In a second terminal, forward the server's port, and the port it answers `/health` on, as [Deploy
+on Kubernetes](/deploy/platforms/kubernetes#reading-health) says, and leave it running:
 
 ```sh
-kubectl -n auth port-forward deploy/sympauthy 8080:8080
+kubectl -n sympauthy port-forward deployment/sympauthy 8080:8080 8081:8081
 ```
 
 Once it prints `Forwarding from 127.0.0.1:8080`, read the serial number the server answers with:
@@ -123,11 +74,11 @@ Once it prints `Forwarding from 127.0.0.1:8080`, read the serial number the serv
 echo | openssl s_client -connect localhost:8080 2>/dev/null | openssl x509 -noout -serial
 ```
 
-Then have cert-manager renew it now, with [`cmctl`](https://cert-manager.io/docs/reference/cmctl/):
+Then have cert-manager renew it now:
 
 ```sh
-cmctl renew -n auth sympauthy-tls
+cmctl renew -n sympauthy sympauthy
 ```
 
 Within `refresh-interval` and the minute or two the kubelet takes, the same `openssl` command prints another serial
-number, and `/health` still lists `"certificate"` as `UP`. Stop the port forward with Ctrl-C.
+number, and `curl http://localhost:8081/health` still lists `"certificate"` as `UP`. Stop the port forward with Ctrl-C.

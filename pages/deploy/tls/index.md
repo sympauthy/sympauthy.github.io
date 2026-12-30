@@ -42,6 +42,9 @@ the container, read-only, such as at `/etc/sympauthy/tls`. A tool renewing a cer
 the old ones, and a mount of a single file keeps showing the file it was mounted with: the server would read the same
 certificate until it expires.
 
+On Kubernetes, the Helm chart mounts the certificate's Secret as a directory itself, as [Deploy on
+Kubernetes](/deploy/platforms/kubernetes#_4-write-the-values-file) sets it up: mount nothing.
+
 ## 3. Configure the server
 
 ```yaml
@@ -55,7 +58,9 @@ server:
 - [`server.ssl.termination`](/reference/configuration/server#server-ssl) set to `server` has the server answer HTTPS,
   and only HTTPS, on its port, `8080` unless [`micronaut.server.port`](/reference/configuration/#micronaut) changes it.
   A request in plain HTTP gets no HTTP answer.
-- `certificate-path` and `key-path` name the two files inside the mounted directory.
+- `certificate-path` and `key-path` name the two files inside the mounted directory. On Kubernetes, the Helm chart
+  writes both, naming the files it mounts: write only `termination`, as [Deploy on
+  Kubernetes](/deploy/platforms/kubernetes#_4-write-the-values-file) does.
 - `refresh-interval`, one hour unless you write it, is how often both files are read again. Keep it well inside the
   time your certificate is renewed before it expires, which only a certificate living a few hours comes near.
 
@@ -68,7 +73,10 @@ Everything that reaches the server's port now speaks HTTPS: the proxy, which re-
 as [Put a reverse proxy in front](/deploy/reverse_proxy/#_2-choose-where-tls-ends) says, and a health check or a probe
 asking [`/health`](/deploy/run/monitoring/conditions#on-health). [Put nginx in
 front](/deploy/reverse_proxy/nginx#_2-re-encrypt-to-sympauthy-if-tls-ends-at-it) gives nginx's configuration to
-re-encrypt.
+re-encrypt, and [Deploy on Kubernetes](/deploy/platforms/kubernetes#_4-write-the-values-file) a Gateway's.
+
+On Kubernetes, the Helm chart moves `/health` to a port of its own, in plain HTTP, where its probes ask: read it as
+[Deploy on Kubernetes](/deploy/platforms/kubernetes#reading-health) says.
 
 ## 5. Check that it serves the certificate
 
@@ -86,8 +94,9 @@ echo | openssl s_client -connect sympauthy.internal:8080 2>/dev/null | openssl x
 ```
 
 It prints the subject, serial number and expiry of your certificate. Then ask for `/health` through your public URL:
-`"certificate"` is among its entries, `UP`. Once the certificate is renewed, the same `openssl` command prints the new
-serial number within `refresh-interval`.
+`"certificate"` is among its entries, `UP`. On Kubernetes, read `/health` as [Deploy on
+Kubernetes](/deploy/platforms/kubernetes#reading-health) says. Once the certificate is renewed, the same `openssl`
+command prints the new serial number within `refresh-interval`.
 
 ## When a renewal cannot be served
 

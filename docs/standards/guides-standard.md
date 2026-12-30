@@ -48,8 +48,8 @@ or a bare container serving no users, is Get started's: Deploy & Operate links t
 locally](../../pages/getting-started/run_locally.md) rather than repeating it.
 
 **A platform has a deploy guide only when it is a way to run SympAuthy in production.** Docker
-Compose on one machine behind a proxy is one, and so will Kubernetes be; running the image by hand
-with Docker is not, and gets no guide.
+Compose on one machine behind a proxy is one, and so is Kubernetes with the Helm chart; running the
+image by hand with Docker is not, and gets no guide.
 
 ## A section's overview
 
