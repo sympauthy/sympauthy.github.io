@@ -22,8 +22,8 @@ values the later guides ask for.** The configuration of a deployment is spread o
 pages, and an operator meeting a value for the first time halfway through a guide stops there to
 go and get it. Gathering the public URL, the database and the proxy up front lets the production
 and deploy guides be followed straight through. It also carries what every platform needs to know
-of the server: the image and why to copy the build you deploy, the port, how the configuration
-reaches it, and that it keeps nothing on its own disk.
+of the server: the image and the version to deploy, the port, how the configuration reaches it,
+and that it keeps nothing on its own disk.
 
 **Going to production prepares, and deploying puts it together.** The production guides write the
 configuration and prepare the parts around the server for any platform. A deploy guide then

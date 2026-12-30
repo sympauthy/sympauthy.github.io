@@ -64,11 +64,11 @@ rename goes in the pull request's description, and what changed between two rele
 server's [release notes](https://github.com/sympauthy/sympauthy/tree/main/docs/release-notes).
 
 **A page names the latest release's version as `%sympauthy.version%`**, in its prose, its commands,
-its files and the log lines where the server logs its own release, and
-`pages/.vitepress/versions.ts` holds the value. On a version branch it stays the latest release's
-until the branch's last commit, as [publishing](../design/publishing.md#releasing-a-versions-pages)
-says; a log line holding another version, such as a schema's or a nightly build's, keeps its
-placeholder `vX.Y.Z`.
+its files and the log lines where the server logs its own release, and in its body alone, never its
+frontmatter or a snippet it imports; `pages/.vitepress/versions.ts` holds the value. On a version
+branch it stays the latest release's until the branch's last commit, as
+[publishing](../design/publishing.md#releasing-a-versions-pages) says; a log line holding another
+version, such as a schema's or a nightly build's, keeps its placeholder `vX.Y.Z`.
 
 **A set that can grow is not counted.** Write *the doors a token comes through*, not *the four
 token doors*, and list the members where they matter; a closed set — the removed keys of a

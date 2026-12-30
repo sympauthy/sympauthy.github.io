@@ -8,7 +8,8 @@ export const versions: Record<string, string> = {
 }
 
 // A page writes `%<project>.version%` where it names a project's version, in its prose, its code blocks and the log
-// lines it shows; the token is replaced before the Markdown is parsed, so it reaches code blocks too.
+// lines it shows; the token is replaced before the Markdown is parsed, so it reaches code blocks too. Only the page's
+// body is replaced: its frontmatter and a snippet it imports with `<<<` keep the token, which the built page refuses.
 const versionToken = /%([a-z][a-z0-9-]*)\.version%/g
 
 export function replaceVersions(md: MarkdownRenderer): void {
@@ -21,4 +22,12 @@ export function replaceVersions(md: MarkdownRenderer): void {
       return version
     })
   })
+}
+
+// A token left in a built page, from its frontmatter or an imported snippet, fails the build rather than reaching it.
+export function checkVersionsReplaced(html: string, page: string): void {
+  const token = html.match(versionToken)?.[0]
+  if (token) {
+    throw new Error(`${page} names ${token} outside its body, where it is not replaced`)
+  }
 }
